@@ -61,20 +61,31 @@ function initialRole(catalog, detail) {
   return (catalog.find((role) => own.includes(role.code)) || catalog[0] || {}).code || '';
 }
 
-// The support documents the professional already has, to share one with a new experience. null while unknown or when
-// the server cannot list them (an older one answers 404): the dialog then offers the file input only, as before.
+// The support documents the professional already has, to share one with a new experience. null until a list arrives:
+// when the server cannot list them (an older one answers 404) the dialog offers the file input only, as before. A
+// later failed reload keeps the last list. Only the most recent request may update it; `pending` while one runs.
 function useExperienceSupports(registryId) {
   const [supports, setSupports] = useState(null);
+  const [pending, setPending] = useState(false);
+  const latestRequest = useRef(0);
   const reload = useCallback(async () => {
+    const request = latestRequest.current + 1;
+    latestRequest.current = request;
+    setPending(true);
     try {
       const response = await ProfessionalRegistryService.listExperienceDocuments(registryId);
-      setSupports(response?.data?.data || []);
+      if (request === latestRequest.current) setSupports(response?.data?.data || []);
     } catch {
-      setSupports(null);
+      // Keep what is shown: null (file input only) before any list, else the last list.
+    } finally {
+      if (request === latestRequest.current) setPending(false);
     }
   }, [registryId]);
-  useEffect(() => { reload(); }, [reload]);
-  return { supports, reload };
+  useEffect(() => {
+    setSupports(null);
+    reload();
+  }, [reload]);
+  return { supports, pending, reload };
 }
 
 // "Experiencia" tab: certified work experiences per role. onChanged(text) reloads the detail (its version) after a
@@ -118,11 +129,12 @@ export default function RegistryExperienceTab({ detail, canWrite, onChanged, onC
   const roleLabel = catalog.roles.find((role) => role.code === roleCode)?.label || roleCode;
   const rolesWithExperience = new Set(items.map((item) => item.roleCode)).size;
 
-  const openDialog = () => {
+  // The dialog opens with a fresh list, so it never offers a document that is gone.
+  const openDialog = async () => {
     setDialogError('');
     setDialogNotice('');
     setPreset(null);
-    supports.reload();
+    await supports.reload();
     setDialogOpen(true);
   };
 
@@ -138,8 +150,8 @@ export default function RegistryExperienceTab({ detail, canWrite, onChanged, onC
     }
     const created = lastCreated.current || {};
     setDialogNotice(created.reused ? REUSED : '');
+    setPreset({ source: created.fileRef ? String(created.fileRef) : SUPPORT.NEW });
     await supports.reload();
-    setPreset({ source: created.fileRef ? String(created.fileRef) : SUPPORT.NONE });
   };
 
   return (
@@ -159,7 +171,7 @@ export default function RegistryExperienceTab({ detail, canWrite, onChanged, onC
         <div className="flex items-center gap-2">
           <Badge variant="outline">{rolesWithExperience} {rolesWithExperience === 1 ? 'rol' : 'roles'} con experiencia</Badge>
           {writable ? (
-            <Button type="button" size="sm" disabled={!roleCode || busy} onClick={openDialog}>
+            <Button type="button" size="sm" disabled={!roleCode || busy || supports.pending} onClick={openDialog}>
               + Añadir experiencia
             </Button>
           ) : null}
@@ -179,7 +191,7 @@ export default function RegistryExperienceTab({ detail, canWrite, onChanged, onC
       <RegistryExperienceDialog
         open={dialogOpen}
         roleLabel={roleLabel}
-        busy={busy}
+        busy={busy || supports.pending}
         error={dialogError}
         notice={dialogNotice}
         supports={supports.supports}

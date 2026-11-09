@@ -59,7 +59,8 @@ function SupportSelect({ supports, value, onChange }) {
 // "Nueva experiencia certificada" for the active role. onSubmit({ company, nit, duties, startDate, endDate, file,
 // fileFrom }, keepOpen) saves it; keepOpen asks to add another one with the same support. `error` is the server's
 // answer and `notice` an informative one. `supports` lists the professional's documents (null: an older server, so
-// only the file input); each new `preset` ({ source }) clears the form and preselects that support.
+// only the file input); each new `preset` ({ source }) clears the form and preselects that support. `busy` while a
+// save or a refresh of `supports` runs.
 export default function RegistryExperienceDialog({
   open, roleLabel, busy, error, notice, supports = null, preset = null, onCancel, onSubmit,
 }) {
@@ -76,10 +77,13 @@ export default function RegistryExperienceDialog({
     setProblem('');
   }, [open, preset]);
 
-  // A preselected document missing from the list falls back to a new upload.
+  // A preselected document missing from the list falls back to a new upload, unless the list is still on its way.
   const choices = [SUPPORT.NEW, SUPPORT.NONE, ...(supports || []).map((support) => String(support.ref))];
-  const selected = supports && choices.includes(source) ? source : SUPPORT.NEW;
+  const awaited = busy && source === preset?.source;
+  const selected = supports && (choices.includes(source) || awaited) ? source : SUPPORT.NEW;
   const existing = selected !== SUPPORT.NEW && selected !== SUPPORT.NONE;
+  // Another experience "with the same support" needs one: an existing document or a new file already chosen.
+  const canRepeat = Boolean(supports) && (existing || (selected === SUPPORT.NEW && Boolean(file)));
 
   const set = (field) => (event) => setValues((current) => ({ ...current, [field]: event.target.value }));
   const duration = values.startDate && values.endDate && values.endDate >= values.startDate
@@ -152,7 +156,7 @@ export default function RegistryExperienceDialog({
             <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
             <Button type="submit" disabled={busy}>Guardar experiencia</Button>
           </DialogFooter>
-          {supports ? (
+          {canRepeat ? (
             <Button type="button" variant="secondary" className="w-full" disabled={busy} onClick={() => save(true)}>
               + Guardar y añadir otra con el mismo soporte
             </Button>

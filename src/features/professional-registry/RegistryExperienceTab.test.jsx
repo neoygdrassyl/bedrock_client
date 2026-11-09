@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const service = vi.hoisted(() => ({
@@ -32,7 +32,7 @@ const open = (props) => render(
 );
 
 async function fillDialog(user, values) {
-  const dialog = screen.getByRole('dialog', { name: 'Nueva experiencia certificada' });
+  const dialog = await screen.findByRole('dialog', { name: 'Nueva experiencia certificada' });
   const type = async (label, value) => { if (value) await user.type(within(dialog).getByLabelText(label), value); };
   await type('Nombre de la empresa *', values.company);
   await type('NIT de la empresa', values.nit);
@@ -94,7 +94,7 @@ describe('RegistryExperienceTab', () => {
     const user = userEvent.setup();
     open();
     await user.click(await screen.findByRole('button', { name: '+ Añadir experiencia' }));
-    const dialog = screen.getByRole('dialog', { name: 'Nueva experiencia certificada' });
+    const dialog = await screen.findByRole('dialog', { name: 'Nueva experiencia certificada' });
     expect(within(dialog).getByText('Rol: INGENIERO CIVIL GEOTECNISTA')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Guardar experiencia' }));
@@ -154,10 +154,10 @@ describe('RegistryExperienceTab', () => {
   });
 
   async function openDialog(user) {
-    await user.click(await screen.findByRole('button', { name: '+ Añadir experiencia' }));
-    const dialog = screen.getByRole('dialog', { name: 'Nueva experiencia certificada' });
-    await within(dialog).findByRole('option', { name: /otro\.pdf/ });
-    return dialog;
+    const add = await screen.findByRole('button', { name: '+ Añadir experiencia' });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    return screen.findByRole('dialog', { name: 'Nueva experiencia certificada' });
   }
 
   const formOf = (call) => Object.fromEntries([...service.createExperienceCertificate.mock.calls[call][1].entries()]);
@@ -243,8 +243,7 @@ describe('RegistryExperienceTab', () => {
     const user = userEvent.setup();
     service.listExperienceDocuments.mockRejectedValue({ response: { status: 404 } });
     open();
-    await user.click(await screen.findByRole('button', { name: '+ Añadir experiencia' }));
-    const dialog = screen.getByRole('dialog', { name: 'Nueva experiencia certificada' });
+    const dialog = await openDialog(user);
     await waitFor(() => expect(service.listExperienceDocuments).toHaveBeenCalledTimes(2));
 
     expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
@@ -258,6 +257,62 @@ describe('RegistryExperienceTab', () => {
     expect([...service.createExperienceCertificate.mock.calls[0][1].keys()]).toEqual(
       ['roleCode', 'company', 'nit', 'duties', 'startDate', 'endDate', 'expectedVersion', 'file'],
     );
+  });
+
+  it('offers another experience with the same support only when there is one', async () => {
+    const user = userEvent.setup();
+    open();
+    const dialog = await openDialog(user);
+    const select = within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)');
+    const repeat = () => within(dialog).queryByRole('button', { name: '+ Guardar y añadir otra con el mismo soporte' });
+
+    expect(repeat()).not.toBeInTheDocument();
+    await user.selectOptions(select, 'none');
+    expect(repeat()).not.toBeInTheDocument();
+    await user.selectOptions(select, '7');
+    expect(repeat()).toBeInTheDocument();
+    await user.selectOptions(select, 'new');
+    await user.upload(within(dialog).getByLabelText('Archivo PDF'), new File(['%PDF'], 'a.pdf', { type: 'application/pdf' }));
+    expect(repeat()).toBeInTheDocument();
+  });
+
+  it('keeps the last documents when their reload fails after a save', async () => {
+    const user = userEvent.setup();
+    service.listExperienceDocuments
+      .mockResolvedValueOnce({ data: { data: SUPPORTS } })
+      .mockResolvedValueOnce({ data: { data: SUPPORTS } })
+      .mockRejectedValue({ response: { status: 500 } });
+    open();
+    const dialog = await openDialog(user);
+    await fillDialog(user, { company: 'Suelos SAS', startDate: '2020-01-01', endDate: '2020-12-31' });
+    await user.selectOptions(within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)'), '7');
+    service.createExperienceCertificate.mockResolvedValue({ data: { id: 5, version: 5, reused: false, fileRef: 7 } });
+    await user.click(within(dialog).getByRole('button', { name: '+ Guardar y añadir otra con el mismo soporte' }));
+
+    await waitFor(() => expect(service.listExperienceDocuments).toHaveBeenCalledTimes(3));
+    const select = within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Guardar experiencia' })).toBeEnabled());
+    expect(select).toHaveValue('7');
+    expect(within(select).getAllByRole('option')).toHaveLength(4);
+  });
+
+  it('ignores a late documents answer of the previous professional', async () => {
+    const user = userEvent.setup();
+    let answerFirst;
+    const first = new Promise((resolve) => { answerFirst = resolve; });
+    const second = [{ ref: 30, fileName: 'segundo.pdf', fileSize: 2048, usedBy: 1 }];
+    service.listExperienceDocuments.mockImplementation((id) => (id === 5 ? first : Promise.resolve({ data: { data: second } })));
+    const { rerender } = open();
+    rerender(<RegistryExperienceTab detail={{ ...DETAIL, id: 6 }} canWrite onChanged={vi.fn()} onConflict={vi.fn()} />);
+    await waitFor(() => expect(service.listExperienceDocuments).toHaveBeenCalledWith(6));
+    await act(async () => { answerFirst({ data: { data: SUPPORTS } }); });
+    service.listExperienceDocuments.mockRejectedValue({ response: { status: 500 } });
+
+    const dialog = await openDialog(user);
+    const select = within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)');
+    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Subir documento nuevo', 'segundo.pdf · 2 KB · usado en 1 experiencia', 'Sin documento',
+    ]);
   });
 
   it('keeps the dialog open with the server message, and reloads the detail on a version conflict', async () => {
