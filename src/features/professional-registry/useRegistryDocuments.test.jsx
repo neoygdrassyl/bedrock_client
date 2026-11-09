@@ -83,6 +83,18 @@ describe('useRegistryDocuments', () => {
     expect(showError).not.toHaveBeenCalled();
   });
 
+  it('builds the success text from the create answer when the message is a function', async () => {
+    const created = vi.fn((response) => `Creado ${response.data.id}.`);
+    const props = options({ create: vi.fn().mockResolvedValue({ data: { id: 9 } }), messages: { ...MESSAGES, created } });
+    const { result } = renderHook(() => useRegistryDocuments(props));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => { await result.current.add(() => 'FORM', vi.fn()); });
+
+    expect(created).toHaveBeenCalledWith({ data: { id: 9 } });
+    expect(props.onChanged).toHaveBeenCalledWith('Creado 9.');
+  });
+
   it('reloads the detail on a version conflict and shows the server message with the given setter', async () => {
     const props = options({ create: vi.fn().mockRejectedValue(CONFLICT) });
     const { result } = renderHook(() => useRegistryDocuments(props));

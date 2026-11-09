@@ -41,6 +41,9 @@ class ProfessionalRegistryService {
   deleteExperienceCertificate(id, certificateId, body) {
     return http.delete(`/${ROUTE}/${id}/experience-certificates/${certificateId}`, { ...JSON_REQUEST, data: body });
   }
+  // The distinct support files of those experiences ({ ref, fileName, fileMimeType, fileSize, usedBy }), to share one
+  // with a new experience (fileFrom). The caller falls back to the file input on any failure (an older backend: 404).
+  listExperienceDocuments(id) { return http.get(`/${ROUTE}/${id}/experience-documents`, { ...QUIET, skipErrorLog: true }); }
   experienceCertificateFilePath(id, certificateId) { return `/${ROUTE}/${id}/experience-certificates/${certificateId}/file`; }
   // Downloads the support with the session token (the same helper as the other protected files of the app).
   downloadExperienceCertificateFile(id, certificateId, filename) {

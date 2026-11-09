@@ -7,7 +7,8 @@ import { errorCode, errorText } from './professionalRegistry.utils';
 //   list(registryId)                       the server's list ({ data: { data: [...] } })
 //   create(registryId, form)               adds one; remove(registryId, id, { expectedVersion }) deletes one
 //   download(registryId, item)             saves the file of one
-//   messages                               { loadFailed, downloadFailed, created, removed }
+//   messages                               { loadFailed, downloadFailed, created, removed }; `created` may be a
+//                                          function of the create answer
 //   onChanged(text), onConflict()          reload the detail (its version) after a write, or when someone else
 //                                          changed the person first
 // Only the most recent list request may update the screen: a slow earlier answer must not overwrite a newer one.
@@ -42,12 +43,13 @@ export function useRegistryDocuments({ registryId, version, list, create, remove
   useEffect(() => { load(); }, [load]);
 
   // Runs one write; true when it was saved. A failure reloads the list and shows the server's answer with showError.
+  // `success` is the text for onChanged, or a function of what the write answered.
   const write = async (work, success, showError) => {
     setBusy(true);
     try {
-      await work();
+      const result = await work();
       await load();
-      await onChanged?.(success);
+      await onChanged?.(typeof success === 'function' ? success(result) : success);
       return true;
     } catch (e) {
       if (errorCode(e) === 'VERSION_CONFLICT') await onConflict?.();

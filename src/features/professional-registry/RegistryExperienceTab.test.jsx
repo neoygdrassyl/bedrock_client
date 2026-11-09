@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 const service = vi.hoisted(() => ({
   catalog: vi.fn(), listExperienceCertificates: vi.fn(), createExperienceCertificate: vi.fn(),
-  deleteExperienceCertificate: vi.fn(), downloadExperienceCertificateFile: vi.fn(),
+  deleteExperienceCertificate: vi.fn(), downloadExperienceCertificateFile: vi.fn(), listExperienceDocuments: vi.fn(),
 }));
 vi.mock('@/features/professional-registry/api/professional_registry.service', () => ({ default: service }));
 
@@ -20,6 +20,10 @@ const CERTIFICATES = [
     startDate: '2020-01-01', endDate: '2020-12-31', duration: { years: 1, months: 0, days: 0 }, hasFile: true, fileName: 'cert.pdf' },
   { id: 2, roleCode: 'GEOTEC', roleLabel: 'INGENIERO CIVIL GEOTECNISTA', company: 'Taludes Ltda', nit: null, duties: null,
     startDate: '2021-03-01', endDate: '2021-03-31', duration: { years: 0, months: 1, days: 0 }, hasFile: false, fileName: null },
+];
+const SUPPORTS = [
+  { ref: 1, fileName: 'cert.pdf', fileMimeType: 'application/pdf', fileSize: 250 * 1024, usedBy: 2 },
+  { ref: 7, fileName: 'otro.pdf', fileMimeType: 'application/pdf', fileSize: 3 * 1048576, usedBy: 1 },
 ];
 const DETAIL = { id: 5, version: 4, deleted: false, roles: [{ code: 'GEOTEC', label: 'INGENIERO CIVIL GEOTECNISTA' }] };
 
@@ -46,6 +50,7 @@ describe('RegistryExperienceTab', () => {
     service.createExperienceCertificate.mockResolvedValue({ data: { id: 5, version: 5 } });
     service.deleteExperienceCertificate.mockResolvedValue({ data: { id: 5, version: 5 } });
     service.downloadExperienceCertificateFile.mockResolvedValue({});
+    service.listExperienceDocuments.mockResolvedValue({ data: { data: SUPPORTS } });
   });
 
   it('shows the role select, the active role, the badge and the certificates table', async () => {
@@ -132,7 +137,7 @@ describe('RegistryExperienceTab', () => {
     await user.click(await screen.findByRole('button', { name: '+ Añadir experiencia' }));
     const dialog = await fillDialog(user, { company: ' Suelos SAS ', nit: '900123', duties: 'Estudios', startDate: '2020-01-01', endDate: '2020-12-31' });
     const file = new File(['%PDF-1.4'], 'cert.pdf', { type: 'application/pdf' });
-    await user.upload(within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)'), file);
+    await user.upload(within(dialog).getByLabelText('Archivo PDF'), file);
     await user.click(within(dialog).getByRole('button', { name: 'Guardar experiencia' }));
 
     await waitFor(() => expect(service.createExperienceCertificate).toHaveBeenCalledTimes(1));
@@ -146,6 +151,113 @@ describe('RegistryExperienceTab', () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalledWith('Experiencia registrada.'));
     expect(service.listExperienceCertificates).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('dialog', { name: 'Nueva experiencia certificada' })).not.toBeInTheDocument();
+  });
+
+  async function openDialog(user) {
+    await user.click(await screen.findByRole('button', { name: '+ Añadir experiencia' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nueva experiencia certificada' });
+    await within(dialog).findByRole('option', { name: /otro\.pdf/ });
+    return dialog;
+  }
+
+  const formOf = (call) => Object.fromEntries([...service.createExperienceCertificate.mock.calls[call][1].entries()]);
+
+  it('offers a new upload, every document of the professional and no document, new upload first', async () => {
+    const user = userEvent.setup();
+    open();
+    const dialog = await openDialog(user);
+
+    const select = within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)');
+    expect(select).toHaveValue('new');
+    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Subir documento nuevo',
+      'cert.pdf · 250 KB · usado en 2 experiencias',
+      'otro.pdf · 3.0 MB · usado en 1 experiencia',
+      'Sin documento',
+    ]);
+    expect(within(dialog).getByText('Este PDF quedará disponible para las demás experiencias de este profesional.')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Archivo PDF')).toBeInTheDocument();
+    expect(service.listExperienceDocuments).toHaveBeenCalledWith(5);
+  });
+
+  it('sends fileFrom, and no file, for an existing document', async () => {
+    const user = userEvent.setup();
+    open();
+    const dialog = await openDialog(user);
+    await fillDialog(user, { company: 'Suelos SAS', startDate: '2020-01-01', endDate: '2020-12-31' });
+    await user.selectOptions(within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)'), '7');
+    expect(within(dialog).queryByLabelText('Archivo PDF')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar experiencia' }));
+
+    await waitFor(() => expect(service.createExperienceCertificate).toHaveBeenCalledTimes(1));
+    expect(formOf(0)).toEqual(expect.objectContaining({ company: 'Suelos SAS', fileFrom: '7' }));
+    expect(formOf(0).file).toBeUndefined();
+  });
+
+  it('saves and starts another experience with the uploaded document preselected', async () => {
+    const user = userEvent.setup();
+    const onChanged = vi.fn();
+    service.createExperienceCertificate.mockResolvedValue({ data: { id: 5, version: 5, reused: false, fileRef: 12 } });
+    open({ onChanged });
+    const dialog = await openDialog(user);
+    await fillDialog(user, { company: 'Suelos SAS', startDate: '2020-01-01', endDate: '2020-12-31' });
+    await user.upload(within(dialog).getByLabelText('Archivo PDF'), new File(['%PDF-1.4'], 'nuevo.pdf', { type: 'application/pdf' }));
+    service.listExperienceDocuments.mockResolvedValue({ data: { data: [...SUPPORTS, { ref: 12, fileName: 'nuevo.pdf', fileSize: 2048, usedBy: 1 }] } });
+    await user.click(within(dialog).getByRole('button', { name: '+ Guardar y añadir otra con el mismo soporte' }));
+
+    const select = within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)');
+    await waitFor(() => expect(select).toHaveValue('12'));
+    expect(screen.getByRole('dialog', { name: 'Nueva experiencia certificada' })).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Nombre de la empresa *')).toHaveValue('');
+    expect(within(dialog).queryByLabelText('Archivo PDF')).not.toBeInTheDocument();
+    expect(onChanged).toHaveBeenCalledWith('Experiencia registrada.');
+    expect(formOf(0).file.name).toBe('nuevo.pdf');
+
+    await fillDialog(user, { company: 'Taludes', startDate: '2021-01-01', endDate: '2021-06-30' });
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar experiencia' }));
+    await waitFor(() => expect(service.createExperienceCertificate).toHaveBeenCalledTimes(2));
+    expect(formOf(1)).toEqual(expect.objectContaining({ company: 'Taludes', fileFrom: '12' }));
+  });
+
+  it('tells that an identical document was reused', async () => {
+    const user = userEvent.setup();
+    const onChanged = vi.fn();
+    service.createExperienceCertificate.mockResolvedValue({ data: { id: 5, version: 5, reused: true, fileRef: 1 } });
+    open({ onChanged });
+    let dialog = await openDialog(user);
+    await fillDialog(user, { company: 'Suelos SAS', startDate: '2020-01-01', endDate: '2020-12-31' });
+    await user.upload(within(dialog).getByLabelText('Archivo PDF'), new File(['%PDF-1.4'], 'copia.pdf', { type: 'application/pdf' }));
+    await user.click(within(dialog).getByRole('button', { name: '+ Guardar y añadir otra con el mismo soporte' }));
+
+    expect(await within(dialog).findByText('Ya existía un documento idéntico; se reutilizó.')).toBeInTheDocument();
+    await waitFor(() => expect(within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)')).toHaveValue('1'));
+    expect(onChanged).toHaveBeenCalledWith('Experiencia registrada. Ya existía un documento idéntico; se reutilizó.');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    dialog = await openDialog(user);
+    expect(within(dialog).queryByText('Ya existía un documento idéntico; se reutilizó.')).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)')).toHaveValue('new');
+  });
+
+  it('keeps the file input only when the server cannot list the documents (older backend)', async () => {
+    const user = userEvent.setup();
+    service.listExperienceDocuments.mockRejectedValue({ response: { status: 404 } });
+    open();
+    await user.click(await screen.findByRole('button', { name: '+ Añadir experiencia' }));
+    const dialog = screen.getByRole('dialog', { name: 'Nueva experiencia certificada' });
+    await waitFor(() => expect(service.listExperienceDocuments).toHaveBeenCalledTimes(2));
+
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: '+ Guardar y añadir otra con el mismo soporte' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/quedará disponible/)).not.toBeInTheDocument();
+    await fillDialog(user, { company: 'Suelos SAS', startDate: '2020-01-01', endDate: '2020-12-31' });
+    await user.upload(within(dialog).getByLabelText('Documento de certificación / Soporte (PDF)'), new File(['%PDF'], 'a.pdf', { type: 'application/pdf' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar experiencia' }));
+
+    await waitFor(() => expect(service.createExperienceCertificate).toHaveBeenCalledTimes(1));
+    expect([...service.createExperienceCertificate.mock.calls[0][1].keys()]).toEqual(
+      ['roleCode', 'company', 'nit', 'duties', 'startDate', 'endDate', 'expectedVersion', 'file'],
+    );
   });
 
   it('keeps the dialog open with the server message, and reloads the detail on a version conflict', async () => {

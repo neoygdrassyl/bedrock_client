@@ -74,7 +74,9 @@ describe('professional registry service', () => {
     service.createExperienceCertificate(7, form);
     service.deleteExperienceCertificate(7, 4, { expectedVersion: 3 });
     service.downloadExperienceCertificateFile(7, 4, 'cert.pdf');
+    service.listExperienceDocuments(7);
     expect(http.get).toHaveBeenCalledWith('/professional-registry/7/experience-certificates', { skipDovelaErrorCapture: true });
+    expect(http.get).toHaveBeenCalledWith('/professional-registry/7/experience-documents', { skipDovelaErrorCapture: true, skipErrorLog: true });
     expect(http.post).toHaveBeenCalledWith('/professional-registry/7/experience-certificates', form, { skipDovelaErrorCapture: true });
     expect(http.delete).toHaveBeenCalledWith('/professional-registry/7/experience-certificates/4', { skipDovelaErrorCapture: true, headers: { 'Content-Type': 'application/json' }, data: { expectedVersion: 3 } });
     expect(download.downloadProtectedFile).toHaveBeenCalledWith('/professional-registry/7/experience-certificates/4/file', 'cert.pdf', { skipDovelaErrorCapture: true });

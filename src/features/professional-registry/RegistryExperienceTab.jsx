@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 import ProfessionalRegistryService from '@/features/professional-registry/api/professional_registry.service';
 import RegistryDocumentTable from './RegistryDocumentTable';
-import RegistryExperienceDialog from './RegistryExperienceDialog';
+import RegistryExperienceDialog, { SUPPORT } from './RegistryExperienceDialog';
 import { useRegistryCatalog } from './useRegistryCatalog';
 import { useRegistryDocuments } from './useRegistryDocuments';
 
@@ -32,10 +32,11 @@ const COLUMNS = [
     },
   },
 ];
+const REUSED = 'Ya existía un documento idéntico; se reutilizó.';
 const MESSAGES = {
   loadFailed: 'No fue posible cargar las experiencias.',
   downloadFailed: 'No fue posible descargar el soporte.',
-  created: 'Experiencia registrada.',
+  created: (response) => (response?.data?.reused ? `Experiencia registrada. ${REUSED}` : 'Experiencia registrada.'),
   removed: 'Experiencia eliminada.',
 };
 
@@ -49,6 +50,7 @@ function experienceForm(roleCode, version, values) {
   form.append('startDate', values.startDate);
   form.append('endDate', values.endDate);
   form.append('expectedVersion', String(version));
+  if (values.fileFrom) form.append('fileFrom', values.fileFrom);
   if (values.file) form.append('file', values.file);
   return form;
 }
@@ -59,6 +61,22 @@ function initialRole(catalog, detail) {
   return (catalog.find((role) => own.includes(role.code)) || catalog[0] || {}).code || '';
 }
 
+// The support documents the professional already has, to share one with a new experience. null while unknown or when
+// the server cannot list them (an older one answers 404): the dialog then offers the file input only, as before.
+function useExperienceSupports(registryId) {
+  const [supports, setSupports] = useState(null);
+  const reload = useCallback(async () => {
+    try {
+      const response = await ProfessionalRegistryService.listExperienceDocuments(registryId);
+      setSupports(response?.data?.data || []);
+    } catch {
+      setSupports(null);
+    }
+  }, [registryId]);
+  useEffect(() => { reload(); }, [reload]);
+  return { supports, reload };
+}
+
 // "Experiencia" tab: certified work experiences per role. onChanged(text) reloads the detail (its version) after a
 // write; onConflict() reloads it when someone else changed the person first.
 export default function RegistryExperienceTab({ detail, canWrite, onChanged, onConflict }) {
@@ -66,11 +84,19 @@ export default function RegistryExperienceTab({ detail, canWrite, onChanged, onC
   const [roleCode, setRoleCode] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogError, setDialogError] = useState('');
+  const [dialogNotice, setDialogNotice] = useState('');
+  const [preset, setPreset] = useState(null);
+  const lastCreated = useRef(null);
+  const supports = useExperienceSupports(detail.id);
   const documents = useRegistryDocuments({
     registryId: detail.id,
     version: detail.version,
     list: (id) => ProfessionalRegistryService.listExperienceCertificates(id),
-    create: (id, form) => ProfessionalRegistryService.createExperienceCertificate(id, form),
+    create: async (id, form) => {
+      const response = await ProfessionalRegistryService.createExperienceCertificate(id, form);
+      lastCreated.current = response?.data || {};
+      return response;
+    },
     remove: (id, itemId, body) => ProfessionalRegistryService.deleteExperienceCertificate(id, itemId, body),
     download: (id, item) => ProfessionalRegistryService.downloadExperienceCertificateFile(id, item.id, item.fileName),
     messages: MESSAGES,
@@ -92,10 +118,28 @@ export default function RegistryExperienceTab({ detail, canWrite, onChanged, onC
   const roleLabel = catalog.roles.find((role) => role.code === roleCode)?.label || roleCode;
   const rolesWithExperience = new Set(items.map((item) => item.roleCode)).size;
 
-  const create = async (values) => {
+  const openDialog = () => {
     setDialogError('');
+    setDialogNotice('');
+    setPreset(null);
+    supports.reload();
+    setDialogOpen(true);
+  };
+
+  // keepOpen: the form starts again with the support just used (fileRef: the certificate that names it).
+  const create = async (values, keepOpen) => {
+    setDialogError('');
+    setDialogNotice('');
     const saved = await documents.add(() => experienceForm(roleCode, detail.version, values), setDialogError);
-    if (saved) setDialogOpen(false);
+    if (!saved) return;
+    if (!keepOpen) {
+      setDialogOpen(false);
+      return;
+    }
+    const created = lastCreated.current || {};
+    setDialogNotice(created.reused ? REUSED : '');
+    await supports.reload();
+    setPreset({ source: created.fileRef ? String(created.fileRef) : SUPPORT.NONE });
   };
 
   return (
@@ -115,7 +159,7 @@ export default function RegistryExperienceTab({ detail, canWrite, onChanged, onC
         <div className="flex items-center gap-2">
           <Badge variant="outline">{rolesWithExperience} {rolesWithExperience === 1 ? 'rol' : 'roles'} con experiencia</Badge>
           {writable ? (
-            <Button type="button" size="sm" disabled={!roleCode || busy} onClick={() => { setDialogError(''); setDialogOpen(true); }}>
+            <Button type="button" size="sm" disabled={!roleCode || busy} onClick={openDialog}>
               + Añadir experiencia
             </Button>
           ) : null}
@@ -137,6 +181,9 @@ export default function RegistryExperienceTab({ detail, canWrite, onChanged, onC
         roleLabel={roleLabel}
         busy={busy}
         error={dialogError}
+        notice={dialogNotice}
+        supports={supports.supports}
+        preset={preset}
         onCancel={() => setDialogOpen(false)}
         onSubmit={create}
       />

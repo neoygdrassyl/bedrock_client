@@ -10,8 +10,11 @@ import { DIALOG_CLOSE_CLASS } from './professionalRegistry.utils';
 import { certifiedDuration, formatFullDuration } from './experienceDuration';
 
 const EMPTY = { company: '', nit: '', duties: '', startDate: '', endDate: '' };
+// The support choices besides an existing document (whose value is its ref).
+export const SUPPORT = { NEW: 'new', NONE: 'none' };
 const EARLIEST = '1900-01-01';
 const FILE_TYPES = ['application/pdf'];
+const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground';
 // The server limits: same values as professional-registry-certificate-input.
 const LIMITS = { company: 255, nit: 64, duties: 2000 };
 
@@ -30,32 +33,81 @@ export function validateExperience(values, file, today = todayIso()) {
   return '';
 }
 
-// "Nueva experiencia certificada" for the active role. onSubmit({ company, nit, duties, startDate, endDate, file })
-// resolves true when it was saved; `error` is the server's answer.
-export default function RegistryExperienceDialog({ open, roleLabel, busy, error, onCancel, onSubmit }) {
+const formatSize = (bytes) => {
+  const size = Number(bytes) || 0;
+  return size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} KB`;
+};
+
+const supportLabel = (support) => `${support.fileName} · ${formatSize(support.fileSize)} · usado en ${support.usedBy} `
+  + `${support.usedBy === 1 ? 'experiencia' : 'experiencias'}`;
+
+// The support select: a new upload, a document the professional already has, or none.
+function SupportSelect({ supports, value, onChange }) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="experience-support">Documento de certificación / Soporte (PDF)</Label>
+      <select id="experience-support" className={SELECT_CLASS} value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value={SUPPORT.NEW}>Subir documento nuevo</option>
+        {supports.map((support) => <option key={support.ref} value={String(support.ref)}>{supportLabel(support)}</option>)}
+        <option value={SUPPORT.NONE}>Sin documento</option>
+      </select>
+      <p className="text-xs text-muted-foreground">Este PDF quedará disponible para las demás experiencias de este profesional.</p>
+    </div>
+  );
+}
+
+// "Nueva experiencia certificada" for the active role. onSubmit({ company, nit, duties, startDate, endDate, file,
+// fileFrom }, keepOpen) saves it; keepOpen asks to add another one with the same support. `error` is the server's
+// answer and `notice` an informative one. `supports` lists the professional's documents (null: an older server, so
+// only the file input); each new `preset` ({ source }) clears the form and preselects that support.
+export default function RegistryExperienceDialog({
+  open, roleLabel, busy, error, notice, supports = null, preset = null, onCancel, onSubmit,
+}) {
   const [values, setValues] = useState(EMPTY);
   const [file, setFile] = useState(null);
+  const [source, setSource] = useState(SUPPORT.NEW);
   const [problem, setProblem] = useState('');
 
   useEffect(() => {
     if (!open) return;
     setValues(EMPTY);
     setFile(null);
+    setSource(preset?.source || SUPPORT.NEW);
     setProblem('');
-  }, [open]);
+  }, [open, preset]);
+
+  // A preselected document missing from the list falls back to a new upload.
+  const choices = [SUPPORT.NEW, SUPPORT.NONE, ...(supports || []).map((support) => String(support.ref))];
+  const selected = supports && choices.includes(source) ? source : SUPPORT.NEW;
+  const existing = selected !== SUPPORT.NEW && selected !== SUPPORT.NONE;
 
   const set = (field) => (event) => setValues((current) => ({ ...current, [field]: event.target.value }));
   const duration = values.startDate && values.endDate && values.endDate >= values.startDate
     ? certifiedDuration(values.startDate, values.endDate)
     : null;
 
-  const submit = async (event) => {
-    event.preventDefault();
-    const found = validateExperience(values, file);
+  // A file picked before switching away is dropped with its (unmounted) input.
+  const chooseSource = (value) => {
+    setSource(value);
+    setFile(null);
+  };
+  const save = async (keepOpen) => {
+    const upload = selected === SUPPORT.NEW ? file : null;
+    const found = validateExperience(values, upload);
     setProblem(found);
     if (found) return;
-    await onSubmit({ ...values, file });
+    await onSubmit({ ...values, file: upload, fileFrom: existing ? selected : null }, keepOpen);
   };
+  const submit = (event) => {
+    event.preventDefault();
+    return save(false);
+  };
+  const fileInput = (label) => (
+    <div className="space-y-1">
+      <Label htmlFor="experience-file">{label}</Label>
+      <Input id="experience-file" type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] || null)} />
+    </div>
+  );
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel?.(); }}>
@@ -91,15 +143,20 @@ export default function RegistryExperienceDialog({ open, roleLabel, busy, error,
             <span className="text-muted-foreground">Duración: </span>
             <output aria-label="Duración calculada" aria-live="polite" className="font-semibold">{formatFullDuration(duration)}</output>
           </p>
-          <div className="space-y-1">
-            <Label htmlFor="experience-file">Documento de certificación / Soporte (PDF)</Label>
-            <Input id="experience-file" type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] || null)} />
-          </div>
+          {supports ? <SupportSelect supports={supports} value={selected} onChange={chooseSource} /> : null}
+          {!supports ? fileInput('Documento de certificación / Soporte (PDF)') : null}
+          {supports && selected === SUPPORT.NEW ? fileInput('Archivo PDF') : null}
+          {notice ? <p className="text-sm text-sky-700" role="status">{notice}</p> : null}
           {problem || error ? <p className="text-sm text-destructive" role="alert">{problem || error}</p> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
             <Button type="submit" disabled={busy}>Guardar experiencia</Button>
           </DialogFooter>
+          {supports ? (
+            <Button type="button" variant="secondary" className="w-full" disabled={busy} onClick={() => save(true)}>
+              + Guardar y añadir otra con el mismo soporte
+            </Button>
+          ) : null}
         </form>
       </DialogContent>
     </Dialog>
