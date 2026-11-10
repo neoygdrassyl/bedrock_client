@@ -12,6 +12,7 @@ import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
 import Fun52RolePicker from './components/Fun52RolePicker.jsx';
 import { useRoleEligibility } from './hooks/useRoleEligibility';
 import { MANUAL_529_HINT, certifiedForLabel, certifiedHint, registryIdByCc } from './fun529Source';
+import { VALIDITY_CERTIFICATE_HINT, fetchLatestValidityCertificate } from './fun52ValidityCertificate';
 
 const _GLOBAL_ID = import.meta.env.VITE_GLOBAL_ID;
 // Positional order of fun_52.docs (5.2.11): "-1" provided on paper, "0" no document, otherwise a fun_6 id. The order
@@ -21,6 +22,18 @@ const EDIT_DOC_SELECT_IDS = NEW_DOC_SELECT_IDS.map(id => `${id}_edit`);
 // An older backend refuses 5.2.11 on creation with this message; the create is then retried without it.
 const DOCS_READ_ONLY_MESSAGE = 'El campo docs es de solo lectura.';
 const readDocs = (selectIds) => selectIds.map(id => document.getElementById(id).value);
+// Validity certificate ("Cert. Vigencia") of the new form: its code and issue date. ESTADO is set later in the legal
+// module, never here.
+const CERT_ID_INPUT = 'f_52_cert_id';
+const CERT_DATE_INPUT = 'f_52_cert_date';
+const readValidityCertificate = () => ({
+    id: (document.getElementById(CERT_ID_INPUT)?.value || '').trim(),
+    date: document.getElementById(CERT_DATE_INPUT)?.value || '',
+});
+// An older batch endpoint refuses the certificate fields by name ("El campo professional.registration_certificate_id
+// no se puede registrar..."); the batch is then retried without them.
+const refusesCertificateFields = (e) => e?.response?.status === 400
+    && /professional\.registration_certificate_(id|date)/.test(e?.response?.data?.message || '');
 // Positions as the server compares them: trimmed, without trailing empty positions.
 const canonicalDocs = (value) => {
     const items = (Array.isArray(value) ? value : String(value ?? '').split(',')).map(item => String(item ?? '').trim());
@@ -62,6 +75,11 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
     // 5.2.11 of the edited row: the stored positions and what the selects could show of them (a stored id that is not
     // among the expediente's documents shows blank).
     const editDocs = useRef({ stored: [], shown: [] });
+    // Validity certificate prefill of the new form: the pending request of the last BD PROFESIONALES pick and the
+    // values it wrote (null once the user changes them). `certFromRegistry` shows the hint while they stand.
+    const certPrefill = useRef({ controller: null, filled: null });
+    const [certFromRegistry, setCertFromRegistry] = useState(false);
+    useEffect(() => () => certPrefill.current.controller?.abort(), []);
 
     useEffect(() => {
         if (edit !== false) {
@@ -364,6 +382,30 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                             </select>
                         </div>
                     </div>
+                </div>
+
+                <div className="row mb-3">
+                    <div className="col-6">
+                        <label htmlFor={CERT_ID_INPUT}>ID certificado de vigencia</label>
+                        <div className="input-group my-1">
+                            <span className="input-group-text bg-primary text-primary-foreground">
+                                <Icon name="file-contract" size={16} />
+                            </span>
+                            <input type="text" className="form-control" id={CERT_ID_INPUT} maxLength={255} onInput={_KEEP_TYPED_CERTIFICATE} />
+                        </div>
+                    </div>
+                    <div className="col-6">
+                        <label htmlFor={CERT_DATE_INPUT}>Fecha expedición certificado de vigencia</label>
+                        <div className="input-group my-1">
+                            <span className="input-group-text bg-primary text-primary-foreground">
+                                <Icon name="calendar-alt" size={16} />
+                            </span>
+                            <input type="date" className="form-control" max="2100-01-01" id={CERT_DATE_INPUT} onInput={_KEEP_TYPED_CERTIFICATE} />
+                        </div>
+                    </div>
+                    {certFromRegistry && <div className="col-12">
+                        <small className="text-success d-block" id="f_52_cert_source">{VALIDITY_CERTIFICATE_HINT}</small>
+                    </div>}
                 </div>
 
                 <div className="row mb-3">
@@ -847,6 +889,55 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             />
         }
 
+        // Drops the pending prefill and what it wrote: values the previous pick filled and the user left as they were are
+        // cleared (they belong to that person); anything the user typed stays.
+        let _DROP_CERT_PREFILL = () => {
+            let prefill = certPrefill.current;
+            prefill.controller?.abort();
+            prefill.controller = null;
+            let idInput = document.getElementById(CERT_ID_INPUT);
+            let dateInput = document.getElementById(CERT_DATE_INPUT);
+            if (prefill.filled && idInput && dateInput
+                && idInput.value === prefill.filled.code && dateInput.value === prefill.filled.issueDate) {
+                idInput.value = '';
+                dateInput.value = '';
+            }
+            prefill.filled = null;
+            setCertFromRegistry(false);
+        }
+        // The form is gone or was reset: nothing to clear, only the pending request and the hint.
+        let _FORGET_CERT_PREFILL = () => {
+            certPrefill.current.controller?.abort();
+            certPrefill.current = { controller: null, filled: null };
+            setCertFromRegistry(false);
+        }
+        // A value the user types is theirs: no later prefill replaces it and the BD PROFESIONALES hint goes away.
+        let _KEEP_TYPED_CERTIFICATE = () => {
+            certPrefill.current.filled = null;
+            setCertFromRegistry(false);
+        }
+        // The most recent "Cert. Vigencia" of a BD PROFESIONALES pick fills the code and issue date, unless the user
+        // already typed either of them. Any failure leaves the fields as they are; an answer for an earlier pick is
+        // ignored. External suggestions have no BD PROFESIONALES id and make no request.
+        let _PREFILL_VALIDITY_CERTIFICATE = (suggestion) => {
+            _DROP_CERT_PREFILL();
+            if (suggestion.source !== 'registry' || !suggestion.registryId) return;
+            let prefill = certPrefill.current;
+            let controller = new AbortController();
+            prefill.controller = controller;
+            fetchLatestValidityCertificate(suggestion.registryId, { signal: controller.signal }).then((certificate) => {
+                if (controller.signal.aborted || prefill.controller !== controller) return;
+                prefill.controller = null;
+                let idInput = document.getElementById(CERT_ID_INPUT);
+                let dateInput = document.getElementById(CERT_DATE_INPUT);
+                if (!certificate || !idInput || !dateInput || idInput.value.trim() || dateInput.value) return;
+                idInput.value = certificate.code;
+                dateInput.value = certificate.issueDate;
+                prefill.filled = certificate;
+                setCertFromRegistry(true);
+            });
+        }
+
         // Typing another name or cédula after a BD PROFESIONALES pick: the eligibility shown belongs to the picked
         // person, so the form goes back to the single-role one. Fills from fillProfessional fire no input event.
         let _LEAVE_ROLE_PICKER = () => setPickedRegistryId(null);
@@ -887,6 +978,9 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             if (registration_date) formData.set('registration_date', registration_date);
             let supervision = document.getElementById("f_528").value; // THIS IS A SELECT
             formData.set('supervision', supervision);
+            let certificate = readValidityCertificate();
+            if (certificate.id) formData.set('registration_certificate_id', certificate.id);
+            if (certificate.date) formData.set('registration_certificate_date', certificate.date);
 
             let experienceProblem = _SET_SPECIFIC_EXPERIENCE('', formData, false);
             if (experienceProblem) return swalError({ title: '5.2.9 Experiencia específica', text: experienceProblem });
@@ -920,6 +1014,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             document.getElementById('form_fun_52_new').reset();
             _SHOW_GENERAL_EXPERIENCE('');
             setPickedRegistryId(null);
+            _FORGET_CERT_PREFILL();
         }
         // The role picker's submit: one row per role in a single request. The general data is read from the same
         // fields new_52 reads, so the user's corrections count; the batch endpoint takes no docs (5.2.11).
@@ -940,9 +1035,23 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                 },
                 roles,
             };
+            // Shared by every role row; sent only when given, so an older backend sees the body it knows.
+            let certificate = readValidityCertificate();
+            if (certificate.id) body.professional.registration_certificate_id = certificate.id;
+            if (certificate.date) body.professional.registration_certificate_date = certificate.date;
+            let withoutCertificate = () => {
+                let professional = { ...body.professional };
+                delete professional.registration_certificate_id;
+                delete professional.registration_certificate_date;
+                return { ...body, professional };
+            };
             setBatchBusy(true);
             swalLoading({ title: swaMsg.title_wait, text: swaMsg.text_wait });
             FUNService.create_fun52_batch(body)
+                .catch(e => {
+                    if (!refusesCertificateFields(e)) throw e;
+                    return FUNService.create_fun52_batch(withoutCertificate());
+                })
                 .then(response => {
                     if (Array.isArray(response.data?.created)) {
                         response.data.created.reduce((previous, created) => manage_prof(created.role, previous), null);
@@ -1138,6 +1247,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             set("f_527", suggestion.registrationDate);
             set("f_5210", suggestion.sanction ? 1 : 0);
             _SHOW_GENERAL_EXPERIENCE(_scope)
+            if (_scope === '') _PREFILL_VALIDITY_CERTIFICATE(suggestion);
             if (_scope === '') setPickedRegistryId(suggestion.source === 'registry' ? suggestion.registryId ?? null : null);
             if (_scope === '' && suggestion.source === 'registry') setBatchUnavailable(false);
             if (_scope === '_edit' && edit) {
@@ -1150,7 +1260,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                 <FunUpdateSectionLegend id="funn_52" step="5.2">Profesionales Responsables</FunUpdateSectionLegend>
 
                 <div className="form-check ms-5">
-                    <input className="form-check-input" type="checkbox" onChange={(e) => { setIsNew(e.target.checked); setPickedRegistryId(null); setBatchUnavailable(false); }} />
+                    <input className="form-check-input" type="checkbox" onChange={(e) => { setIsNew(e.target.checked); setPickedRegistryId(null); setBatchUnavailable(false); _FORGET_CERT_PREFILL(); }} />
                     <label className="form-check-label" htmlFor="flexCheckDefault">
                         Añadir nuevo Profesional
                     </label>

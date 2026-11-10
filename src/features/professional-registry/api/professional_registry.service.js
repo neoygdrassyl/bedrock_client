@@ -52,6 +52,11 @@ class ProfessionalRegistryService {
   // Registration validity certificates ("Cert. Vigencia" tab). The create form is FormData (code, issueDate,
   // expectedVersion and the required PDF `file`).
   listValidityCertificates(id) { return http.get(`/${ROUTE}/${id}/validity-certificates`, QUIET); }
+  // FUN 5.2 pick: the same list, for prefilling the most recent certificate. The caller ignores any failure (an older
+  // backend: 404; a role without registry read: 403) and may cancel with `signal`.
+  validityCertificatesForPick(id, { signal } = {}) {
+    return http.get(`/${ROUTE}/${id}/validity-certificates`, { ...QUIET, skipErrorLog: true, signal });
+  }
   createValidityCertificate(id, formData) { return http.post(`/${ROUTE}/${id}/validity-certificates`, formData, QUIET); }
   deleteValidityCertificate(id, certificateId, body) {
     return http.delete(`/${ROUTE}/${id}/validity-certificates/${certificateId}`, { ...JSON_REQUEST, data: body });

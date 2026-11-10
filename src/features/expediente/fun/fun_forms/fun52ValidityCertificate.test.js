@@ -1,0 +1,65 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+const service = vi.hoisted(() => ({ validityCertificatesForPick: vi.fn() }));
+vi.mock('@/features/professional-registry', () => ({ professionalRegistryService: service }));
+
+import { fetchLatestValidityCertificate, latestValidityCertificate } from './fun52ValidityCertificate';
+
+describe('latestValidityCertificate', () => {
+  test('picks the latest issue date, whatever the list order', () => {
+    expect(latestValidityCertificate([
+      { id: 1, code: 'CV-OLD', issueDate: '2025-01-10' },
+      { id: 3, code: 'CV-NEW', issueDate: '2026-10-01' },
+      { id: 2, code: 'CV-MID', issueDate: '2026-02-15' },
+    ])).toEqual({ code: 'CV-NEW', issueDate: '2026-10-01' });
+  });
+
+  test('on the same issue date the highest id wins, as the BD "Más reciente" mark', () => {
+    expect(latestValidityCertificate([
+      { id: 8, code: 'CV-B', issueDate: '2026-10-01' },
+      { id: 12, code: 'CV-C', issueDate: '2026-10-01' },
+      { id: 5, code: 'CV-A', issueDate: '2026-10-01' },
+    ])).toEqual({ code: 'CV-C', issueDate: '2026-10-01' });
+  });
+
+  test('trims the code, cuts a datetime to its date and skips entries without code or date', () => {
+    expect(latestValidityCertificate([
+      { id: 9, code: '  ', issueDate: '2026-12-01' },
+      { id: 10, code: 'CV-X', issueDate: null },
+      { id: 4, code: ' CV-OK ', issueDate: '2026-03-05T00:00:00.000Z' },
+    ])).toEqual({ code: 'CV-OK', issueDate: '2026-03-05' });
+  });
+
+  test('no certificates (or not a list) is null', () => {
+    expect(latestValidityCertificate([])).toBeNull();
+    expect(latestValidityCertificate(undefined)).toBeNull();
+    expect(latestValidityCertificate({ data: [] })).toBeNull();
+  });
+});
+
+describe('fetchLatestValidityCertificate', () => {
+  beforeEach(() => { service.validityCertificatesForPick.mockReset(); });
+
+  test('reads the registry list and returns its latest certificate', async () => {
+    const controller = new AbortController();
+    service.validityCertificatesForPick.mockResolvedValue({ data: { data: [
+      { id: 1, code: 'CV-1', issueDate: '2025-01-01' }, { id: 2, code: 'CV-2', issueDate: '2026-01-01' },
+    ], latest: 2 } });
+    await expect(fetchLatestValidityCertificate(9, { signal: controller.signal })).resolves.toEqual({ code: 'CV-2', issueDate: '2026-01-01' });
+    expect(service.validityCertificatesForPick).toHaveBeenCalledWith(9, { signal: controller.signal });
+  });
+
+  test.each([
+    ['an older backend (404)', { response: { status: 404 } }],
+    ['a role without registry read (403)', { response: { status: 403 } }],
+    ['the network', new Error('Network Error')],
+  ])('resolves null on %s', async (_, error) => {
+    service.validityCertificatesForPick.mockRejectedValue(error);
+    await expect(fetchLatestValidityCertificate(9)).resolves.toBeNull();
+  });
+
+  test('without a BD PROFESIONALES id makes no request', async () => {
+    await expect(fetchLatestValidityCertificate(null)).resolves.toBeNull();
+    expect(service.validityCertificatesForPick).not.toHaveBeenCalled();
+  });
+});

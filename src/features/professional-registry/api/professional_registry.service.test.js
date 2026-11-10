@@ -82,6 +82,14 @@ describe('professional registry service', () => {
     expect(download.downloadProtectedFile).toHaveBeenCalledWith('/professional-registry/7/experience-certificates/4/file', 'cert.pdf', { skipDovelaErrorCapture: true });
   });
 
+  it('lists validity certificates for the FUN 5.2 pick quietly and cancellable', () => {
+    const controller = new AbortController();
+    service.validityCertificatesForPick(7, { signal: controller.signal });
+    expect(http.get).toHaveBeenCalledWith('/professional-registry/7/validity-certificates', {
+      skipDovelaErrorCapture: true, skipErrorLog: true, signal: controller.signal,
+    });
+  });
+
   it('lists, creates (as FormData), deletes and downloads validity certificates', () => {
     const form = new FormData();
     service.listValidityCertificates(7);
