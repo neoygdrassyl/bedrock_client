@@ -1,17 +1,19 @@
 // Autofill of the "Certificado vigencia" ID and FECHA columns from BD PROFESIONALES.
 //
-// Policy: only expedientes whose legal filing date (the same date CUMPLE is checked against) is empty or on/after
-// this date take the most recent registry certificate. Historic expedientes keep exactly what their FUN 5.2 rows
-// say, and the registry is not even queried for them.
+// Policy: only expedientes radicated on or after this date (fun_0.date, the radication date the clocks also start
+// from) take the most recent registry certificate. Historic expedientes keep exactly what their FUN 5.2 rows say and
+// the registry is not even queried for them; so do expedientes without a usable radication date. The legal filing
+// date is deliberately not used here: old, desisted or incomplete expedientes may never have that clock. CUMPLE keeps
+// checking the shown certificate against the legal filing date as always.
 export const REGISTRY_VALIDITY_AUTOFILL_SINCE = '2026-11-10';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const filled = value => value !== undefined && value !== null && String(value).trim() !== '';
 
-/** Whether an expediente with this legal filing date takes the registry autofill. */
-export function registryAutofillApplies(legalFilingDate) {
-  if (!filled(legalFilingDate)) return true;
-  const day = String(legalFilingDate).slice(0, 10);
+/** Whether an expediente with this radication date (fun_0.date) takes the registry autofill. */
+export function registryAutofillApplies(radicationDate) {
+  if (!filled(radicationDate)) return false;
+  const day = String(radicationDate).slice(0, 10);
   return DATE_ONLY.test(day) && day >= REGISTRY_VALIDITY_AUTOFILL_SINCE;
 }
 

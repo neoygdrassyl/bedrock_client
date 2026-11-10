@@ -20,17 +20,19 @@ const professional = {
   active: true,
 };
 const REGISTRY = { 52: { code: 'CVAD-2026-1', issueDate: '2026-10-01' } };
-const NEW_FILING = '2026-11-20';
-const HISTORIC_FILING = '2026-03-01';
+// Radication (fun_0.date) and legal filing (state 5 clock) dates of a new and a historic expediente.
+const NEW_FILING = { radication: '2026-11-12', legalFiling: '2026-11-20' };
+const HISTORIC_FILING = { radication: '2026-02-20', legalFiling: '2026-03-01' };
 
-const expediente = (legalFilingDate, rows = [professional]) => ({
+const expediente = ({ radication, legalFiling }, rows = [professional]) => ({
   id: 1,
+  date: radication,
   fun_52s: rows,
   fun_6s: [],
-  fun_clocks: legalFilingDate ? [{ state: '5', version: 1, date_start: legalFilingDate }] : [],
+  fun_clocks: legalFiling ? [{ state: '5', version: 1, date_start: legalFiling }] : [],
 });
-const renderGrid = (legalFilingDate, rows, requestUpdate = vi.fn().mockResolvedValue(null)) => render(
-  <ProfessionalDataGrid currentItem={expediente(legalFilingDate, rows)} currentVersion={1} requestUpdate={requestUpdate} />,
+const renderGrid = (filing, rows, requestUpdate = vi.fn().mockResolvedValue(null)) => render(
+  <ProfessionalDataGrid currentItem={expediente(filing, rows)} currentVersion={1} requestUpdate={requestUpdate} />,
 );
 const row = () => screen.getAllByRole('row')[2];
 const cells = () => within(row()).getAllByRole('cell');
@@ -43,9 +45,10 @@ describe('ProfessionalDataGrid BD PROFESIONALES validity autofill', () => {
     fetchLatestValidityCertificates.mockReset().mockResolvedValue(REGISTRY);
   });
 
-  test('the policy applies from its start date and to filings without a date', () => {
-    expect(registryAutofillApplies(null)).toBe(true);
-    expect(registryAutofillApplies('')).toBe(true);
+  test('the policy applies from its start date only; a missing or bad radication date never applies', () => {
+    expect(registryAutofillApplies(null)).toBe(false);
+    expect(registryAutofillApplies(undefined)).toBe(false);
+    expect(registryAutofillApplies('')).toBe(false);
     expect(registryAutofillApplies(REGISTRY_VALIDITY_AUTOFILL_SINCE)).toBe(true);
     expect(registryAutofillApplies(`${REGISTRY_VALIDITY_AUTOFILL_SINCE}T05:00:00.000Z`)).toBe(true);
     expect(registryAutofillApplies('2026-11-09')).toBe(false);
@@ -107,6 +110,38 @@ describe('ProfessionalDataGrid BD PROFESIONALES validity autofill', () => {
     expect(data.get('registration_certificate_status')).toBe('HABILITADO');
     expect(data.get('registration_certificate_id')).toBe('CVAD-2026-1');
     expect(data.get('registration_certificate_date')).toBe('2026-10-01');
+  });
+
+  test('a historic expediente without a legal filing clock is not autofilled', async () => {
+    renderGrid({ radication: HISTORIC_FILING.radication, legalFiling: null });
+    await Promise.resolve();
+    expect(fetchLatestValidityCertificates).not.toHaveBeenCalled();
+    expect(certificateCells().id).toHaveTextContent('Sin registro');
+  });
+
+  test('an expediente without a radication date is not autofilled', async () => {
+    renderGrid({ radication: null, legalFiling: NEW_FILING.legalFiling });
+    await Promise.resolve();
+    expect(fetchLatestValidityCertificates).not.toHaveBeenCalled();
+  });
+
+  test('a new expediente without a legal filing clock yet is autofilled; CUMPLE stays pending', async () => {
+    renderGrid({ radication: NEW_FILING.radication, legalFiling: null });
+    await waitFor(() => expect(certificateCells().id).toHaveTextContent('CVAD-2026-1'));
+    expect(certificateCells().date).toHaveTextContent('2026-10-01');
+    expect(certificateCells().complies).toHaveTextContent('Pendiente');
+  });
+
+  test('saving another inline field does not persist the registry certificate', async () => {
+    FUNService.update_52.mockResolvedValue({ data: 'OK' });
+    renderGrid(NEW_FILING);
+    await waitFor(() => expect(certificateCells().id).toHaveTextContent('CVAD-2026-1'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Postgrado — JUAN' }), { target: { value: '1' } });
+    await waitFor(() => expect(FUNService.update_52).toHaveBeenCalled());
+    const data = FUNService.update_52.mock.calls[0][1];
+    expect(data.get('postgraduate_applicable')).toBe('1');
+    expect(data.get('registration_certificate_id')).toBe('');
+    expect(data.get('registration_certificate_date')).toBe('');
   });
 
   test('saving a historic row sends its own (empty) certificate values', async () => {

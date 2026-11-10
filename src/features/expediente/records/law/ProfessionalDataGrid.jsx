@@ -110,10 +110,11 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         const legalClock = clocks.find(clock => String(clock.state) === '5' && (currentVersion === undefined || currentVersion === null || String(clock.version) === String(currentVersion)));
         return legalClock?.date_start || null;
     }, [currentItem?.fun_clocks, currentVersion]);
-    // BD PROFESIONALES autofill of the validity certificate (new filings only): one request per expediente with every
-    // FUN 5.2 id; any failure leaves the map empty and the grid as it always was. Nothing is written on view.
+    // BD PROFESIONALES autofill of the validity certificate (expedientes radicated since the policy date only): one
+    // request per expediente with every FUN 5.2 id; any failure leaves the map empty and the grid as it always was.
+    // Nothing is written on view.
     const [registryCertificates, setRegistryCertificates] = useState({});
-    const autofillApplies = registryAutofillApplies(legalFilingDate);
+    const autofillApplies = registryAutofillApplies(currentItem?.date);
     const fun52IdsKey = professionals.map(professional => professional?.id).filter(Boolean).join(',');
     useEffect(() => {
         setRegistryCertificates({});
@@ -124,7 +125,8 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         });
         return () => controller.abort();
     }, [autofillApplies, fun52IdsKey]);
-    // The registry certificate a row shows in place of its own empty ID and date; saving the row makes it its own.
+    // The registry certificate a row shows in place of its own empty ID and date. Saving ESTADO or the edit form makes
+    // it the row's own; the other inline selects leave the row's certificate untouched.
     const shownRegistryCertificate = professional => registryCertificateFor(professional, registryCertificates);
     const openForm = professional => {
         const registryCertificate = professional ? shownRegistryCertificate(professional) : null;
@@ -267,7 +269,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         if (fieldValue(professional, field) === value) return;
         const key = overrideKey(professional.id, field);
         const resolved = target => target === field ? value : fieldValue(professional, target);
-        const registryCertificate = shownRegistryCertificate(professional);
+        const registryCertificate = field === CERTIFICATE_STATUS_FIELD ? shownRegistryCertificate(professional) : null;
 
         const data = new FormData();
         data.set('name', professional.name || '');
