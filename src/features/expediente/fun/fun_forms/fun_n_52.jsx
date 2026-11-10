@@ -32,6 +32,7 @@ const readValidityCertificate = () => ({
 });
 // An older batch endpoint refuses the certificate fields by name ("El campo professional.registration_certificate_id
 // no se puede registrar..."); the batch is then retried without them.
+const CERTIFICATE_NOT_SAVED_NOTICE = 'Los profesionales se registraron, pero el servidor no admite aún el certificado de vigencia; regístrelo desde el módulo jurídico.';
 const refusesCertificateFields = (e) => e?.response?.status === 400
     && /professional\.registration_certificate_(id|date)/.test(e?.response?.data?.message || '');
 // Positions as the server compares them: trimmed, without trailing empty positions.
@@ -939,8 +940,12 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
         }
 
         // Typing another name or cédula after a BD PROFESIONALES pick: the eligibility shown belongs to the picked
-        // person, so the form goes back to the single-role one. Fills from fillProfessional fire no input event.
-        let _LEAVE_ROLE_PICKER = () => setPickedRegistryId(null);
+        // person, so the form goes back to the single-role one. The validity certificate prefilled for that person goes
+        // too (a pending request is dropped; values the user typed stay). Fills from fillProfessional fire no input event.
+        let _LEAVE_ROLE_PICKER = () => {
+            setPickedRegistryId(null);
+            _DROP_CERT_PREFILL();
+        };
         let _PROFESIONAL_SEARCHER = (_scope) => {
             return <ProfessionalSearchBox onSelect={(suggestion) => fillProfessional(suggestion, _scope)} />
         }
@@ -1007,9 +1012,12 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                     swalError({ title: swaMsg.generic_eror_title, text: e.response?.data?.message || swaMsg.generic_error_text });
                 });
         }
-        // After a create: the success message, the refreshed list and a clean new form, role picker included.
-        let _NEW_52_CREATED = () => {
-            swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+        // After a create: the success message, the refreshed list and a clean new form, role picker included. A `notice`
+        // replaces the success text with a warning that still closes by itself.
+        let _NEW_52_CREATED = (notice) => {
+            swalSuccess(notice
+                ? { title: swaMsg.publish_success_title, text: notice, icon: 'warning', timer: 8000, footer: swaMsg.text_footer }
+                : { title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
             requestUpdate(currentItem.id);
             document.getElementById('form_fun_52_new').reset();
             _SHOW_GENERAL_EXPERIENCE('');
@@ -1047,15 +1055,17 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             };
             setBatchBusy(true);
             swalLoading({ title: swaMsg.title_wait, text: swaMsg.text_wait });
+            let certificateDropped = false;
             FUNService.create_fun52_batch(body)
                 .catch(e => {
                     if (!refusesCertificateFields(e)) throw e;
+                    certificateDropped = true;
                     return FUNService.create_fun52_batch(withoutCertificate());
                 })
                 .then(response => {
                     if (Array.isArray(response.data?.created)) {
                         response.data.created.reduce((previous, created) => manage_prof(created.role, previous), null);
-                        _NEW_52_CREATED();
+                        _NEW_52_CREATED(certificateDropped ? CERTIFICATE_NOT_SAVED_NOTICE : undefined);
                     } else {
                         swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
                     }

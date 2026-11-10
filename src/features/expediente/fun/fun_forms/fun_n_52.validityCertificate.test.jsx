@@ -37,6 +37,7 @@ vi.mock('@/shared/components/vizualizer.component', () => ({ default: () => null
 import FUNN52 from './fun_n_52';
 import FUNService from '@/features/expediente/api/fun.service';
 import profesionals from '@/features/professionals/api/profesionals.service';
+import { swalError, swalSuccess } from '@/shared/utils/swalAdapter';
 
 const ANA = {
   registryId: 9, givenNames: 'Ana María', surnames: 'Pérez', cc: '1098765432', email: 'ana@test.com',
@@ -181,6 +182,94 @@ describe('fun_n_52 validity certificate prefill', () => {
     expect(retried).not.toHaveProperty('registration_certificate_id');
     expect(retried).not.toHaveProperty('registration_certificate_date');
     expect(retried.name).toBe('ANA MARÍA');
+    await waitFor(() => expect(swalSuccess).toHaveBeenCalledWith(expect.objectContaining({
+      icon: 'warning',
+      text: 'Los profesionales se registraron, pero el servidor no admite aún el certificado de vigencia; regístrelo desde el módulo jurídico.',
+    })));
+  }, 60000);
+
+  test('a successful batch with the certificate shows the usual success message', async () => {
+    answers.eligibility = () => Promise.resolve({ data: ELIGIBILITY });
+    const user = userEvent.setup();
+    await openNewForm(user);
+    await pick(ANA_LABEL, 'ana');
+    await waitFor(() => expect(pickerButton()).toBeInTheDocument());
+    await waitFor(() => expect(certId().value).toBe('CVAD-2026-4717033'));
+    await user.click(screen.getByRole('checkbox', { name: 'ARQUITECTO PROYECTISTA' }));
+    await user.click(pickerButton());
+
+    await waitFor(() => expect(swalSuccess).toHaveBeenCalledTimes(1));
+    expect(swalSuccess.mock.calls[0][0]).toMatchObject({ text: 'Operación exitosa' });
+    expect(swalSuccess.mock.calls[0][0]).not.toHaveProperty('icon');
+  }, 60000);
+
+  test('another 400 about the certificate is shown and the batch is not retried', async () => {
+    answers.eligibility = () => Promise.resolve({ data: ELIGIBILITY });
+    const message = 'El campo registration_certificate_id supera la longitud máxima permitida (255 caracteres).';
+    FUNService.create_fun52_batch.mockRejectedValueOnce({ response: { status: 400, data: { message } } });
+    const user = userEvent.setup();
+    await openNewForm(user);
+    await pick(ANA_LABEL, 'ana');
+    await waitFor(() => expect(pickerButton()).toBeInTheDocument());
+    await waitFor(() => expect(certId().value).toBe('CVAD-2026-4717033'));
+    await user.click(screen.getByRole('checkbox', { name: 'ARQUITECTO PROYECTISTA' }));
+    await user.click(pickerButton());
+
+    await waitFor(() => expect(swalError).toHaveBeenCalledWith(expect.objectContaining({ text: message })));
+    expect(FUNService.create_fun52_batch).toHaveBeenCalledTimes(1);
+    expect(swalSuccess).not.toHaveBeenCalled();
+  }, 60000);
+
+  test('editing the cédula after a pick drops the prefilled certificate from the create', async () => {
+    const user = userEvent.setup();
+    await openNewForm(user);
+    await pick(ANA_LABEL, 'ana');
+    await waitFor(() => expect(certId().value).toBe('CVAD-2026-4717033'));
+
+    await user.clear(document.getElementById('f_522'));
+    await user.type(document.getElementById('f_522'), '55667788');
+
+    expect(certId().value).toBe('');
+    expect(certDate().value).toBe('');
+    expect(screen.queryByText(HINT)).toBeNull();
+    await user.click(classicButton());
+    await waitFor(() => expect(FUNService.create_fun52).toHaveBeenCalledTimes(1));
+    const payload = FUNService.create_fun52.mock.calls[0][0];
+    expect(payload.get('id_number')).toBe('55.667.788');
+    expect(payload.has('registration_certificate_id')).toBe(false);
+    expect(payload.has('registration_certificate_date')).toBe(false);
+  }, 60000);
+
+  test('editing the name keeps a certificate the user typed', async () => {
+    const user = userEvent.setup();
+    await openNewForm(user);
+    await pick(ANA_LABEL, 'ana');
+    await waitFor(() => expect(certId().value).toBe('CVAD-2026-4717033'));
+    await user.type(certId(), '-B');
+
+    await user.type(document.getElementById('f_5211'), 'X');
+
+    expect(certId().value).toBe('CVAD-2026-4717033-B');
+    expect(certDate().value).toBe('2026-10-01');
+  }, 60000);
+
+  test('a late answer after the cédula was edited is ignored', async () => {
+    const anaAnswer = deferred();
+    answers[9] = () => anaAnswer.promise;
+    const user = userEvent.setup();
+    await openNewForm(user);
+    await pick(ANA_LABEL, 'ana');
+    await waitFor(() => expect(validityCalls()).toHaveLength(1));
+
+    await user.type(document.getElementById('f_522'), '9');
+    expect(validityCalls()[0][1].signal.aborted).toBe(true);
+    anaAnswer.resolve({ data: ANA_CERTIFICATES });
+    await anaAnswer.promise;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(certId().value).toBe('');
+    expect(certDate().value).toBe('');
+    expect(screen.queryByText(HINT)).toBeNull();
   }, 60000);
 
   test.each([
