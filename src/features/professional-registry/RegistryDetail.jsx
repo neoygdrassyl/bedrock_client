@@ -33,6 +33,14 @@ function Field({ label, children, className = '' }) {
   );
 }
 
+const collapse = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+
+// The name split the correction starts from: the detail's (a backend older than the split sends none, so the whole
+// name goes into "Nombres").
+const nameDraftOf = (detail) => (collapse(detail.givenNames) || collapse(detail.surnames)
+  ? { givenNames: collapse(detail.givenNames), surnames: collapse(detail.surnames) }
+  : { givenNames: collapse(detail.name), surnames: '' });
+
 export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpen }) {
   const [detail, setDetail] = useState(null);
   const [tab, setTab] = useState('datos');
@@ -90,10 +98,20 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
     }
   };
 
-  const saveName = () => run(async () => {
-    await ProfessionalRegistryService.setCanonicalName(id, { expectedVersion: detail.version, name: nameDraft });
-    setNameDraft(null);
-  }, 'Nombre actualizado.');
+  const saveName = () => {
+    const givenNames = collapse(nameDraft.givenNames);
+    const surnames = collapse(nameDraft.surnames);
+    if (!givenNames || !surnames) {
+      setNotice('');
+      setError('Indique los nombres y los apellidos.');
+      return;
+    }
+    run(async () => {
+      await ProfessionalRegistryService.setCanonicalName(id, { expectedVersion: detail.version, givenNames, surnames });
+      setNameDraft(null);
+    }, 'Nombre actualizado.');
+  };
+  const editName = (field) => (event) => setNameDraft((draft) => ({ ...draft, [field]: event.target.value }));
 
   const removeOrRestore = () => run(async () => {
     if (detail.deleted) await ProfessionalRegistryService.restore(id, { expectedVersion: detail.version });
@@ -159,11 +177,18 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
                         {detail.nameSource === 'MANUAL' ? <span className="mt-0.5 block text-xs text-muted-foreground">Corregido manualmente</span> : null}
                       </>
                     ) : (
-                      <span className="flex flex-wrap gap-2">
-                        <Label htmlFor="registry-canonical-name" className="sr-only">Nombre canónico</Label>
-                        <Input id="registry-canonical-name" className="min-w-[16rem] flex-1" value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} />
+                      <span className="flex flex-wrap items-end gap-2">
+                        <span className="flex min-w-[12rem] flex-1 flex-col gap-1">
+                          <Label htmlFor="registry-given-names" className="text-xs">Nombres</Label>
+                          <Input id="registry-given-names" required aria-required="true" value={nameDraft.givenNames} onChange={editName('givenNames')} />
+                        </span>
+                        <span className="flex min-w-[12rem] flex-1 flex-col gap-1">
+                          <Label htmlFor="registry-surnames" className="text-xs">Apellidos</Label>
+                          <Input id="registry-surnames" required aria-required="true" value={nameDraft.surnames} onChange={editName('surnames')} />
+                        </span>
                         <Button type="button" size="sm" onClick={saveName} disabled={busy}>Guardar nombre</Button>
                         <Button type="button" size="sm" variant="outline" onClick={() => setNameDraft(null)}>Cancelar</Button>
+                        {detail.nameNeedsReview ? <span className="basis-full text-xs text-muted-foreground">Verifique qué palabras son nombres y cuáles apellidos.</span> : null}
                       </span>
                     )}
                   </Field>
@@ -206,7 +231,7 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
                 {canWrite ? (
                   <div className="flex flex-wrap gap-2">
                     {!detail.deleted ? <Button type="button" variant="outline" onClick={() => setEditOpen(true)}>Editar datos</Button> : null}
-                    {!detail.deleted && nameDraft === null ? <Button type="button" variant="outline" onClick={() => setNameDraft(detail.name)}>Corregir nombre</Button> : null}
+                    {!detail.deleted && nameDraft === null ? <Button type="button" variant="outline" onClick={() => setNameDraft(nameDraftOf(detail))}>Corregir nombre</Button> : null}
                     {!detail.deleted ? <Button type="button" variant="outline" onClick={() => { setMergeTarget(null); setMergeOpen(true); }}>Fusionar con otro…</Button> : null}
                     {confirmDelete ? (
                       <span className="flex items-center gap-2 text-sm">

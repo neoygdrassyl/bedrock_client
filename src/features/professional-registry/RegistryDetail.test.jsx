@@ -223,22 +223,68 @@ describe('RegistryDetail', () => {
     expect(screen.queryByRole('button', { name: 'Asignar a otro' })).not.toBeInTheDocument();
   });
 
-  it('corrects the canonical name with the expected version and reloads', async () => {
+  it('corrects the canonical name with given names and surnames apart, the expected version, and reloads', async () => {
     const user = userEvent.setup();
     const onChanged = vi.fn();
+    service.get.mockResolvedValue({ data: detail({ givenNames: 'ANA MARIA', surnames: 'LOPEZ', nameNeedsReview: false }) });
     open({ onChanged });
     await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
 
     await user.click(screen.getByRole('button', { name: 'Corregir nombre' }));
-    const input = screen.getByLabelText('Nombre canónico');
-    await user.clear(input);
-    await user.type(input, 'Ana María López Ruiz');
+    const givenNames = screen.getByLabelText('Nombres');
+    const surnames = screen.getByLabelText('Apellidos');
+    expect(givenNames).toHaveValue('ANA MARIA');
+    expect(surnames).toHaveValue('LOPEZ');
+    expect(givenNames).toBeRequired();
+    expect(surnames).toBeRequired();
+    expect(screen.queryByText(/Verifique qué palabras/)).not.toBeInTheDocument();
+    await user.clear(givenNames);
+    await user.type(givenNames, ' Ana  María ');
+    await user.clear(surnames);
+    await user.type(surnames, 'López Ruiz');
     await user.click(screen.getByRole('button', { name: 'Guardar nombre' }));
 
-    await waitFor(() => expect(service.setCanonicalName).toHaveBeenCalledWith(5, { expectedVersion: 2, name: 'Ana María López Ruiz' }));
+    await waitFor(() => expect(service.setCanonicalName).toHaveBeenCalledWith(5, { expectedVersion: 2, givenNames: 'Ana María', surnames: 'López Ruiz' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Nombre actualizado.');
     expect(onChanged).toHaveBeenCalled();
     expect(service.get).toHaveBeenCalledTimes(2);
+    expect(screen.queryByLabelText('Nombres')).not.toBeInTheDocument();
+  });
+
+  it('starts from the split to review, or from the whole name when the backend sends no split', async () => {
+    const user = userEvent.setup();
+    service.get.mockResolvedValue({ data: detail({ givenNames: 'ANA', surnames: 'MARIA LOPEZ', nameNeedsReview: true }) });
+    const { unmount } = open();
+    await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+    await user.click(screen.getByRole('button', { name: 'Corregir nombre' }));
+    expect(screen.getByLabelText('Nombres')).toHaveValue('ANA');
+    expect(screen.getByLabelText('Apellidos')).toHaveValue('MARIA LOPEZ');
+    expect(screen.getByText('Verifique qué palabras son nombres y cuáles apellidos.')).toBeInTheDocument();
+    unmount();
+
+    service.get.mockResolvedValue({ data: detail() });
+    open();
+    await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+    await user.click(screen.getByRole('button', { name: 'Corregir nombre' }));
+    expect(screen.getByLabelText('Nombres')).toHaveValue('ANA MARIA LOPEZ');
+    expect(screen.getByLabelText('Apellidos')).toHaveValue('');
+  });
+
+  it('requires both the given names and the surnames before saving', async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+
+    await user.click(screen.getByRole('button', { name: 'Corregir nombre' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Indique los nombres y los apellidos.');
+    await user.type(screen.getByLabelText('Apellidos'), '   ');
+    await user.clear(screen.getByLabelText('Nombres'));
+    await user.type(screen.getByLabelText('Nombres'), 'Ana');
+    await user.click(screen.getByRole('button', { name: 'Guardar nombre' }));
+
+    expect(service.setCanonicalName).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Nombres')).toBeInTheDocument();
   });
 
   it('asks for confirmation before deleting and restores a deleted person', async () => {
@@ -311,6 +357,7 @@ describe('RegistryDetail', () => {
     await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
 
     await user.click(screen.getByRole('button', { name: 'Corregir nombre' }));
+    await user.type(screen.getByLabelText('Apellidos'), 'Ruiz');
     await user.click(screen.getByRole('button', { name: 'Guardar nombre' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Otra persona modificó este registro.');

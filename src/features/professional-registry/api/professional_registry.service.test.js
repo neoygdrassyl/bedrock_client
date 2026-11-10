@@ -38,6 +38,35 @@ describe('professional registry service', () => {
     expect(http.post).toHaveBeenCalledWith('/professional-registry/consolidate', { apply: false }, config);
   });
 
+  it('sends the name split and, only when an older backend asks for the whole name, retries once with it', async () => {
+    const config = { skipDovelaErrorCapture: true, headers: { 'Content-Type': 'application/json' } };
+    const url = '/professional-registry/7/canonical-name';
+    const rejection = (status, code, message) => ({ response: { status, data: { code, message } } });
+    const oldBackend = rejection(400, 'VALIDATION', 'El nombre debe tener entre 3 y 255 caracteres y solo letras.');
+    const split = { expectedVersion: 3, givenNames: 'Ana María', surnames: 'López Ruiz' };
+
+    http.put.mockRejectedValueOnce(oldBackend).mockResolvedValueOnce({ data: { id: 7, version: 4 } });
+    await expect(service.setCanonicalName(7, split)).resolves.toEqual({ data: { id: 7, version: 4 } });
+    expect(http.put.mock.calls).toEqual([
+      [url, split, config],
+      [url, { expectedVersion: 3, name: 'Ana María López Ruiz' }, config],
+    ]);
+
+    for (const error of [
+      rejection(400, 'VALIDATION', 'Los apellidos son obligatorios.'),
+      rejection(409, 'VERSION_CONFLICT', 'Otra persona modificó este registro. Recárguelo e intente de nuevo.'),
+      { message: 'Network Error' },
+    ]) {
+      http.put.mockReset().mockRejectedValueOnce(error);
+      await expect(service.setCanonicalName(7, split)).rejects.toBe(error);
+      expect(http.put).toHaveBeenCalledTimes(1);
+    }
+
+    http.put.mockReset().mockRejectedValueOnce(oldBackend);
+    await expect(service.setCanonicalName(7, { expectedVersion: 3, name: 'A' })).rejects.toBe(oldBackend);
+    expect(http.put).toHaveBeenCalledTimes(1);
+  });
+
   it('looks up FUN 5.2 suggestions quietly, cancellable and without logging the failure as an error', () => {
     const signal = new AbortController().signal;
     service.lookup('ana maría', { signal });

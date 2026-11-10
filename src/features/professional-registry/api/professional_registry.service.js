@@ -15,6 +15,13 @@ function buildQuery(params = {}) {
   return qs ? `?${qs}` : '';
 }
 
+// A backend older than the name split reads only `name` and answers exactly this when it is missing.
+const OLD_NAME_REJECTION = 'El nombre debe tener entre 3 y 255 caracteres y solo letras.';
+const isOldNameRejection = (error, body) => body?.givenNames !== undefined
+  && error?.response?.status === 400
+  && error.response.data?.code === 'VALIDATION'
+  && error.response.data?.message === OLD_NAME_REJECTION;
+
 class ProfessionalRegistryService {
   catalog() { return http.get(`/${ROUTE}/catalog`, QUIET); }
   list(params) { return http.get(`/${ROUTE}${buildQuery(params)}`, QUIET); }
@@ -29,7 +36,18 @@ class ProfessionalRegistryService {
   }
   create(body) { return http.post(`/${ROUTE}`, body, JSON_REQUEST); }
   update(id, body) { return http.put(`/${ROUTE}/${id}`, body, JSON_REQUEST); }
-  setCanonicalName(id, body) { return http.put(`/${ROUTE}/${id}/canonical-name`, body, JSON_REQUEST); }
+  // `body` carries `givenNames` and `surnames` (or, the old way, one whole `name`). A backend older than the split
+  // rejects the split for lacking `name`: the same correction is sent again once, joined into `name`.
+  async setCanonicalName(id, body) {
+    const url = `/${ROUTE}/${id}/canonical-name`;
+    try {
+      return await http.put(url, body, JSON_REQUEST);
+    } catch (error) {
+      if (!isOldNameRejection(error, body)) throw error;
+      const { givenNames, surnames, ...rest } = body;
+      return http.put(url, { ...rest, name: `${givenNames} ${surnames}`.trim() }, JSON_REQUEST);
+    }
+  }
   remove(id, body) { return http.delete(`/${ROUTE}/${id}`, { ...JSON_REQUEST, data: body }); }
   restore(id, body) { return http.post(`/${ROUTE}/${id}/restore`, body, JSON_REQUEST); }
   merge(id, body) { return http.post(`/${ROUTE}/${id}/merge`, body, JSON_REQUEST); }
