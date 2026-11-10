@@ -23,9 +23,9 @@ const TABS = [
   ['historial', 'Historial'],
 ];
 
-function Field({ label, children }) {
+function Field({ label, children, className = '' }) {
   return (
-    <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2">
+    <div className={`rounded-md border border-border/60 bg-muted/20 px-3 py-2 ${className}`}>
       <dt className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{label}</dt>
       <dd className="mt-1 break-words text-sm text-foreground">{children || 'Sin registro'}</dd>
     </div>
@@ -150,16 +150,17 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
             {tab === 'datos' ? (
               <div className="space-y-4">
                 <dl className="grid gap-2 sm:grid-cols-2">
-                  <Field label="Nombre">
+                  {/* While the name is being corrected the field takes the full row, so long names stay readable. */}
+                  <Field label="Nombre" className={nameDraft === null ? '' : 'sm:col-span-2'}>
                     {nameDraft === null ? (
                       <>
                         {detail.name}
                         {detail.nameSource === 'MANUAL' ? <span className="mt-0.5 block text-xs text-muted-foreground">Corregido manualmente</span> : null}
                       </>
                     ) : (
-                      <span className="flex gap-2">
+                      <span className="flex flex-wrap gap-2">
                         <Label htmlFor="registry-canonical-name" className="sr-only">Nombre canónico</Label>
-                        <Input id="registry-canonical-name" value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} />
+                        <Input id="registry-canonical-name" className="min-w-[16rem] flex-1" value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} />
                         <Button type="button" size="sm" onClick={saveName} disabled={busy}>Guardar nombre</Button>
                         <Button type="button" size="sm" variant="outline" onClick={() => setNameDraft(null)}>Cancelar</Button>
                       </span>
