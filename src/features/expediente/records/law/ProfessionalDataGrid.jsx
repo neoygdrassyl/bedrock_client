@@ -3,7 +3,9 @@ import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/components/icon';
 import { LegacyModal as Modal } from '@/shared/components/legacy-modal';
 import FUNService from '../../api/fun.service';
+import { fetchLatestValidityCertificates } from '../../api/registryValidityCertificates';
 import ProfessionalVerificationGrid from './ProfessionalVerificationGrid';
+import { registryAutofillApplies, registryCertificateFor } from './registryValidityAutofill';
 
 // The server's own message for a refused request (4xx); anything else gets the generic text.
 const refusalMessage = (e, fallback) => {
@@ -108,9 +110,29 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         const legalClock = clocks.find(clock => String(clock.state) === '5' && (currentVersion === undefined || currentVersion === null || String(clock.version) === String(currentVersion)));
         return legalClock?.date_start || null;
     }, [currentItem?.fun_clocks, currentVersion]);
+    // BD PROFESIONALES autofill of the validity certificate (new filings only): one request per expediente with every
+    // FUN 5.2 id; any failure leaves the map empty and the grid as it always was. Nothing is written on view.
+    const [registryCertificates, setRegistryCertificates] = useState({});
+    const autofillApplies = registryAutofillApplies(legalFilingDate);
+    const fun52IdsKey = professionals.map(professional => professional?.id).filter(Boolean).join(',');
+    useEffect(() => {
+        setRegistryCertificates({});
+        if (!autofillApplies || !fun52IdsKey) return undefined;
+        const controller = new AbortController();
+        fetchLatestValidityCertificates(fun52IdsKey.split(','), { signal: controller.signal }).then(certificates => {
+            if (!controller.signal.aborted) setRegistryCertificates(certificates);
+        });
+        return () => controller.abort();
+    }, [autofillApplies, fun52IdsKey]);
+    // The registry certificate a row shows in place of its own empty ID and date; saving the row makes it its own.
+    const shownRegistryCertificate = professional => registryCertificateFor(professional, registryCertificates);
     const openForm = professional => {
+        const registryCertificate = professional ? shownRegistryCertificate(professional) : null;
         setEditing(professional || {});
-        setForm(professional ? formFromProfessional(professional) : { ...EMPTY_FORM, docs: [...EMPTY_FORM.docs] });
+        setForm(professional ? {
+            ...formFromProfessional(professional),
+            ...(registryCertificate ? { registration_certificate_id: registryCertificate.code, registration_certificate_date: registryCertificate.issueDate } : {}),
+        } : { ...EMPTY_FORM, docs: [...EMPTY_FORM.docs] });
         setSearchTerm('');
         setResults([]);
         setError('');
@@ -245,6 +267,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         if (fieldValue(professional, field) === value) return;
         const key = overrideKey(professional.id, field);
         const resolved = target => target === field ? value : fieldValue(professional, target);
+        const registryCertificate = shownRegistryCertificate(professional);
 
         const data = new FormData();
         data.set('name', professional.name || '');
@@ -256,8 +279,8 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         data.set('registration', professional.registration || '');
         data.set('registration_date', String(professional.registration_date || '').slice(0, 10));
         data.set('registration_validity', resolved('registration_validity') ? '1' : '0');
-        data.set('registration_certificate_id', professional.registration_certificate_id || '');
-        data.set('registration_certificate_date', String(professional.registration_certificate_date || '').slice(0, 10));
+        data.set('registration_certificate_id', registryCertificate ? registryCertificate.code : professional.registration_certificate_id || '');
+        data.set('registration_certificate_date', registryCertificate ? registryCertificate.issueDate : String(professional.registration_certificate_date || '').slice(0, 10));
         data.set(CERTIFICATE_STATUS_FIELD, resolved(CERTIFICATE_STATUS_FIELD));
         data.set('expirience', String(professional.expirience || 0));
         data.set('required_experience', String(professional.required_experience || 0));
@@ -392,6 +415,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         <ProfessionalVerificationGrid
             professionals={professionals}
             legalFilingDate={legalFilingDate}
+            registryCertificates={registryCertificates}
             onEdit={openForm}
             renderCertificateStatus={renderCertificateStatusSelect}
             renderPostgraduate={renderPostgraduateSelect}

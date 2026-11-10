@@ -1,6 +1,7 @@
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/components/icon';
 import { getRequiredExperienceYears } from './professionalResponsibility.constants';
+import { registryCertificateFor } from './registryValidityAutofill';
 
 const baseColumns = [
   'Actúa en calidad de', 'Nombre', 'CC/NIT', 'Teléfono', 'Correo', 'Matrícula', 'Exp. matrícula',
@@ -86,6 +87,7 @@ export default function ProfessionalVerificationGrid({
   renderSignaturePlans,
   renderSignatureMatches,
   readOnly = false,
+  registryCertificates = null,
 }) {
   const rows = Array.isArray(professionals) ? professionals : [];
 
@@ -109,7 +111,11 @@ export default function ProfessionalVerificationGrid({
       <tbody>
         {rows.length ? rows.map(professional => {
           const fullName = `${professional.name || ''} ${professional.surname || ''}`.trim() || 'Sin nombre';
-          const registrationValidity = getCertificateValidity(professional.registration_certificate_date, legalFilingDate);
+          // A row without its own certificate shows the most recent one of BD PROFESIONALES (see registryValidityAutofill).
+          const registryCertificate = registryCertificateFor(professional, registryCertificates);
+          const certificateId = registryCertificate ? registryCertificate.code : professional.registration_certificate_id;
+          const certificateDate = registryCertificate ? registryCertificate.issueDate : professional.registration_certificate_date;
+          const registrationValidity = getCertificateValidity(certificateDate, legalFilingDate);
           const certificateStatus = ['HABILITADO', 'INHABILITADO'].includes(professional.registration_certificate_status) ? professional.registration_certificate_status : 'Pendiente';
           const experienceStatus = getExperienceStatus(professional);
           const professionalQualityStatus = getProfessionalQualityStatus(professional);
@@ -125,8 +131,11 @@ export default function ProfessionalVerificationGrid({
             <td className="border-b border-r border-border px-2 py-1">{text(professional.email)}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{text(professional.registration)}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{text(professional.registration_date)}</td>
-            <td className="border-b border-r border-border px-2 py-1 text-center">{text(professional.registration_certificate_id)}</td>
-            <td className="w-16 break-words border-b border-r border-border px-2 py-1 text-center">{text(professional.registration_certificate_date)}</td>
+            <td className="border-b border-r border-border px-2 py-1 text-center" title={registryCertificate ? 'Tomado del certificado más reciente en BD PROFESIONALES. Se guarda en el expediente al actualizar el profesional.' : undefined}>
+              {text(certificateId)}
+              {registryCertificate ? <span className="block text-[9px] font-semibold uppercase leading-tight text-sky-700 dark:text-sky-400" data-registry-certificate>BD PROFESIONALES</span> : null}
+            </td>
+            <td className="w-16 break-words border-b border-r border-border px-2 py-1 text-center">{text(certificateDate)}</td>
             <td className={`w-16 border-b border-r border-border px-2 py-1 text-center font-semibold ${registrationValidity === 'yes' ? 'text-emerald-700' : registrationValidity === 'no' ? 'text-destructive' : 'text-muted-foreground'}`}>{registrationValidity === 'yes' ? 'Sí' : registrationValidity === 'no' ? 'No' : 'Pendiente'}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center text-muted-foreground">{valueOrRenderer(renderCertificateStatus, professional, certificateStatus)}</td>
             <td className="w-24 whitespace-normal border-b border-r border-border px-2 py-1 text-center leading-tight">{requiredExperienceLabel(professional.role)}</td>

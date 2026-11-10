@@ -8,6 +8,10 @@ import ProfessionalDataGrid from '../features/expediente/records/law/Professiona
 vi.mock('@/features/expediente/api/fun.service', () => ({
   default: { update_52: vi.fn() },
 }));
+// BD PROFESIONALES autofill: no registry certificates, so these rows behave as before it existed.
+vi.mock('@/features/expediente/api/registryValidityCertificates', () => ({
+  fetchLatestValidityCertificates: vi.fn().mockResolvedValue({}),
+}));
 
 const professional = {
   id: 52,
