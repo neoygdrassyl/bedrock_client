@@ -91,6 +91,12 @@ describe('RegistryDetail', () => {
     expect(names).toHaveTextContent('Error de escritura');
     expect(names).toHaveTextContent('94%');
 
+    // "Abrir" opens the expediente of the incident in Actualizar, in a new tab.
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue({});
+    await user.click(within(names).getByRole('button', { name: 'Abrir 68001-1-25-0002 en Actualizar' }));
+    expect(openSpy).toHaveBeenCalledWith('/funmanage/expediente/68001-1-25-0002?section=actualizar', '_blank', 'noopener,noreferrer');
+    openSpy.mockRestore();
+
     await user.click(screen.getByRole('button', { name: 'Historial' }));
     expect(screen.getByRole('list', { name: 'Historial' })).toHaveTextContent('CREACION');
   });

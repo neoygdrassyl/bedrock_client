@@ -7,6 +7,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import ProfessionalRegistryService from '@/features/professional-registry/api/professional_registry.service';
 import { cn } from '@/shared/lib/utils';
+import { openExpedienteWorkspace } from '@/features/expediente/fun/fun_forms/utils/expedienteWorkspaceRoute';
 import RegistryForm from './RegistryForm';
 import RegistryPicker from './RegistryPicker';
 import RegistryExperienceTab from './RegistryExperienceTab';
@@ -257,12 +258,18 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
                         <td>{DIFF_LABELS[item.diffType] || item.diffType}</td>
                         <td>{item.similarity === null ? '—' : `${Math.round(item.similarity * 100)}%`}</td>
                         <td className="text-right">
-                          {canWrite ? (
-                            <span className="flex justify-end gap-1">
-                              {!item.reviewed ? <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => markReviewed(item.participationId)}>Marcar revisado</Button> : <Badge variant="outline">Revisado</Badge>}
-                              <Button type="button" size="sm" variant="outline" onClick={() => { setRelinkTarget(null); setRelinkFor(item); }}>Asignar a otro</Button>
-                            </span>
-                          ) : null}
+                          <span className="flex justify-end gap-1">
+                            {/* Opens the expediente in "Actualizar" in a new tab, so this professional stays open here. */}
+                            {item.expediente ? (
+                              <Button type="button" size="sm" variant="outline" aria-label={`Abrir ${item.expediente} en Actualizar`} onClick={() => openExpedienteWorkspace({ id_public: item.expediente }, { section: 'actualizar' })}>Abrir</Button>
+                            ) : null}
+                            {canWrite ? (
+                              <>
+                                {!item.reviewed ? <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => markReviewed(item.participationId)}>Marcar revisado</Button> : <Badge variant="outline">Revisado</Badge>}
+                                <Button type="button" size="sm" variant="outline" onClick={() => { setRelinkTarget(null); setRelinkFor(item); }}>Asignar a otro</Button>
+                              </>
+                            ) : null}
+                          </span>
                         </td>
                       </tr>
                     ))}
