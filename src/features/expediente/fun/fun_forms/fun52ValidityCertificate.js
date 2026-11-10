@@ -40,3 +40,15 @@ export async function fetchLatestValidityCertificate(registryId, { signal } = {}
     return null;
   }
 }
+
+/**
+ * Whether a BD certificate is more recent than the one a form shows: its issue date is strictly after `currentDate`,
+ * or the form has no date (a code without a date counts as no date). Equal or older keeps the form's certificate.
+ * @param {{ issueDate: string }|null} certificate
+ * @param {string} currentDate YYYY-MM-DD (a datetime is cut to its date) or empty
+ */
+export function isNewerCertificate(certificate, currentDate) {
+  if (!certificate?.issueDate) return false;
+  const current = String(currentDate ?? '').slice(0, 10);
+  return !current || certificate.issueDate.slice(0, 10) > current;
+}

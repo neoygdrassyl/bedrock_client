@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 const service = vi.hoisted(() => ({ validityCertificatesForPick: vi.fn() }));
 vi.mock('@/features/professional-registry', () => ({ professionalRegistryService: service }));
 
-import { fetchLatestValidityCertificate, latestValidityCertificate } from './fun52ValidityCertificate';
+import { fetchLatestValidityCertificate, isNewerCertificate, latestValidityCertificate } from './fun52ValidityCertificate';
 
 describe('latestValidityCertificate', () => {
   test('picks the latest issue date, whatever the list order', () => {
@@ -61,5 +61,28 @@ describe('fetchLatestValidityCertificate', () => {
   test('without a BD PROFESIONALES id makes no request', async () => {
     await expect(fetchLatestValidityCertificate(null)).resolves.toBeNull();
     expect(service.validityCertificatesForPick).not.toHaveBeenCalled();
+  });
+});
+
+describe('isNewerCertificate', () => {
+  const bd = { code: 'CV-BD', issueDate: '2026-10-01' };
+
+  test('a later BD issue date replaces the form certificate', () => {
+    expect(isNewerCertificate(bd, '2026-09-30')).toBe(true);
+    expect(isNewerCertificate(bd, '2025-10-01T00:00:00.000Z')).toBe(true);
+  });
+
+  test('the same or an earlier BD issue date keeps the form certificate', () => {
+    expect(isNewerCertificate(bd, '2026-10-01')).toBe(false);
+    expect(isNewerCertificate(bd, '2026-10-02')).toBe(false);
+  });
+
+  test('a form without a date takes the BD certificate', () => {
+    expect(isNewerCertificate(bd, '')).toBe(true);
+    expect(isNewerCertificate(bd, null)).toBe(true);
+  });
+
+  test('without a BD certificate nothing is replaced', () => {
+    expect(isNewerCertificate(null, '')).toBe(false);
   });
 });
