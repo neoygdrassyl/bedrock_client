@@ -47,7 +47,7 @@ export default function RegistryConsolidate({ open, onClose, onApplied }) {
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose?.(); }}>
-      <DialogContent className={DIALOG_CLOSE_CLASS}>
+      <DialogContent className={`max-h-[90vh] overflow-y-auto ${DIALOG_CLOSE_CLASS}`}>
         <DialogHeader>
           <DialogTitle>Reconciliar con los expedientes</DialogTitle>
           <DialogDescription>Compara la base con los profesionales registrados en los expedientes. Las ediciones manuales no se modifican.</DialogDescription>

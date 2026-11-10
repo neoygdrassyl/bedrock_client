@@ -115,52 +115,59 @@ export default function RegistryExperienceDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel?.(); }}>
-      <DialogContent className={`max-w-lg ${DIALOG_CLOSE_CLASS}`}>
-        <DialogHeader>
+      {/* Fixed header and actions, scrollable fields: the form never runs past the viewport. */}
+      <DialogContent className={`flex max-h-[90vh] max-w-2xl flex-col gap-0 p-0 ${DIALOG_CLOSE_CLASS}`}>
+        <DialogHeader className="border-b px-6 pb-3 pt-6">
           <DialogTitle>Nueva experiencia certificada</DialogTitle>
           <DialogDescription>Rol: {roleLabel}</DialogDescription>
         </DialogHeader>
-        <form className="space-y-3" aria-label="Nueva experiencia certificada" onSubmit={submit} noValidate>
-          <div className="space-y-1">
-            <Label htmlFor="experience-company">Nombre de la empresa *</Label>
-            <Input id="experience-company" value={values.company} onChange={set('company')} maxLength={LIMITS.company} required />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="experience-nit">NIT de la empresa</Label>
-            <Input id="experience-nit" value={values.nit} onChange={set('nit')} maxLength={LIMITS.nit} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="experience-duties">Labores realizadas</Label>
-            <Textarea id="experience-duties" value={values.duties} onChange={set('duties')} maxLength={LIMITS.duties} rows={3} />
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label htmlFor="experience-start">Fecha inicio *</Label>
-              <Input id="experience-start" type="date" min={EARLIEST} max={todayIso()} value={values.startDate} onChange={set('startDate')} required />
+        <form className="flex min-h-0 flex-1 flex-col" aria-label="Nueva experiencia certificada" onSubmit={submit} noValidate>
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="experience-company">Nombre de la empresa *</Label>
+                <Input id="experience-company" value={values.company} onChange={set('company')} maxLength={LIMITS.company} required />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="experience-nit">NIT de la empresa</Label>
+                <Input id="experience-nit" value={values.nit} onChange={set('nit')} maxLength={LIMITS.nit} />
+              </div>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="experience-end">Fecha fin *</Label>
-              <Input id="experience-end" type="date" min={values.startDate || EARLIEST} max={todayIso()} value={values.endDate} onChange={set('endDate')} required />
+              <Label htmlFor="experience-duties">Labores realizadas</Label>
+              <Textarea id="experience-duties" value={values.duties} onChange={set('duties')} maxLength={LIMITS.duties} rows={3} />
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="experience-start">Fecha inicio *</Label>
+                <Input id="experience-start" type="date" min={EARLIEST} max={todayIso()} value={values.startDate} onChange={set('startDate')} required />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="experience-end">Fecha fin *</Label>
+                <Input id="experience-end" type="date" min={values.startDate || EARLIEST} max={todayIso()} value={values.endDate} onChange={set('endDate')} required />
+              </div>
+            </div>
+            <p className="rounded-md border border-border/60 bg-muted/20 px-3 py-2 text-sm">
+              <span className="text-muted-foreground">Duración: </span>
+              <output aria-label="Duración calculada" aria-live="polite" className="font-semibold">{formatFullDuration(duration)}</output>
+            </p>
+            {supports ? <SupportSelect supports={supports} value={selected} onChange={chooseSource} /> : null}
+            {!supports ? fileInput('Documento de certificación / Soporte (PDF)') : null}
+            {supports && selected === SUPPORT.NEW ? fileInput('Archivo PDF') : null}
+            {notice ? <p className="text-sm text-sky-700" role="status">{notice}</p> : null}
+            {problem || error ? <p className="text-sm text-destructive" role="alert">{problem || error}</p> : null}
           </div>
-          <p className="rounded-md border border-border/60 bg-muted/20 px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Duración: </span>
-            <output aria-label="Duración calculada" aria-live="polite" className="font-semibold">{formatFullDuration(duration)}</output>
-          </p>
-          {supports ? <SupportSelect supports={supports} value={selected} onChange={chooseSource} /> : null}
-          {!supports ? fileInput('Documento de certificación / Soporte (PDF)') : null}
-          {supports && selected === SUPPORT.NEW ? fileInput('Archivo PDF') : null}
-          {notice ? <p className="text-sm text-sky-700" role="status">{notice}</p> : null}
-          {problem || error ? <p className="text-sm text-destructive" role="alert">{problem || error}</p> : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-            <Button type="submit" disabled={busy}>Guardar experiencia</Button>
-          </DialogFooter>
-          {canRepeat ? (
-            <Button type="button" variant="secondary" className="w-full" disabled={busy} onClick={() => save(true)}>
-              + Guardar y añadir otra con el mismo soporte
-            </Button>
-          ) : null}
+          <div className="space-y-2 border-t px-6 py-4">
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
+              <Button type="submit" disabled={busy}>Guardar experiencia</Button>
+            </DialogFooter>
+            {canRepeat ? (
+              <Button type="button" variant="secondary" className="w-full" disabled={busy} onClick={() => save(true)}>
+                + Guardar y añadir otra con el mismo soporte
+              </Button>
+            ) : null}
+          </div>
         </form>
       </DialogContent>
     </Dialog>
