@@ -50,3 +50,18 @@
     background-color: hsl(var(--scrollbar-thumb-active));
   }
 }
+
+/* Opt-in for scroll areas inside forms and dialogs: the standard scrollbar-color has no thumb hover/active states, so
+   the browser derives them from the base color and may lighten the thumb while it is dragged. This class uses the
+   theme tokens instead: opaque at rest, darker on hover and darker still while pressed. */
+.scrollbar-strong {
+  scrollbar-color: hsl(var(--scrollbar-thumb)) transparent;
+}
+
+.scrollbar-strong:hover {
+  scrollbar-color: hsl(var(--scrollbar-thumb-hover)) transparent;
+}
+
+.scrollbar-strong:active {
+  scrollbar-color: hsl(var(--scrollbar-thumb-active)) transparent;
+}

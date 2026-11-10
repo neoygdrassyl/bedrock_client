@@ -112,7 +112,7 @@ export default function RegistryForm({ open, mode, registry, onClose, onSaved, o
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose?.(); }}>
-      <DialogContent className={`max-h-[90vh] max-w-lg overflow-y-auto ${DIALOG_CLOSE_CLASS}`}>
+      <DialogContent className={`scrollbar-strong max-h-[90vh] max-w-lg overflow-y-auto ${DIALOG_CLOSE_CLASS}`}>
         <DialogHeader>
           <DialogTitle>{mode === 'create' ? 'Nuevo profesional' : 'Editar datos del profesional'}</DialogTitle>
           <DialogDescription>

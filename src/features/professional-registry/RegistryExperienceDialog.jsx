@@ -122,7 +122,7 @@ export default function RegistryExperienceDialog({
           <DialogDescription>Rol: {roleLabel}</DialogDescription>
         </DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col" aria-label="Nueva experiencia certificada" onSubmit={submit} noValidate>
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4">
+          <div className="scrollbar-strong min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="experience-company">Nombre de la empresa *</Label>
