@@ -79,6 +79,13 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
     load();
   }, [id, load]);
 
+  // An incident is resolved by correcting the expediente (e.g. through "Abrir" in another tab); the registry sync then
+  // drops it from the list. Reloading when the user comes back to this window shows the result without reopening.
+  useEffect(() => {
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, [load]);
+
   // Resolves true when the work succeeded.
   const run = async (work, success) => {
     setBusy(true);
@@ -139,11 +146,6 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
     setRelinkFor(null);
     setRelinkTarget(null);
   }, 'Expediente asignado al otro profesional.');
-
-  const markReviewed = (participationId) => run(
-    () => ProfessionalRegistryService.resolve({ type: 'nombres', id: participationId, action: 'reviewed' }),
-    'Marcado como revisado.',
-  );
 
   return (
     <Dialog open onOpenChange={(next) => { if (!next) onClose?.(); }}>
@@ -290,7 +292,7 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
                             ) : null}
                             {canWrite ? (
                               <>
-                                {!item.reviewed ? <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => markReviewed(item.participationId)}>Marcar revisado</Button> : <Badge variant="outline">Revisado</Badge>}
+                                {item.reviewed ? <Badge variant="outline">Revisado</Badge> : null}
                                 <Button type="button" size="sm" variant="outline" onClick={() => { setRelinkTarget(null); setRelinkFor(item); }}>Asignar a otro</Button>
                               </>
                             ) : null}

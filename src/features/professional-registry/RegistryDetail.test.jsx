@@ -332,15 +332,27 @@ describe('RegistryDetail', () => {
     expect(onOpen).toHaveBeenCalledWith(6);
   });
 
-  it('marks a misregistered name as reviewed and reassigns an expediente', async () => {
+  it('drops a resolved incident when the user comes back to the window', async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+    await user.click(screen.getByRole('button', { name: /Incidencias/ }));
+    expect(screen.getByRole('table', { name: 'Nombres mal registrados' })).toHaveTextContent('ANA MARIA LOPES');
+
+    // The expediente was corrected in another tab: the registry no longer reports the incident.
+    service.get.mockResolvedValue({ data: detail({ misregistered: [] }) });
+    window.dispatchEvent(new Event('focus'));
+    expect(await screen.findByText('Todos los expedientes usan el nombre canónico.')).toBeInTheDocument();
+  });
+
+  it('has no manual "reviewed" action and reassigns an expediente', async () => {
     const user = userEvent.setup();
     service.list.mockResolvedValue({ data: { data: [{ id: 8, name: 'OTRA PERSONA', cc: '99999999', projects: 1 }] } });
     open();
     await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
     await user.click(screen.getByRole('button', { name: /Incidencias/ }));
 
-    await user.click(screen.getByRole('button', { name: 'Marcar revisado' }));
-    await waitFor(() => expect(service.resolve).toHaveBeenCalledWith({ type: 'nombres', id: 12, action: 'reviewed' }));
+    expect(screen.queryByRole('button', { name: 'Marcar revisado' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Asignar a otro' }));
     await user.type(screen.getByLabelText('Profesional correcto'), 'otra');
