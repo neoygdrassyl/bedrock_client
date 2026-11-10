@@ -56,6 +56,7 @@ const LUIS = {
 const ANA_LABEL = 'ANA MARIA PEREZ · CC 1098765432 · MAT. A123';
 const LUIS_LABEL = 'LUIS GOMEZ · CC 1234567 · MAT. B9';
 const HINT = 'Tomado de BD PROFESIONALES (certificado más reciente).';
+const RESET_NOTE = 'Al guardar, el ESTADO del certificado volverá a Pendiente.';
 const certificates = (...items) => ({ data: { data: items, latest: items[0]?.id ?? null } });
 const NEWER = { id: 3, code: 'CV-BD-NEW', issueDate: '2026-10-01' };
 
@@ -139,6 +140,8 @@ describe('fun_n_52 Actualizar Profesional, validity certificate', () => {
     await waitFor(() => expect(certId().value).toBe('CV-BD-NEW'));
     expect(certDate().value).toBe('2026-10-01');
     expect(within(editForm()).getByText(HINT)).toBeInTheDocument();
+    expect(within(editForm()).getByText(HINT).closest('[aria-live="polite"]')).not.toBeNull();
+    expect(within(editForm()).getByText(RESET_NOTE)).toBeInTheDocument();
 
     const payload = await save(user);
     expect(payload.get('registration_certificate_id')).toBe('CV-BD-NEW');
@@ -160,6 +163,7 @@ describe('fun_n_52 Actualizar Profesional, validity certificate', () => {
     expect(certId().value).toBe('CV-ROW-1');
     expect(certDate().value).toBe('2026-03-01');
     expect(screen.queryByText(HINT)).toBeNull();
+    expect(screen.queryByText(RESET_NOTE)).toBeNull();
     const payload = await save(user);
     expect(payload.has('registration_certificate_id')).toBe(false);
     expect(payload.has('registration_certificate_date')).toBe(false);
@@ -241,6 +245,7 @@ describe('fun_n_52 Actualizar Profesional, validity certificate', () => {
     expect(certId().value).toBe('CV-ROW-1');
     expect(certDate().value).toBe('2026-03-01');
     expect(screen.queryByText(HINT)).toBeNull();
+    expect(screen.queryByText(RESET_NOTE)).toBeNull();
     const payload = await save(user);
     expect(payload.has('registration_certificate_id')).toBe(false);
     expect(payload.has('registration_certificate_date')).toBe(false);
@@ -261,6 +266,28 @@ describe('fun_n_52 Actualizar Profesional, validity certificate', () => {
 
     expect(validityCalls()[0][1].signal.aborted).toBe(true);
     expect(certId().value).toBe('CV-ROW-1');
+  }, 60000);
+
+  test('clearing the certificate sends both fields empty, without ESTADO, and warns about the reset', async () => {
+    const user = userEvent.setup();
+    await openEdit(user);
+    expect(screen.queryByText(RESET_NOTE)).toBeNull();
+    await user.clear(certId());
+    await user.clear(certDate());
+    expect(within(editForm()).getByText(RESET_NOTE)).toBeInTheDocument();
+
+    const payload = await save(user);
+    expect(payload.get('registration_certificate_id')).toBe('');
+    expect(payload.get('registration_certificate_date')).toBe('');
+    expect(payload.has('registration_certificate_status')).toBe(false);
+  }, 60000);
+
+  test('a row still Pendiente shows no reset note when its certificate is replaced', async () => {
+    const user = userEvent.setup();
+    await openEdit(user, { ...ROW, registration_certificate_status: null });
+    await pick(ANA_LABEL, 'ana');
+    await waitFor(() => expect(certId().value).toBe('CV-BD-NEW'));
+    expect(screen.queryByText(RESET_NOTE)).toBeNull();
   }, 60000);
 
   test('the edit pick leaves the new form alone', async () => {

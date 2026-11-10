@@ -39,6 +39,9 @@ const rowCertificate = (row) => ({
     id: String(row?.registration_certificate_id ?? '').trim(),
     date: String(row?.registration_certificate_date ?? '').slice(0, 10),
 });
+// The ESTADO a lawyer can set; the server sends it back to Pendiente (NULL) when update_52 changes the certificate.
+const CERTIFICATE_STATUSES = ['HABILITADO', 'INHABILITADO'];
+const CERTIFICATE_STATUS_RESET_NOTE = 'Al guardar, el ESTADO del certificado volverá a Pendiente.';
 const emptyCertPrefill = () => ({ controller: null, filled: null, typed: false });
 // An older batch endpoint refuses the certificate fields by name ("El campo professional.registration_certificate_id
 // no se puede registrar..."); the batch is then retried without them.
@@ -94,6 +97,8 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
     const setCertFromRegistry = (scope, shown) => setCertHint((hint) => (hint[scope] === shown ? hint : { ...hint, [scope]: shown }));
     // The certificate of the row being edited, as loaded: what the edit falls back to and compares against.
     const editCertOriginal = useRef({ id: '', date: '' });
+    // Whether the edit form's certificate differs from the row's (saving it resets the ESTADO).
+    const [editCertChanged, setEditCertChanged] = useState(false);
     useEffect(() => () => Object.values(certPrefill.current).forEach((prefill) => prefill.controller?.abort()), []);
 
     useEffect(() => {
@@ -114,6 +119,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             editCertOriginal.current = rowCertificate(_ITEM);
             document.getElementById(CERT_ID_INPUT + '_edit').value = editCertOriginal.current.id;
             document.getElementById(CERT_DATE_INPUT + '_edit').value = editCertOriginal.current.date;
+            setEditCertChanged(false);
 
             _FILL_529_FROM_ROW(_ITEM);
             _SHOW_GENERAL_EXPERIENCE('_edit');
@@ -424,9 +430,9 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                             <input type="date" className="form-control" max="2100-01-01" id={CERT_DATE_INPUT} onInput={() => _KEEP_TYPED_CERTIFICATE('')} />
                         </div>
                     </div>
-                    {certHint[''] && <div className="col-12">
-                        <small className="text-success d-block" id="f_52_cert_source">{VALIDITY_CERTIFICATE_HINT}</small>
-                    </div>}
+                    <div className="col-12" aria-live="polite">
+                        {certHint[''] && <small className="text-success d-block" id="f_52_cert_source">{VALIDITY_CERTIFICATE_HINT}</small>}
+                    </div>
                 </div>
 
                 <div className="row mb-3">
@@ -678,9 +684,12 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                             <input type="date" className="form-control" max="2100-01-01" id={CERT_DATE_INPUT + '_edit'} onInput={() => _KEEP_TYPED_CERTIFICATE('_edit')} />
                         </div>
                     </div>
-                    {certHint['_edit'] && <div className="col-12">
-                        <small className="text-success d-block" id="f_52_cert_source_edit">{VALIDITY_CERTIFICATE_HINT}</small>
-                    </div>}
+                    <div className="col-12" aria-live="polite">
+                        {certHint['_edit'] && <small className="text-success d-block" id="f_52_cert_source_edit">{VALIDITY_CERTIFICATE_HINT}</small>}
+                        {editCertChanged && CERTIFICATE_STATUSES.includes(edit?.registration_certificate_status) && (
+                            <small className="text-warning d-block" id="f_52_cert_status_reset_edit">{CERTIFICATE_STATUS_RESET_NOTE}</small>
+                        )}
+                    </div>
                 </div>
 
                 <div className="row mb-3">
@@ -934,6 +943,12 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             />
         }
 
+        // Recomputes the ESTADO note of the edit form from what its certificate inputs hold now.
+        let _REFRESH_EDIT_CERT_NOTE = () => {
+            if (!document.getElementById(CERT_ID_INPUT + '_edit')) return;
+            let certificate = readValidityCertificate('_edit');
+            setEditCertChanged(certificate.id !== editCertOriginal.current.id || certificate.date !== editCertOriginal.current.date);
+        }
         // Drops the pending prefill of `scope` and what it wrote: values the previous pick filled and the user left as they
         // were go back to what the form had before it (empty in the new form, the row's certificate in the edit form);
         // anything the user typed stays.
@@ -950,6 +965,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             }
             prefill.filled = null;
             setCertFromRegistry(scope, false);
+            if (scope === '_edit') _REFRESH_EDIT_CERT_NOTE();
         }
         // The form is gone or was reset: nothing to clear, only the pending request and the hint.
         let _FORGET_CERT_PREFILL = (scope = '') => {
@@ -962,6 +978,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             certPrefill.current[scope].filled = null;
             certPrefill.current[scope].typed = true;
             setCertFromRegistry(scope, false);
+            if (scope === '_edit') _REFRESH_EDIT_CERT_NOTE();
         }
         // Whether the BD certificate may go into the form. New form: only while both fields are empty (anything there was
         // typed). Edit form: never over a certificate typed in this edit; over the row's own one only when the BD one is
@@ -988,6 +1005,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                 dateInput.value = certificate.issueDate;
                 prefill.filled = certificate;
                 setCertFromRegistry(scope, true);
+                if (scope === '_edit') _REFRESH_EDIT_CERT_NOTE();
             });
         }
 

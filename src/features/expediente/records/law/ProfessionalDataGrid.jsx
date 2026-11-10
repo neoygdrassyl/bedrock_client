@@ -35,6 +35,14 @@ const normalizeField = (field, raw) => {
     if (field === CERTIFICATE_STATUS_FIELD) return CERTIFICATE_STATUSES.includes(raw) ? raw : '';
     return Math.trunc(Number(raw || 0));
 };
+// The note shown while a save would send a certificate's ESTADO back to Pendiente (the server resets it when the
+// certificate changes and no status is chosen).
+export const CERTIFICATE_STATUS_RESET_NOTE = 'Al guardar, el ESTADO del certificado volverá a Pendiente.';
+// The certificate a stored row holds, as the edit form compares it.
+const storedCertificate = professional => {
+    const form = formFromProfessional(professional);
+    return { id: form.registration_certificate_id.trim(), date: form.registration_certificate_date, status: form[CERTIFICATE_STATUS_FIELD] };
+};
 const documentIds = value => {
     const ids = String(value || '').split(',').slice(0, DOCUMENTS.length);
     return [...ids, ...Array(Math.max(0, DOCUMENTS.length - ids.length)).fill('')];
@@ -74,6 +82,8 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
     const files = Array.isArray(currentItem?.fun_6s) ? currentItem.fun_6s : [];
     const [editing, setEditing] = useState(null);
     const [form, setForm] = useState(EMPTY_FORM);
+    // The row's own certificate and ESTADO when the edit form opened (null when adding a professional).
+    const [formOrigin, setFormOrigin] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [results, setResults] = useState([]);
     const [saving, setSaving] = useState(false);
@@ -131,6 +141,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
     const openForm = professional => {
         const registryCertificate = professional ? shownRegistryCertificate(professional) : null;
         setEditing(professional || {});
+        setFormOrigin(professional?.id ? storedCertificate(professional) : null);
         setForm(professional ? {
             ...formFromProfessional(professional),
             ...(registryCertificate ? { registration_certificate_id: registryCertificate.code, registration_certificate_date: registryCertificate.issueDate } : {}),
@@ -143,6 +154,13 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         if (saving) return;
         setEditing(null);
     };
+    // A changed certificate with an ESTADO left as it opened: the status is not sent, so the server sets it back to
+    // Pendiente. A status chosen in the form is always sent.
+    const certificateChanged = Boolean(formOrigin) && (form.registration_certificate_id.trim() !== formOrigin.id
+        || form.registration_certificate_date !== formOrigin.date);
+    const statusPicked = Boolean(formOrigin) && form[CERTIFICATE_STATUS_FIELD] !== formOrigin.status;
+    const omitCertificateStatus = certificateChanged && !statusPicked;
+    const statusWillReset = omitCertificateStatus && Boolean(formOrigin?.status);
     const updateForm = (field, value) => setForm(previous => ({ ...previous, [field]: value }));
     const updateDocument = (index, value) => setForm(previous => ({
         ...previous,
@@ -227,7 +245,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         data.set('registration_validity', form.registration_validity ? '1' : '0');
         data.set('registration_certificate_id', form.registration_certificate_id.trim());
         data.set('registration_certificate_date', form.registration_certificate_date);
-        data.set(CERTIFICATE_STATUS_FIELD, form[CERTIFICATE_STATUS_FIELD] || '');
+        if (!omitCertificateStatus) data.set(CERTIFICATE_STATUS_FIELD, form[CERTIFICATE_STATUS_FIELD] || '');
         data.set('expirience', String(experience));
         data.set('required_experience', String(requiredExperience));
         data.set('postgraduate', String(postgraduate));
@@ -440,6 +458,8 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
                 {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
                 <div className="row g-2">
                     {[['name', 'Nombre', true], ['surname', 'Apellido'], ['id_number', 'CC/NIT'], ['number', 'Teléfono'], ['email', 'Correo', false, 'email'], ['role', 'Actua en calidad de', true], ['registration', 'Matrícula'], ['registration_date', 'Fecha de matrícula', false, 'date'], ['registration_certificate_id', 'ID certificado vigencia'], ['registration_certificate_date', 'Fecha certificado vigencia', false, 'date'], ['expirience', 'Experiencia (meses)', false, 'number'], ['required_experience', 'Experiencia requerida (meses)', false, 'number'], ['supervision', 'Supervisión técnica']].map(([field, label, required, type = 'text']) => <div className="col-md-6" key={field}><label className="form-label" htmlFor={`professional-${field}`}>{label}{required ? ' *' : ''}</label><input id={`professional-${field}`} className="form-control" type={type} min={type === 'number' ? '0' : undefined} value={form[field]} required={Boolean(required)} onChange={event => updateForm(field, event.target.value)} /></div>)}
+                    <div className="col-md-6"><label className="form-label" htmlFor="professional-certificate-status">Estado certificado vigencia</label><select id="professional-certificate-status" className="form-select" value={form[CERTIFICATE_STATUS_FIELD]} onChange={event => updateForm(CERTIFICATE_STATUS_FIELD, event.target.value)}><option value="" disabled>Pendiente</option>{CERTIFICATE_STATUSES.map(option => <option key={option} value={option}>{option}</option>)}</select></div>
+                    <div className="col-12" aria-live="polite">{statusWillReset ? <small className="text-warning d-block" id="professional-certificate-status-reset">{CERTIFICATE_STATUS_RESET_NOTE}</small> : null}</div>
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-sanction">Sanciones</label><select id="professional-sanction" className="form-select" value={form.sanction ? '1' : '0'} onChange={event => updateForm('sanction', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-signature-original">Firma original FUN</label><select id="professional-signature-original" className="form-select" value={form.signature_original_fun ? '1' : '0'} onChange={event => updateForm('signature_original_fun', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-signature-plans">Firma en planos</label><select id="professional-signature-plans" className="form-select" value={form.signature_original_plans ? '1' : '0'} onChange={event => updateForm('signature_original_plans', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>

@@ -30,6 +30,16 @@ describe('latestValidityCertificate', () => {
     ])).toEqual({ code: 'CV-OK', issueDate: '2026-03-05' });
   });
 
+  test('malformed issue dates are ignored before comparing', () => {
+    expect(latestValidityCertificate([
+      { id: 9, code: 'CV-BAD-1', issueDate: '2099/12/31' },
+      { id: 8, code: 'CV-BAD-2', issueDate: '2099-12-31 junk' },
+      { id: 7, code: 'CV-BAD-3', issueDate: '31-12-2099' },
+      { id: 2, code: 'CV-OK', issueDate: '2026-01-05' },
+    ])).toEqual({ code: 'CV-OK', issueDate: '2026-01-05' });
+    expect(latestValidityCertificate([{ id: 1, code: 'CV-BAD', issueDate: '2026-13' }])).toBeNull();
+  });
+
   test('no certificates (or not a list) is null', () => {
     expect(latestValidityCertificate([])).toBeNull();
     expect(latestValidityCertificate(undefined)).toBeNull();
@@ -80,6 +90,15 @@ describe('isNewerCertificate', () => {
   test('a form without a date takes the BD certificate', () => {
     expect(isNewerCertificate(bd, '')).toBe(true);
     expect(isNewerCertificate(bd, null)).toBe(true);
+  });
+
+  test('a malformed BD issue date never replaces, and a malformed form date is kept', () => {
+    ['2026/10/01', '01-10-2026', '2026-10-1', '2026-10-01x', 'mañana', ''].forEach((issueDate) => {
+      expect(isNewerCertificate({ code: 'CV', issueDate }, '')).toBe(false);
+      expect(isNewerCertificate({ code: 'CV', issueDate }, '2020-01-01')).toBe(false);
+    });
+    expect(isNewerCertificate({ code: 'CV', issueDate: 20261001 }, '')).toBe(false);
+    expect(isNewerCertificate(bd, 'fecha')).toBe(false);
   });
 
   test('without a BD certificate nothing is replaced', () => {
