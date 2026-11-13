@@ -13,7 +13,9 @@ import RegistryPicker from './RegistryPicker';
 import RegistryExperienceTab from './RegistryExperienceTab';
 import RegistryValidityTab from './RegistryValidityTab';
 import RegistryRolesTable from './RegistryRolesTable';
-import RegistryVerificationReportDialog, { ACADEMIC_TRAINING_MAX } from './RegistryVerificationReportDialog';
+import RegistryVerificationReportDialog, {
+  ACADEMIC_TRAINING_MAX, collapse as collapseTraining, fileNameOf, reportErrorText,
+} from './RegistryVerificationReportDialog';
 import { Textarea } from '@/shared/ui/textarea';
 import { DIALOG_CLOSE_CLASS, DIFF_LABELS, DUPLICATE_REASONS, errorCode, errorText, formatCc, formatDate, formatProfessions } from './professionalRegistry.utils';
 
@@ -59,6 +61,8 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
   const [reportRole, setReportRole] = useState(null);
   const [trainingDraft, setTrainingDraft] = useState(null);
   const latestRequest = useRef(0);
+  // A report being generated: a second click on any role waits for it.
+  const generating = useRef(false);
 
   const load = useCallback(async () => {
     const request = latestRequest.current + 1;
@@ -124,6 +128,30 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
       setNameDraft(null);
     }, 'Nombre actualizado.');
   };
+  // The Roles tab report icon. With the academic training stored the PDF is generated right away; without it (or from an
+  // older backend that does not send it) the dialog asks for it first.
+  const generateReport = async (role) => {
+    if (!collapseTraining(detail?.academicTraining)) {
+      setReportRole(role);
+      return;
+    }
+    if (generating.current) return;
+    generating.current = true;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await ProfessionalRegistryService.downloadVerificationReport(id, role.code, fileNameOf(role, id));
+      setNotice('Informe generado.');
+      await load();
+    } catch (e) {
+      setError(reportErrorText(e));
+    } finally {
+      generating.current = false;
+      setBusy(false);
+    }
+  };
+
   const saveTraining = () => {
     const academicTraining = collapse(trainingDraft);
     if (academicTraining.length > ACADEMIC_TRAINING_MAX) {
@@ -290,7 +318,7 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
 
             {tab === 'roles' ? (
               detail.roles.length ? (
-                <RegistryRolesTable detail={detail} canWrite={canWrite && !detail.deleted} onGenerateReport={setReportRole} />
+                <RegistryRolesTable detail={detail} canWrite={canWrite && !detail.deleted} busy={busy} onGenerateReport={generateReport} />
               ) : <p className="text-sm text-muted-foreground">Este profesional no tiene roles registrados.</p>
             ) : null}
 
@@ -364,7 +392,7 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
             detail={detail}
             role={reportRole}
             onClose={() => setReportRole(null)}
-            onSaved={() => { load(); onChanged?.(); }}
+            onReload={async () => { await load(); onChanged?.(); }}
           />
         ) : null}
 

@@ -27,7 +27,7 @@ const columns = (detail) => [
 
 // "Acción": the verification report of a role that requires experience (requiredYears from the catalog). Only writers
 // get the column; a role without a requirement (or before the catalog arrives) shows nothing.
-const actionColumn = (requiresExperience, onGenerateReport) => ({
+const actionColumn = (requiresExperience, onGenerateReport, busy) => ({
   key: 'accion',
   header: 'Acción',
   width: '10%',
@@ -40,6 +40,7 @@ const actionColumn = (requiresExperience, onGenerateReport) => ({
       className="px-2"
       aria-label={`Generar informe de verificación de ${role.label}`}
       title={`Generar informe de verificación de ${role.label}`}
+      disabled={busy}
       onClick={() => onGenerateReport(role)}
     >
       <Icon name="FileText" size={16} />
@@ -73,7 +74,7 @@ const LEGACY_COLUMNS = [
 
 // "Roles y experiencia" of one professional. A fixed layout with explicit widths keeps every column apart, whatever
 // the length of a role name or a duration.
-export default function RegistryRolesTable({ detail, canWrite = false, onGenerateReport }) {
+export default function RegistryRolesTable({ detail, canWrite = false, busy = false, onGenerateReport }) {
   const withGeneral = detail.generalExperience !== undefined;
   const reportable = Boolean(canWrite && onGenerateReport && withGeneral);
   const catalog = useRegistryCatalog(reportable);
@@ -82,7 +83,7 @@ export default function RegistryRolesTable({ detail, canWrite = false, onGenerat
     return years !== null && years !== undefined;
   };
   const base = withGeneral ? columns(detail) : LEGACY_COLUMNS;
-  const shown = reportable ? withAction(base, actionColumn(requiresExperience, onGenerateReport)) : base;
+  const shown = reportable ? withAction(base, actionColumn(requiresExperience, onGenerateReport, busy)) : base;
   const specificNote = specificNoteOf(detail);
 
   return (

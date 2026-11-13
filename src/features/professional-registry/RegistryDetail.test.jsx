@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const service = vi.hoisted(() => ({
@@ -126,23 +126,73 @@ describe('RegistryDetail', () => {
       expect(screen.queryByText('Formación académica')).not.toBeInTheDocument();
     });
 
-    it('opens the report dialog from the role action', async () => {
-      const user = userEvent.setup();
-      service.catalog.mockResolvedValue({ data: { data: [{ code: 'GEOTEC', label: 'INGENIERO CIVIL GEOTECNISTA', requiredYears: 5 }] } });
-      service.verificationRequests.mockResolvedValue({ data: { academicTraining: null, version: 2, data: [] } });
+    const GEOTEC_CATALOG = { data: { data: [{ code: 'GEOTEC', label: 'INGENIERO CIVIL GEOTECNISTA', requiredYears: 5 }] } };
+    const withGeotec = (overrides) => {
       const base = detail();
-      service.get.mockResolvedValue({ data: detail({
-        academicTraining: null,
+      return detail({
         generalExperience: { duration: { years: 10, months: 0, days: 0 }, missing: null },
         roles: [{ ...base.roles[0], code: 'GEOTEC', label: 'INGENIERO CIVIL GEOTECNISTA', specificExperience: null }],
-      }) });
+        ...overrides,
+      });
+    };
+    const reportButton = () => screen.findByRole('button', { name: 'Generar informe de verificación de INGENIERO CIVIL GEOTECNISTA' });
+    const openRolesOf = async (data) => {
+      const user = userEvent.setup();
+      service.catalog.mockResolvedValue(GEOTEC_CATALOG);
+      service.get.mockResolvedValue({ data });
       open();
       await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
       await user.click(screen.getByRole('button', { name: 'Roles' }));
-      await user.click(await screen.findByRole('button', { name: 'Generar informe de verificación de INGENIERO CIVIL GEOTECNISTA' }));
+      return user;
+    };
 
-      expect(await screen.findByRole('heading', { name: 'Informe de verificación de idoneidad y experiencia' })).toBeInTheDocument();
-      expect(service.verificationRequests).toHaveBeenCalledWith(5, 'GEOTEC');
+    it('with the training stored, the role icon generates the PDF right away, without a dialog', async () => {
+      const user = await openRolesOf(withGeotec({ academicTraining: 'Título de grado.' }));
+      let finish;
+      service.downloadVerificationReport.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+      const button = await reportButton();
+
+      await user.click(button);
+      expect(button).toBeDisabled();
+      await user.click(button);
+      expect(service.downloadVerificationReport).toHaveBeenCalledTimes(1);
+      expect(service.downloadVerificationReport).toHaveBeenCalledWith(5, 'GEOTEC', 'informe-verificacion-geotec-5.pdf');
+      expect(screen.queryByRole('heading', { name: 'Formación académica requerida' })).not.toBeInTheDocument();
+
+      const loads = service.get.mock.calls.length;
+      finish({});
+      expect(await screen.findByText('Informe generado.')).toBeInTheDocument();
+      await waitFor(() => expect(service.get.mock.calls.length).toBe(loads + 1));
+      expect(button).not.toBeDisabled();
+      expect(service.update).not.toHaveBeenCalled();
+    });
+
+    it('shows why a direct generation failed', async () => {
+      const user = await openRolesOf(withGeotec({ academicTraining: 'Título de grado.' }));
+      const cases = [
+        [{ response: { status: 404, data: {} } }, 'El servidor aún no tiene esta función; actualice el backend.'],
+        [{ response: { status: 400, data: { code: 'VALIDATION', message: 'El profesional no tiene solicitudes en este rol; no hay firmas que verificar.' } } }, 'El profesional no tiene solicitudes en este rol'],
+        [{ response: { status: 409, data: { code: 'VALIDATION', message: 'El profesional debe estar activo para generar el informe.' } } }, 'El profesional debe estar activo para generar el informe.'],
+        [{ response: { status: 500, data: {} } }, 'No fue posible generar el informe.'],
+      ];
+      for (const [error, message] of cases) {
+        service.downloadVerificationReport.mockRejectedValueOnce(error);
+        await user.click(await reportButton());
+        expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      }
+      expect(screen.queryByText('Informe generado.')).not.toBeInTheDocument();
+    });
+
+    it('without the training (empty or from an older backend) the role icon opens the dialog instead', async () => {
+      for (const academicTraining of [null, '   ', undefined]) {
+        const data = withGeotec({ academicTraining });
+        if (academicTraining === undefined) delete data.academicTraining;
+        const user = await openRolesOf(data);
+        await user.click(await reportButton());
+        expect(await screen.findByRole('heading', { name: 'Formación académica requerida' })).toBeInTheDocument();
+        expect(service.downloadVerificationReport).not.toHaveBeenCalled();
+        cleanup();
+      }
     });
   });
 
