@@ -1,4 +1,7 @@
 import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { Icon } from '@/shared/components/icon';
+import { useRegistryCatalog } from './useRegistryCatalog';
 import RoleSpecificExperience from './RoleSpecificExperience';
 import { formatDate, formatGeneralExperience, formatMonths, isImplausibleMonths } from './professionalRegistry.utils';
 
@@ -22,6 +25,33 @@ const columns = (detail) => [
   { key: 'especifica', header: 'Experiencia específica', width: '30%', cell: (role) => <RoleSpecificExperience role={role} /> },
 ];
 
+// "Acción": the verification report of a role that requires experience (requiredYears from the catalog). Only writers
+// get the column; a role without a requirement (or before the catalog arrives) shows nothing.
+const actionColumn = (requiresExperience, onGenerateReport) => ({
+  key: 'accion',
+  header: 'Acción',
+  width: '10%',
+  className: 'text-center',
+  cell: (role) => (requiresExperience(role.code) ? (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="px-2"
+      aria-label={`Generar informe de verificación de ${role.label}`}
+      title={`Generar informe de verificación de ${role.label}`}
+      onClick={() => onGenerateReport(role)}
+    >
+      <Icon name="FileText" size={16} />
+    </Button>
+  ) : null),
+});
+
+// Narrows the other columns so the action fits in the same fixed layout.
+const withAction = (shown, action) => shown.map((column) => (
+  column.key === 'rol' ? { ...column, width: '30%' } : column.key === 'especifica' ? { ...column, width: '26%' } : column
+)).concat(action);
+
 // A server that sends the certificate count computes the specific experience from the "Experiencia" tab.
 const fromCertificates = (detail) => detail.roles.some((role) => role.specificCertificates !== undefined);
 const specificNoteOf = (detail) => {
@@ -43,9 +73,16 @@ const LEGACY_COLUMNS = [
 
 // "Roles y experiencia" of one professional. A fixed layout with explicit widths keeps every column apart, whatever
 // the length of a role name or a duration.
-export default function RegistryRolesTable({ detail }) {
+export default function RegistryRolesTable({ detail, canWrite = false, onGenerateReport }) {
   const withGeneral = detail.generalExperience !== undefined;
-  const shown = withGeneral ? columns(detail) : LEGACY_COLUMNS;
+  const reportable = Boolean(canWrite && onGenerateReport && withGeneral);
+  const catalog = useRegistryCatalog(reportable);
+  const requiresExperience = (code) => {
+    const years = catalog.roles.find((item) => item.code === code)?.requiredYears;
+    return years !== null && years !== undefined;
+  };
+  const base = withGeneral ? columns(detail) : LEGACY_COLUMNS;
+  const shown = reportable ? withAction(base, actionColumn(requiresExperience, onGenerateReport)) : base;
   const specificNote = specificNoteOf(detail);
 
   return (

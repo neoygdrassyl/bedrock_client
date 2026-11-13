@@ -13,6 +13,8 @@ import RegistryPicker from './RegistryPicker';
 import RegistryExperienceTab from './RegistryExperienceTab';
 import RegistryValidityTab from './RegistryValidityTab';
 import RegistryRolesTable from './RegistryRolesTable';
+import RegistryVerificationReportDialog, { ACADEMIC_TRAINING_MAX } from './RegistryVerificationReportDialog';
+import { Textarea } from '@/shared/ui/textarea';
 import { DIALOG_CLOSE_CLASS, DIFF_LABELS, DUPLICATE_REASONS, errorCode, errorText, formatCc, formatDate, formatProfessions } from './professionalRegistry.utils';
 
 const TABS = [
@@ -54,6 +56,8 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
   const [mergeTarget, setMergeTarget] = useState(null);
   const [relinkFor, setRelinkFor] = useState(null);
   const [relinkTarget, setRelinkTarget] = useState(null);
+  const [reportRole, setReportRole] = useState(null);
+  const [trainingDraft, setTrainingDraft] = useState(null);
   const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
@@ -75,6 +79,8 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
     setTab('datos');
     setNotice('');
     setNameDraft(null);
+    setTrainingDraft(null);
+    setReportRole(null);
     setConfirmDelete(false);
     load();
   }, [id, load]);
@@ -117,6 +123,18 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
       await ProfessionalRegistryService.setCanonicalName(id, { expectedVersion: detail.version, givenNames, surnames });
       setNameDraft(null);
     }, 'Nombre actualizado.');
+  };
+  const saveTraining = () => {
+    const academicTraining = collapse(trainingDraft);
+    if (academicTraining.length > ACADEMIC_TRAINING_MAX) {
+      setNotice('');
+      setError(`La formación académica puede tener máximo ${ACADEMIC_TRAINING_MAX} caracteres.`);
+      return;
+    }
+    run(async () => {
+      await ProfessionalRegistryService.update(id, { expectedVersion: detail.version, academicTraining });
+      setTrainingDraft(null);
+    }, 'Formación académica actualizada.');
   };
   const editName = (field) => (event) => setNameDraft((draft) => ({ ...draft, [field]: event.target.value }));
 
@@ -213,6 +231,27 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
                       ))}
                     </ul>
                   </Field>
+                  {detail.academicTraining !== undefined ? (
+                    <Field label="Formación académica" className="sm:col-span-2">
+                      {trainingDraft === null ? (
+                        <span className="flex items-start justify-between gap-2">
+                          <span className="whitespace-pre-line">{detail.academicTraining || 'Sin registro'}</span>
+                          {canWrite && !detail.deleted ? (
+                            <Button type="button" size="sm" variant="outline" onClick={() => setTrainingDraft(detail.academicTraining || '')}>Editar</Button>
+                          ) : null}
+                        </span>
+                      ) : (
+                        <span className="flex flex-col gap-2">
+                          <Label htmlFor="registry-academic-training" className="sr-only">Formación académica</Label>
+                          <Textarea id="registry-academic-training" rows={3} maxLength={ACADEMIC_TRAINING_MAX} value={trainingDraft} onChange={(event) => setTrainingDraft(event.target.value)} />
+                          <span className="flex gap-2">
+                            <Button type="button" size="sm" onClick={saveTraining} disabled={busy}>Guardar formación</Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => setTrainingDraft(null)}>Cancelar</Button>
+                          </span>
+                        </span>
+                      )}
+                    </Field>
+                  ) : null}
                   <Field label="Expedientes sin origen">{detail.unlinked ? `${detail.unlinked} (el registro de origen fue eliminado)` : null}</Field>
                 </dl>
 
@@ -251,7 +290,7 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
 
             {tab === 'roles' ? (
               detail.roles.length ? (
-                <RegistryRolesTable detail={detail} />
+                <RegistryRolesTable detail={detail} canWrite={canWrite && !detail.deleted} onGenerateReport={setReportRole} />
               ) : <p className="text-sm text-muted-foreground">Este profesional no tiene roles registrados.</p>
             ) : null}
 
@@ -319,6 +358,15 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
             ) : null}
           </>
         ) : !error ? <p className="text-sm text-muted-foreground">Cargando…</p> : null}
+
+        {reportRole && detail ? (
+          <RegistryVerificationReportDialog
+            detail={detail}
+            role={reportRole}
+            onClose={() => setReportRole(null)}
+            onSaved={() => { load(); onChanged?.(); }}
+          />
+        ) : null}
 
         <RegistryForm
           open={editOpen}

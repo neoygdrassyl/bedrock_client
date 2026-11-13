@@ -2,13 +2,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 vi.mock('../../../shared/api/http-common', () => ({ default: http }));
-const download = vi.hoisted(() => ({ downloadProtectedFile: vi.fn() }));
+const download = vi.hoisted(() => ({ downloadProtectedFile: vi.fn(), downloadProtectedPdf: vi.fn() }));
 vi.mock('../../../shared/utils/pdfDownload', () => download);
 
 import service from './professional_registry.service';
 
 describe('professional registry service', () => {
   beforeEach(() => { Object.values(http).forEach((fn) => fn.mockReset().mockResolvedValue({ data: {} })); });
+
+  it('asks the verification report requests and downloads its PDF with the picked expedientes', () => {
+    service.verificationRequests(7, 'GEOTEC');
+    expect(http.get).toHaveBeenCalledWith('/professional-registry/7/roles/GEOTEC/verification-report/requests', { skipDovelaErrorCapture: true });
+    service.downloadVerificationReport(7, 'GEOTEC', [12, 10], 'informe.pdf');
+    expect(download.downloadProtectedPdf).toHaveBeenCalledWith(
+      '/professional-registry/7/roles/GEOTEC/verification-report?fun0Ids=12%2C10',
+      'informe.pdf',
+      { skipDovelaErrorCapture: true },
+    );
+  });
 
   it('builds the list query without empty values and silences the HTTP error telemetry', () => {
     service.list({ q: '13439751', role: '', page: 2, nameFlag: '', minMonths: 0, includeDeleted: false });

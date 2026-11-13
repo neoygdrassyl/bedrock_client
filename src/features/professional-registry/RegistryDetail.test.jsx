@@ -8,7 +8,7 @@ const service = vi.hoisted(() => ({
   catalog: vi.fn(), listExperienceCertificates: vi.fn(), createExperienceCertificate: vi.fn(), deleteExperienceCertificate: vi.fn(),
   downloadExperienceCertificateFile: vi.fn(),
   listValidityCertificates: vi.fn(), createValidityCertificate: vi.fn(), deleteValidityCertificate: vi.fn(),
-  downloadValidityCertificateFile: vi.fn(),
+  downloadValidityCertificateFile: vi.fn(), verificationRequests: vi.fn(), downloadVerificationReport: vi.fn(),
 }));
 vi.mock('@/features/professional-registry/api/professional_registry.service', () => ({ default: service }));
 
@@ -101,6 +101,51 @@ describe('RegistryDetail', () => {
     expect(screen.getByRole('list', { name: 'Historial' })).toHaveTextContent('CREACION');
   });
 
+  describe('verification report and academic training', () => {
+    it('shows the stored academic training in Datos and lets a writer edit it with the version', async () => {
+      const user = userEvent.setup();
+      service.get.mockResolvedValue({ data: detail({ academicTraining: 'Título de grado.' }) });
+      open();
+      await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+
+      const card = screen.getByText('Formación académica').closest('div');
+      expect(card).toHaveTextContent('Título de grado.');
+      await user.click(within(card).getByRole('button', { name: 'Editar' }));
+      const box = screen.getByRole('textbox', { name: 'Formación académica' });
+      await user.clear(box);
+      await user.type(box, ' Título   nuevo. ');
+      await user.click(screen.getByRole('button', { name: 'Guardar formación' }));
+
+      await waitFor(() => expect(service.update).toHaveBeenCalledWith(5, { expectedVersion: 2, academicTraining: 'Título nuevo.' }));
+      expect(await screen.findByText('Formación académica actualizada.')).toBeInTheDocument();
+    });
+
+    it('hides the academic training from an older server and its edit from readers', async () => {
+      open();
+      await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+      expect(screen.queryByText('Formación académica')).not.toBeInTheDocument();
+    });
+
+    it('opens the report dialog from the role action', async () => {
+      const user = userEvent.setup();
+      service.catalog.mockResolvedValue({ data: { data: [{ code: 'GEOTEC', label: 'INGENIERO CIVIL GEOTECNISTA', requiredYears: 5 }] } });
+      service.verificationRequests.mockResolvedValue({ data: { academicTraining: null, version: 2, data: [] } });
+      const base = detail();
+      service.get.mockResolvedValue({ data: detail({
+        academicTraining: null,
+        generalExperience: { duration: { years: 10, months: 0, days: 0 }, missing: null },
+        roles: [{ ...base.roles[0], code: 'GEOTEC', label: 'INGENIERO CIVIL GEOTECNISTA', specificExperience: null }],
+      }) });
+      open();
+      await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+      await user.click(screen.getByRole('button', { name: 'Roles' }));
+      await user.click(await screen.findByRole('button', { name: 'Generar informe de verificación de INGENIERO CIVIL GEOTECNISTA' }));
+
+      expect(await screen.findByRole('heading', { name: 'Informe de verificación de idoneidad y experiencia' })).toBeInTheDocument();
+      expect(service.verificationRequests).toHaveBeenCalledWith(5, 'GEOTEC');
+    });
+  });
+
   describe('general and specific experience', () => {
     const GENERAL = { duration: { years: 16, months: 5, days: 29 }, missing: null };
     const withExperience = (roleFields, general = GENERAL) => {
@@ -122,7 +167,7 @@ describe('RegistryDetail', () => {
     it('shows the general experience and, from an older server without the origin, the specific one read only', async () => {
       const roles = await openRoles(withExperience({ specificExperience: { years: 12, months: 3, days: 0 } }));
 
-      expect(within(roles).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Rol', 'Expedientes', 'Experiencia general', 'Experiencia específica']);
+      expect(within(roles).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Rol', 'Expedientes', 'Experiencia general', 'Experiencia específica', 'Acción']);
       expect(roles).toHaveTextContent('16 años 5 meses 29 días');
       expect(roles).toHaveTextContent('12 años 3 meses');
       expect(within(roles).queryByRole('button')).not.toBeInTheDocument();
