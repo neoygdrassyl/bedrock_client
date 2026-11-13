@@ -10,12 +10,12 @@ import service from './professional_registry.service';
 describe('professional registry service', () => {
   beforeEach(() => { Object.values(http).forEach((fn) => fn.mockReset().mockResolvedValue({ data: {} })); });
 
-  it('asks the verification report requests and downloads its PDF with the picked expedientes', () => {
+  it('asks the verification report requests and downloads its PDF for the role', () => {
     service.verificationRequests(7, 'GEOTEC');
     expect(http.get).toHaveBeenCalledWith('/professional-registry/7/roles/GEOTEC/verification-report/requests', { skipDovelaErrorCapture: true });
-    service.downloadVerificationReport(7, 'GEOTEC', [12, 10], 'informe.pdf');
+    service.downloadVerificationReport(7, 'GEOTEC', 'informe.pdf');
     expect(download.downloadProtectedPdf).toHaveBeenCalledWith(
-      '/professional-registry/7/roles/GEOTEC/verification-report?fun0Ids=12%2C10',
+      '/professional-registry/7/roles/GEOTEC/verification-report',
       'informe.pdf',
       { skipDovelaErrorCapture: true },
     );

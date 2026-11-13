@@ -83,17 +83,17 @@ class ProfessionalRegistryService {
   downloadValidityCertificateFile(id, certificateId, filename) {
     return downloadProtectedFile(this.validityCertificateFilePath(id, certificateId), filename || 'certificado-vigencia.pdf', QUIET);
   }
-  // "Informe de verificación de idoneidad y experiencia" of one role: the expedientes to pick ({ role, academicTraining,
-  // version, data: [{ fun0Id, expediente, actuacion, radicationDate, inProcess }] }) and the closed PDF, downloaded with
-  // the session token. Both are for writers; an older backend answers 404.
+  // "Informe de verificación de idoneidad y experiencia" of one role: the expedientes it lists ({ role, academicTraining,
+  // version, data: [{ fun0Id, expediente, actuacion, radicationDate, inProcess }] }) and the closed PDF, which lists
+  // every expediente of the role, downloaded with the session token. Both are for writers; an older backend answers 404.
   verificationRequests(id, roleCode) {
     return http.get(`/${ROUTE}/${id}/roles/${encodeURIComponent(roleCode)}/verification-report/requests`, QUIET);
   }
-  verificationReportPath(id, roleCode, fun0Ids) {
-    return `/${ROUTE}/${id}/roles/${encodeURIComponent(roleCode)}/verification-report${buildQuery({ fun0Ids: fun0Ids.join(',') })}`;
+  verificationReportPath(id, roleCode) {
+    return `/${ROUTE}/${id}/roles/${encodeURIComponent(roleCode)}/verification-report`;
   }
-  downloadVerificationReport(id, roleCode, fun0Ids, filename) {
-    return downloadProtectedPdf(this.verificationReportPath(id, roleCode, fun0Ids), filename || 'informe-verificacion.pdf', QUIET);
+  downloadVerificationReport(id, roleCode, filename) {
+    return downloadProtectedPdf(this.verificationReportPath(id, roleCode), filename || 'informe-verificacion.pdf', QUIET);
   }
   reviewSummary() { return http.get(`/${ROUTE}/review/summary`, QUIET); }
   review(params) { return http.get(`/${ROUTE}/review${buildQuery(params)}`, QUIET); }
