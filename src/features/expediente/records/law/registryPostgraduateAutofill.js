@@ -1,11 +1,14 @@
 // "Experiencia > Postgrado" (FUN 5.2.11.5) is automatic and read only: BD PROFESIONALES decides it and the server writes
 // it (fun52-postgraduate-applicable on the backend). This module only decides what the grid SHOWS.
 //
-//   - Expedientes radicated on or after REGISTRY_VALIDITY_AUTOFILL_SINCE (registryAutofillApplies, the same rule as the
-//     validity certificate autofill): the registry judgment of the row (GET /postgraduates/eligibility). When the
+//   - Expedientes still in process (postgraduateAutomaticApplies: -1 <= fun_0.state < 100, the clocks rule, the same as
+//     the backend lib/expediente-state), whatever their radication date: the registry judgment of the row
+//     (GET /postgraduates/eligibility). When the
 //     registry cannot be asked (an older backend, an error) or does not judge the row (no confident link), the stored
 //     value is shown with "Sin validación de BD PROFESIONALES": APLICA is never invented.
-//   - Older expedientes: the stored value, untouched, so their legal decisions stay as they were.
+//   - Closed expedientes (expedited, archived, desisted, denied, or without a state): the stored value, untouched, so
+//     their legal decisions stay as they were. The validity certificate autofill keeps its own date rule
+//     (registryValidityAutofill); it is a separate feature.
 //   - A server without the feature (the eligibility API answers 404, ELIGIBILITY_MODE.LEGACY): the legal grid keeps the
 //     old editable POSTGRADO and sends it, as before. Only in that mode does the client send postgraduate_applicable.
 
@@ -15,6 +18,17 @@ import { getRequiredExperienceYears } from './professionalResponsibility.constan
 const isTrue = value => value === true || value === 1 || value === '1' || value === 'true';
 
 export const SOURCE = { REGISTRY: 'REGISTRY', STORED: 'STORED' };
+export const CLOSED_HINT = 'Expediente cerrado: valor histórico';
+
+const IN_PROCESS_FROM = -1;
+const CLOSED_FROM = 100;
+
+/** Whether an expediente with this fun_0.state takes the automatic POSTGRADO (in process); a missing state does not. */
+export function postgraduateAutomaticApplies(state) {
+  if (state === null || state === undefined || String(state).trim() === '') return false;
+  const value = Number(state);
+  return Number.isFinite(value) && value >= IN_PROCESS_FROM && value < CLOSED_FROM;
+}
 export const NO_VALIDATION = 'Sin validación de BD PROFESIONALES';
 
 /** The row's stored POSTGRADO (5.2.11.5); rows saved before the column existed read the legacy count. */
@@ -43,16 +57,14 @@ const stored = (professional, hint, reason) => ({
 /**
  * What the POSTGRADO cell shows for a row.
  * @param professional the fun_52 row
- * @param autofill whether the expediente takes the registry data (registryAutofillApplies)
+ * @param automatic whether the expediente is in process (postgraduateAutomaticApplies)
  * @param registry the adapter answer ({ mode, entries }), undefined while loading
  * @returns {{ applies: boolean, source: 'REGISTRY'|'STORED', hint: string, reason: string }}
- *   reason: LEGADO | HISTORICO | CARGANDO | SIN_VALIDACION | ROL_SIN_POSTGRADO | APLICA | NO_APLICA
+ *   reason: LEGADO | CERRADO | CARGANDO | SIN_VALIDACION | ROL_SIN_POSTGRADO | APLICA | NO_APLICA
  */
-export function postgraduateStateOf(professional, { autofill, registry }) {
+export function postgraduateStateOf(professional, { automatic, registry }) {
   if (registry?.mode === ELIGIBILITY_MODE.LEGACY) return stored(professional, '', 'LEGADO');
-  if (!autofill) {
-    return stored(professional, 'Expediente radicado antes de la validación automática: se conserva el valor registrado.', 'HISTORICO');
-  }
+  if (!automatic) return stored(professional, CLOSED_HINT, 'CERRADO');
   if (registry === undefined) return stored(professional, 'Consultando BD PROFESIONALES…', 'CARGANDO');
   if (registry === null || registry.mode !== ELIGIBILITY_MODE.AUTOMATIC) return stored(professional, `${NO_VALIDATION}: no fue posible consultarla. Se muestra el valor registrado.`, 'SIN_VALIDACION');
   const entry = professional?.id ? registry.entries?.[String(professional.id)] : null;

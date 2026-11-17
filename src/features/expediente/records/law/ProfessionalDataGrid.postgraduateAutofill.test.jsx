@@ -6,7 +6,7 @@ import { fetchPostgraduateEligibility } from '../../api/registryPostgraduateElig
 import { fetchLatestValidityCertificates } from '../../api/registryValidityCertificates';
 import ProfessionalDataGrid from './ProfessionalDataGrid';
 import { getExperienceStatus } from './ProfessionalVerificationGrid';
-import { postgraduateStateOf } from './registryPostgraduateAutofill';
+import { postgraduateAutomaticApplies, postgraduateStateOf } from './registryPostgraduateAutofill';
 
 vi.mock('../../api/fun.service', () => ({ default: { update_52: vi.fn() } }));
 vi.mock('../../api/registryValidityCertificates', () => ({ fetchLatestValidityCertificates: vi.fn() }));
@@ -32,12 +32,13 @@ const UNVALIDATED = { ...DEGREE, name: 'Master in Soil Mechanics', foreign: true
 const automatic = (entries) => ({ mode: 'automatic', entries });
 const judged = (extra) => automatic({ 52: { applies: false, roleCode: 'GEOTEC', degrees: [], unvalidated: [], otherAreas: 0, ...extra } });
 const APPLIES = judged({ applies: true, degrees: [DEGREE] });
-const NEW_FILING = '2026-11-12';
-const HISTORIC_FILING = '2026-02-20';
+// fun_0.state: 5 is in process, 100 expedited (closed). The radication date no longer decides POSTGRADO.
+const NEW_FILING = { date: '2026-11-12', state: 5 };
+const HISTORIC_FILING = { date: '2026-11-12', state: 100 };
 
-const expediente = (date, rows = [professional]) => ({ id: 1, date, fun_52s: rows, fun_6s: [], fun_clocks: [] });
-const renderGrid = (date, rows) => render(
-  <ProfessionalDataGrid currentItem={expediente(date, rows)} currentVersion={1} requestUpdate={vi.fn().mockResolvedValue(null)} />,
+const expediente = ({ date, state }, rows = [professional]) => ({ id: 1, date, state, fun_52s: rows, fun_6s: [], fun_clocks: [] });
+const renderGrid = (filing, rows) => render(
+  <ProfessionalDataGrid currentItem={expediente(filing, rows)} currentVersion={1} requestUpdate={vi.fn().mockResolvedValue(null)} />,
 );
 const cells = () => within(screen.getAllByRole('row')[2]).getAllByRole('cell');
 // Columns: 7 base, 4 certificate, then REQUERIDA, ACREDITADA, POSTGRADO, ESTADO and "Se reconoce calidad".
@@ -97,12 +98,13 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     expect(badge().getAttribute('title')).toMatch(hint);
   });
 
-  test('a historic expediente shows its stored value read only and untouched, whatever the registry says', async () => {
+  test('a closed expediente shows its stored value read only and untouched, whatever the registry says', async () => {
     fetchPostgraduateEligibility.mockResolvedValue(judged());
     renderGrid(HISTORIC_FILING, [{ ...professional, postgraduate_applicable: true }]);
     await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalled());
     await Promise.resolve();
-    expect(badge()).toHaveAttribute('data-postgraduate-state', 'HISTORICO');
+    expect(badge()).toHaveAttribute('data-postgraduate-state', 'CERRADO');
+    expect(badge()).toHaveAttribute('title', 'Expediente cerrado: valor histórico');
     expect(experienceCells().postgraduate).toHaveTextContent('APLICA');
     expect(experienceCells().postgraduate).not.toHaveTextContent('BD PROFESIONALES');
     expect(experienceCells().status).toHaveTextContent('ACEPTADO');
@@ -141,12 +143,12 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
   });
 
   test('state rules: loading keeps the stored value; a role without postgraduate says so', () => {
-    expect(postgraduateStateOf(professional, { autofill: true, registry: undefined })).toMatchObject({ applies: false, reason: 'CARGANDO' });
+    expect(postgraduateStateOf(professional, { automatic: true, registry: undefined })).toMatchObject({ applies: false, reason: 'CARGANDO' });
     const architect = { ...professional, role: 'ARQUITECTO PROYECTISTA' };
-    expect(postgraduateStateOf(architect, { autofill: true, registry: automatic({ 52: null }) })).toMatchObject({ applies: false, reason: 'ROL_SIN_POSTGRADO', hint: 'El rol no admite postgrado.' });
+    expect(postgraduateStateOf(architect, { automatic: true, registry: automatic({ 52: null }) })).toMatchObject({ applies: false, reason: 'ROL_SIN_POSTGRADO', hint: 'El rol no admite postgrado.' });
     const topographer = { ...professional, role: 'INGENIERO TOPOGRAFO Y/O TOPÓGRAFO', postgraduate_applicable: true };
-    expect(postgraduateStateOf(topographer, { autofill: true, registry: automatic({ 52: null }) })).toMatchObject({ applies: true, reason: 'ROL_SIN_POSTGRADO' });
-    expect(postgraduateStateOf({ ...professional, postgraduate_applicable: null, postgraduate: 1 }, { autofill: false })).toMatchObject({ applies: true, reason: 'HISTORICO' });
+    expect(postgraduateStateOf(topographer, { automatic: true, registry: automatic({ 52: null }) })).toMatchObject({ applies: true, reason: 'ROL_SIN_POSTGRADO' });
+    expect(postgraduateStateOf({ ...professional, postgraduate_applicable: null, postgraduate: 1 }, { automatic: false })).toMatchObject({ applies: true, reason: 'CERRADO' });
   });
 
   describe('a server without the automatic POSTGRADO (the eligibility API answers 404)', () => {
@@ -187,5 +189,24 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     fireEvent.focus(window);
     await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'NO_APLICA'));
+  });
+
+  test.each([[-2, false], [-1, true], [0, true], [99, true], [100, false], [null, false], [undefined, false], [-101, false], [200, false], ['5', true]])(
+    'state %s is in process: %s', (state, expected) => {
+      expect(postgraduateAutomaticApplies(state)).toBe(expected);
+    },
+  );
+
+  test('an old radication still in process is automatic; a new one already closed is frozen', async () => {
+    renderGrid({ date: '2024-03-01', state: 7 });
+    await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'APLICA'));
+  });
+
+  test('a recent radication already closed keeps its stored value', async () => {
+    renderGrid({ date: '2026-11-15', state: -101 });
+    await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(badge()).toHaveAttribute('data-postgraduate-state', 'CERRADO');
+    expect(experienceCells().postgraduate).toHaveTextContent('NO APLICA');
   });
 });

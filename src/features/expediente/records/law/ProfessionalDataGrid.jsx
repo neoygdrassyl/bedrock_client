@@ -7,7 +7,7 @@ import { fetchLatestValidityCertificates } from '../../api/registryValidityCerti
 import { ELIGIBILITY_MODE, fetchPostgraduateEligibility } from '../../api/registryPostgraduateEligibility';
 import ProfessionalVerificationGrid from './ProfessionalVerificationGrid';
 import { registryAutofillApplies, registryCertificateFor } from './registryValidityAutofill';
-import { ownPostgraduateApplies, postgraduateStateOf } from './registryPostgraduateAutofill';
+import { ownPostgraduateApplies, postgraduateAutomaticApplies, postgraduateStateOf } from './registryPostgraduateAutofill';
 
 // The server's own message for a refused request (4xx); anything else gets the generic text.
 const refusalMessage = (e, fallback) => {
@@ -139,9 +139,9 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         });
         return () => controller.abort();
     }, [autofillApplies, fun52IdsKey]);
-    // POSTGRADO is automatic and read only (registryPostgraduateAutofill): new radications show the BD PROFESIONALES
-    // judgment. The registry is asked for every expediente, historic ones included, only to learn whether the server
-    // has the feature (a 404 keeps the legacy editable select); historic rows always show their stored value. It is
+    // POSTGRADO is automatic and read only (registryPostgraduateAutofill): expedientes in process show the BD
+    // PROFESIONALES judgment. The registry is asked for every expediente, closed ones included, only to learn whether
+    // the server has the feature (a 404 keeps the legacy editable select); closed ones always show their stored value. It is
     // asked again after the edit form saves (a role or identity change) and when the window regains focus.
     const [registryPostgraduates, setRegistryPostgraduates] = useState(undefined);
     const [eligibilityRound, setEligibilityRound] = useState(0);
@@ -159,7 +159,8 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         return () => controller.abort();
     }, [fun52IdsKey, eligibilityRound]);
     const legacyPostgraduate = registryPostgraduates?.mode === ELIGIBILITY_MODE.LEGACY;
-    const postgraduateStateFor = professional => postgraduateStateOf(professional, { autofill: autofillApplies, registry: registryPostgraduates });
+    const postgraduateAutomatic = postgraduateAutomaticApplies(currentItem?.state);
+    const postgraduateStateFor = professional => postgraduateStateOf(professional, { automatic: postgraduateAutomatic, registry: registryPostgraduates });
     // The registry certificate a row shows in place of its own empty ID and date. Saving ESTADO or the edit form makes
     // it the row's own; the other inline selects leave the row's certificate untouched.
     const shownRegistryCertificate = professional => registryCertificateFor(professional, registryCertificates);
