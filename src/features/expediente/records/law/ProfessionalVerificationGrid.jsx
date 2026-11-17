@@ -95,6 +95,7 @@ export default function ProfessionalVerificationGrid({
   legalFilingDate,
   onEdit,
   renderCertificateStatus,
+  renderPostgraduate,
   renderSignatureOriginal,
   renderSignaturePlans,
   renderSignatureMatches,
@@ -157,7 +158,7 @@ export default function ProfessionalVerificationGrid({
             <td className="border-b border-r border-border px-2 py-1 text-center text-muted-foreground">{valueOrRenderer(renderCertificateStatus, professional, certificateStatus)}</td>
             <td className="w-24 whitespace-normal border-b border-r border-border px-2 py-1 text-center leading-tight">{requiredExperienceLabel(professional.role)}</td>
             <td className="w-20 border-b border-r border-border px-2 py-1 text-center">{years(professional.expirience)}</td>
-            <td className="border-b border-r border-border px-2 py-1 text-center"><PostgraduateBadge state={postgraduateState} /></td>
+            <td className="border-b border-r border-border px-2 py-1 text-center">{renderPostgraduate ? renderPostgraduate(professional) : <PostgraduateBadge state={postgraduateState} />}</td>
             <td className={`w-20 border-b border-r border-border px-2 py-1 text-center font-semibold ${experienceStatus === 'ACEPTADO' ? 'text-emerald-700' : 'text-destructive'}`}>{experienceStatus}</td>
             <td className={`border-b border-r border-border px-2 py-1 text-center font-semibold ${professionalQualityStatus === 'SI' ? 'text-emerald-700' : 'text-destructive'}`}>{professionalQualityStatus}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{valueOrRenderer(renderSignatureOriginal, professional, signatureOriginal)}</td>

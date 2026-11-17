@@ -4,10 +4,10 @@ import { Icon } from '@/shared/components/icon';
 import { LegacyModal as Modal } from '@/shared/components/legacy-modal';
 import FUNService from '../../api/fun.service';
 import { fetchLatestValidityCertificates } from '../../api/registryValidityCertificates';
-import { fetchPostgraduateEligibility } from '../../api/registryPostgraduateEligibility';
+import { ELIGIBILITY_MODE, fetchPostgraduateEligibility } from '../../api/registryPostgraduateEligibility';
 import ProfessionalVerificationGrid from './ProfessionalVerificationGrid';
 import { registryAutofillApplies, registryCertificateFor } from './registryValidityAutofill';
-import { postgraduateStateOf } from './registryPostgraduateAutofill';
+import { ownPostgraduateApplies, postgraduateStateOf } from './registryPostgraduateAutofill';
 
 // The server's own message for a refused request (4xx); anything else gets the generic text.
 const refusalMessage = (e, fallback) => {
@@ -17,11 +17,13 @@ const refusalMessage = (e, fallback) => {
 };
 
 const DOCUMENTS = ['Cédula', 'Matrícula', 'Certificado matricula', 'Hoja de vida', 'Postgrado', 'Certificados'];
-// POSTGRADO (postgraduate_applicable) is not here: it is automatic, read only, and never sent by this grid.
+// POSTGRADO (postgraduate_applicable) is not here: it is automatic and read only, and this grid sends it only to a
+// server without the feature (ELIGIBILITY_MODE.LEGACY), where it keeps the old editable select.
 const TOGGLE_FIELDS = ['signature_original_fun', 'signature_original_plans', 'signature_matches_plans', 'registration_validity'];
+const POSTGRADUATE_FIELD = 'postgraduate_applicable';
 const CERTIFICATE_STATUS_FIELD = 'registration_certificate_status';
 const CERTIFICATE_STATUSES = ['HABILITADO', 'INHABILITADO'];
-const INLINE_FIELDS = [...TOGGLE_FIELDS, CERTIFICATE_STATUS_FIELD];
+const INLINE_FIELDS = [...TOGGLE_FIELDS, CERTIFICATE_STATUS_FIELD, POSTGRADUATE_FIELD];
 const EMPTY_FORM = {
     name: '', surname: '', id_number: '', number: '', email: '', role: '', registration: '',
     registration_date: '', registration_validity: false, registration_certificate_id: '', registration_certificate_date: '', registration_certificate_status: '', expirience: '', required_experience: '',
@@ -33,7 +35,7 @@ const isTrue = value => value === true || value === 1 || value === '1' || value 
 const isActive = value => value !== false && value !== 0 && value !== '0';
 const overrideKey = (id, field) => `${id}::${field}`;
 const normalizeField = (field, raw) => {
-    if (TOGGLE_FIELDS.includes(field)) return isTrue(raw);
+    if (TOGGLE_FIELDS.includes(field) || field === POSTGRADUATE_FIELD) return isTrue(raw);
     if (field === CERTIFICATE_STATUS_FIELD) return CERTIFICATE_STATUSES.includes(raw) ? raw : '';
     return Math.trunc(Number(raw || 0));
 };
@@ -67,6 +69,7 @@ function formFromProfessional(professional) {
         expirience: professional?.expirience ?? '',
         required_experience: professional?.required_experience ?? '',
         postgraduate: professional?.postgraduate ?? '',
+        [POSTGRADUATE_FIELD]: ownPostgraduateApplies(professional),
         sanction: isTrue(professional?.sanction),
         supervision: professional?.supervision || '',
         signature_original_fun: isTrue(professional?.signature_original_fun),
@@ -111,6 +114,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
     const fieldValue = (professional, field) => {
         const entry = inlineOverrides[overrideKey(professional.id, field)];
         if (entry) return entry.value;
+        if (field === POSTGRADUATE_FIELD) return ownPostgraduateApplies(professional);
         return normalizeField(field, professional[field]);
     };
 
@@ -136,17 +140,25 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         return () => controller.abort();
     }, [autofillApplies, fun52IdsKey]);
     // POSTGRADO is automatic and read only (registryPostgraduateAutofill): new radications show the BD PROFESIONALES
-    // judgment, asked once per expediente like the certificate; undefined while loading, null when it cannot be asked.
+    // judgment. The registry is asked for every expediente, historic ones included, only to learn whether the server
+    // has the feature (a 404 keeps the legacy editable select); historic rows always show their stored value. It is
+    // asked again after the edit form saves (a role or identity change) and when the window regains focus.
     const [registryPostgraduates, setRegistryPostgraduates] = useState(undefined);
+    const [eligibilityRound, setEligibilityRound] = useState(0);
     useEffect(() => {
-        setRegistryPostgraduates(undefined);
-        if (!autofillApplies || !fun52IdsKey) return undefined;
+        const refetch = () => setEligibilityRound(round => round + 1);
+        window.addEventListener('focus', refetch);
+        return () => window.removeEventListener('focus', refetch);
+    }, []);
+    useEffect(() => {
+        if (!fun52IdsKey) return undefined;
         const controller = new AbortController();
-        fetchPostgraduateEligibility(fun52IdsKey.split(','), { signal: controller.signal }).then(entries => {
-            if (!controller.signal.aborted) setRegistryPostgraduates(entries);
+        fetchPostgraduateEligibility(fun52IdsKey.split(','), { signal: controller.signal }).then(answer => {
+            if (!controller.signal.aborted) setRegistryPostgraduates(answer);
         });
         return () => controller.abort();
-    }, [autofillApplies, fun52IdsKey]);
+    }, [fun52IdsKey, eligibilityRound]);
+    const legacyPostgraduate = registryPostgraduates?.mode === ELIGIBILITY_MODE.LEGACY;
     const postgraduateStateFor = professional => postgraduateStateOf(professional, { autofill: autofillApplies, registry: registryPostgraduates });
     // The registry certificate a row shows in place of its own empty ID and date. Saving ESTADO or the edit form makes
     // it the row's own; the other inline selects leave the row's certificate untouched.
@@ -261,6 +273,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         data.set('expirience', String(experience));
         data.set('required_experience', String(requiredExperience));
         data.set('postgraduate', String(postgraduate));
+        if (legacyPostgraduate) data.set(POSTGRADUATE_FIELD, form[POSTGRADUATE_FIELD] ? '1' : '0');
         data.set('sanction', form.sanction ? '1' : '0');
         data.set('supervision', form.supervision.trim());
         data.set('signature_original_fun', form.signature_original_fun ? '1' : '0');
@@ -285,6 +298,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
                 });
             }
             await requestUpdate?.(currentItem.id);
+            setEligibilityRound(round => round + 1);
             setEditing(null);
         } catch (e) {
             setError(refusalMessage(e, 'No fue posible guardar el profesional. Verifique los datos e intente nuevamente.'));
@@ -316,6 +330,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         data.set('expirience', String(professional.expirience || 0));
         data.set('required_experience', String(professional.required_experience || 0));
         data.set('postgraduate', String(professional.postgraduate || 0));
+        if (legacyPostgraduate) data.set(POSTGRADUATE_FIELD, resolved(POSTGRADUATE_FIELD) ? '1' : '0');
         data.set('sanction', isTrue(professional.sanction) ? '1' : '0');
         data.set('supervision', professional.supervision || '');
         data.set('signature_original_fun', resolved('signature_original_fun') ? '1' : '0');
@@ -387,6 +402,30 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         );
     };
 
+    // Only for a server without the automatic POSTGRADO: the old editable select, saved at once like the other toggles.
+    const renderLegacyPostgraduateSelect = professional => {
+        const applies = fieldValue(professional, POSTGRADUATE_FIELD);
+        const savingInline = inlineSavingIds.has(professional.id);
+        return <div className="relative inline-flex items-center">
+            <select
+                aria-label={`Postgrado — ${professional.name || 'profesional'}`}
+                title={`Postgrado: ${applies ? 'APLICA' : 'NO APLICA'}`}
+                className={`h-7 w-auto cursor-pointer appearance-none rounded-md border border-border bg-background ps-2 pe-6 text-left text-[11px] font-semibold leading-none focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-wait disabled:opacity-60 ${applies ? 'text-emerald-700' : 'text-muted-foreground'}`}
+                value={applies ? '1' : '0'}
+                disabled={savingInline}
+                aria-busy={savingInline}
+                onMouseDown={event => event.stopPropagation()}
+                onClick={event => event.stopPropagation()}
+                onKeyDown={event => event.stopPropagation()}
+                onChange={event => persistField(professional, POSTGRADUATE_FIELD, event.target.value === '1')}
+            >
+                <option value="0">NO APLICA</option>
+                <option value="1">APLICA</option>
+            </select>
+            <span aria-hidden="true" className="pointer-events-none absolute right-2 text-[9px] leading-none text-muted-foreground">▾</span>
+        </div>;
+    };
+
     const renderCertificateStatusSelect = professional => {
         const status = fieldValue(professional, CERTIFICATE_STATUS_FIELD);
         const savingInline = inlineSavingIds.has(professional.id);
@@ -424,6 +463,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
             legalFilingDate={legalFilingDate}
             registryCertificates={registryCertificates}
             postgraduateStateFor={postgraduateStateFor}
+            renderPostgraduate={legacyPostgraduate ? renderLegacyPostgraduateSelect : undefined}
             onEdit={openForm}
             renderCertificateStatus={renderCertificateStatusSelect}
             renderSignatureOriginal={professional => renderToggleSelect(professional, 'signature_original_fun', 'FUN')}

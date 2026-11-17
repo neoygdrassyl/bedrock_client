@@ -6,7 +6,10 @@
 //     registry cannot be asked (an older backend, an error) or does not judge the row (no confident link), the stored
 //     value is shown with "Sin validación de BD PROFESIONALES": APLICA is never invented.
 //   - Older expedientes: the stored value, untouched, so their legal decisions stay as they were.
+//   - A server without the feature (the eligibility API answers 404, ELIGIBILITY_MODE.LEGACY): the legal grid keeps the
+//     old editable POSTGRADO and sends it, as before. Only in that mode does the client send postgraduate_applicable.
 
+import { ELIGIBILITY_MODE } from '../../api/registryPostgraduateEligibility';
 import { getRequiredExperienceYears } from './professionalResponsibility.constants';
 
 const isTrue = value => value === true || value === 1 || value === '1' || value === 'true';
@@ -41,20 +44,21 @@ const stored = (professional, hint, reason) => ({
  * What the POSTGRADO cell shows for a row.
  * @param professional the fun_52 row
  * @param autofill whether the expediente takes the registry data (registryAutofillApplies)
- * @param registry the adapter answer: undefined while loading, null when the registry could not be asked, else a map
+ * @param registry the adapter answer ({ mode, entries }), undefined while loading
  * @returns {{ applies: boolean, source: 'REGISTRY'|'STORED', hint: string, reason: string }}
- *   reason: HISTORICO | CARGANDO | SIN_VALIDACION | ROL_SIN_POSTGRADO | APLICA | NO_APLICA
+ *   reason: LEGADO | HISTORICO | CARGANDO | SIN_VALIDACION | ROL_SIN_POSTGRADO | APLICA | NO_APLICA
  */
 export function postgraduateStateOf(professional, { autofill, registry }) {
+  if (registry?.mode === ELIGIBILITY_MODE.LEGACY) return stored(professional, '', 'LEGADO');
   if (!autofill) {
     return stored(professional, 'Expediente radicado antes de la validación automática: se conserva el valor registrado.', 'HISTORICO');
   }
   if (registry === undefined) return stored(professional, 'Consultando BD PROFESIONALES…', 'CARGANDO');
-  if (registry === null) return stored(professional, `${NO_VALIDATION}: no fue posible consultarla. Se muestra el valor registrado.`, 'SIN_VALIDACION');
-  const entry = professional?.id ? registry[String(professional.id)] : null;
+  if (registry === null || registry.mode !== ELIGIBILITY_MODE.AUTOMATIC) return stored(professional, `${NO_VALIDATION}: no fue posible consultarla. Se muestra el valor registrado.`, 'SIN_VALIDACION');
+  const entry = professional?.id ? registry.entries?.[String(professional.id)] : null;
   if (!entry) {
     if (getRequiredExperienceYears(professional?.role) === null) {
-      return stored(professional, 'El rol no exige experiencia: el postgrado no aplica.', 'ROL_SIN_POSTGRADO');
+      return stored(professional, 'El rol no admite postgrado.', 'ROL_SIN_POSTGRADO');
     }
     return stored(professional, `${NO_VALIDATION}: el profesional no tiene un vínculo confiable. Se muestra el valor registrado.`, 'SIN_VALIDACION');
   }
