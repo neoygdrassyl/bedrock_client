@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const service = vi.hoisted(() => ({
@@ -9,10 +9,12 @@ const service = vi.hoisted(() => ({
   downloadExperienceCertificateFile: vi.fn(),
   listValidityCertificates: vi.fn(), createValidityCertificate: vi.fn(), deleteValidityCertificate: vi.fn(),
   downloadValidityCertificateFile: vi.fn(), verificationRequests: vi.fn(), downloadVerificationReport: vi.fn(),
+  listPostgraduates: vi.fn(), createPostgraduate: vi.fn(), updatePostgraduate: vi.fn(), deletePostgraduate: vi.fn(),
+  openPostgraduateFile: vi.fn(),
 }));
 vi.mock('@/features/professional-registry/api/professional_registry.service', () => ({ default: service }));
 
-import RegistryDetail from './RegistryDetail';
+import RegistryDetail, { TRANSIENT_NOTICE_MS } from './RegistryDetail';
 
 const detail = (overrides) => ({
   id: 5, identityType: 'CC', cc: '13439751', name: 'ANA MARIA LOPEZ', nameSource: 'AUTO', email: 'ana@example.com', phone: '3001112233',
@@ -38,6 +40,7 @@ describe('RegistryDetail', () => {
     service.catalog.mockResolvedValue({ data: { data: [{ code: 'ARQ_PROY', label: 'ARQUITECTO PROYECTISTA' }] } });
     service.listExperienceCertificates.mockResolvedValue({ data: { data: [] } });
     service.listValidityCertificates.mockResolvedValue({ data: { data: [], latest: null } });
+    service.listPostgraduates.mockResolvedValue({ data: { data: [] } });
     [service.setCanonicalName, service.remove, service.restore, service.merge, service.relink, service.resolve, service.update, service.setSpecificExperience].forEach((fn) => fn.mockResolvedValue({ data: {} }));
   });
 
@@ -281,7 +284,7 @@ describe('RegistryDetail', () => {
     open();
     await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
 
-    const names = ['Datos', 'Roles', 'Experiencia', 'Cert. Vigencia', 'Incidencias', 'Historial'];
+    const names = ['Datos', 'Roles', 'Experiencia', 'Postgrado', 'Cert. Vigencia', 'Incidencias', 'Historial'];
     const tabs = screen.getAllByRole('button').filter((button) => names.some((name) => button.textContent.startsWith(name)));
     expect(tabs.map((button) => button.textContent.replace(/\s*\(\d+\)$/, ''))).toEqual(names);
     expect(screen.queryByRole('button', { name: 'Expedientes' })).not.toBeInTheDocument();
@@ -291,6 +294,59 @@ describe('RegistryDetail', () => {
     expect(await within(section).findByText('Aún no hay certificados de vigencia registrados.')).toBeInTheDocument();
     expect(within(section).getByRole('form', { name: 'Registrar certificado de vigencia' })).toBeInTheDocument();
     expect(service.listValidityCertificates).toHaveBeenCalledWith(5);
+  });
+
+  it('shows the postgraduates in their own Postgrado section, between Experiencia and Cert. Vigencia', async () => {
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+
+    await user.click(screen.getByRole('button', { name: 'Postgrado' }));
+    const section = screen.getByRole('region', { name: 'Postgrado' });
+    expect(await within(section).findByText('Aún no hay postgrados registrados. Use “Añadir postgrado”.')).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: '+ Añadir postgrado' })).toBeInTheDocument();
+    expect(service.listPostgraduates).toHaveBeenCalledWith(5);
+    expect(service.listExperienceCertificates).not.toHaveBeenCalled();
+  });
+
+  it('announces a saved postgraduate for a few seconds and reloads the person', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      service.createPostgraduate.mockResolvedValue({ data: { id: 5, version: 3 } });
+      open();
+      await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+      await user.click(screen.getByRole('button', { name: 'Postgrado' }));
+      const section = screen.getByRole('region', { name: 'Postgrado' });
+      await within(section).findByText(/Aún no hay postgrados/);
+      await user.click(within(section).getByRole('button', { name: '+ Añadir postgrado' }));
+      const form = screen.getByRole('form', { name: 'Nuevo postgrado' });
+      await user.selectOptions(within(form).getByLabelText('Tipo de postgrado *'), 'MAESTRIA');
+      await user.selectOptions(within(form).getByLabelText('Área de conocimiento *'), 'GEOTECNIA');
+      await user.type(within(form).getByLabelText('Nombre del postgrado *'), 'Maestría en Geotecnia');
+      await user.click(within(within(form).getByRole('group', { name: '¿Es extranjero? *' })).getByLabelText('No'));
+      await user.click(within(form).getByRole('button', { name: 'Guardar postgrado' }));
+
+      expect(await screen.findByText('Postgrado guardado correctamente.')).toBeInTheDocument();
+      expect(service.get).toHaveBeenCalledTimes(2);
+      await act(() => vi.advanceTimersByTimeAsync(TRANSIENT_NOTICE_MS));
+      expect(screen.queryByText('Postgrado guardado correctamente.')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('names the postgraduate changes in the Historial', async () => {
+    const user = userEvent.setup();
+    service.get.mockResolvedValue({ data: detail({ audit: [{ id: 3, entity: 'PERSONA', field: 'postgraduate', operation: 'CREACION',
+      previous: null, next: 'MAESTRÍA · Geotecnia · Maestría en Geotecnia · Extranjero: No · Convalidado: No aplica · Soporte: sin soporte',
+      origin: 'MANUAL', user: 'Tester', at: '2026-11-17T10:00:00Z' }] }) });
+    open();
+    await screen.findByRole('heading', { name: 'ANA MARIA LOPEZ' });
+    await user.click(screen.getByRole('button', { name: 'Historial' }));
+    const history = screen.getByRole('list', { name: 'Historial' });
+    expect(history).toHaveTextContent('CREACION · Postgrado · MANUAL · Tester');
+    expect(history).toHaveTextContent('— → MAESTRÍA · Geotecnia · Maestría en Geotecnia · Extranjero: No · Convalidado: No aplica');
   });
 
   it('shows the certified experiences of the person in the Experiencia section', async () => {

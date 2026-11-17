@@ -12,6 +12,7 @@ import RegistryForm from './RegistryForm';
 import RegistryPicker from './RegistryPicker';
 import RegistryExperienceTab from './RegistryExperienceTab';
 import RegistryValidityTab from './RegistryValidityTab';
+import RegistryPostgraduateTab from './RegistryPostgraduateTab';
 import RegistryRolesTable from './RegistryRolesTable';
 import RegistryVerificationReportDialog, {
   ACADEMIC_TRAINING_MAX, collapse as collapseTraining, fileNameOf, reportErrorText,
@@ -23,10 +24,16 @@ const TABS = [
   ['datos', 'Datos'],
   ['roles', 'Roles'],
   ['experiencia', 'Experiencia'],
+  ['postgrado', 'Postgrado'],
   ['vigencia', 'Cert. Vigencia'],
   ['nombres', 'Incidencias'],
   ['historial', 'Historial'],
 ];
+
+// How long a notice that announces a saved postgraduate stays on screen.
+export const TRANSIENT_NOTICE_MS = 5000;
+// The history shows these fields by name; any other keeps its stored field.
+const AUDIT_FIELD_LABELS = { postgraduate: 'Postgrado' };
 
 function Field({ label, children, className = '' }) {
   return (
@@ -61,6 +68,7 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
   const [reportRole, setReportRole] = useState(null);
   const [trainingDraft, setTrainingDraft] = useState(null);
   const latestRequest = useRef(0);
+  const noticeTimer = useRef(null);
   // A report being generated: a second click on any role waits for it.
   const generating = useRef(false);
 
@@ -91,6 +99,16 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
 
   // An incident is resolved by correcting the expediente (e.g. through "Abrir" in another tab); the registry sync then
   // drops it from the list. Reloading when the user comes back to this window shows the result without reopening.
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
+
+  // A notice that goes away by itself after a few seconds, unless another one replaced it.
+  const flashNotice = (text) => {
+    setError('');
+    setNotice(text);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice((current) => (current === text ? '' : current)), TRANSIENT_NOTICE_MS);
+  };
+
   useEffect(() => {
     window.addEventListener('focus', load);
     return () => window.removeEventListener('focus', load);
@@ -331,6 +349,15 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
               />
             ) : null}
 
+            {tab === 'postgrado' ? (
+              <RegistryPostgraduateTab
+                detail={detail}
+                canWrite={canWrite}
+                onChanged={async (text) => { flashNotice(text); await load(); onChanged?.(); }}
+                onConflict={load}
+              />
+            ) : null}
+
             {tab === 'vigencia' ? (
               <RegistryValidityTab
                 detail={detail}
@@ -377,7 +404,7 @@ export default function RegistryDetail({ id, canWrite, onClose, onChanged, onOpe
                 <ul className="space-y-1 text-xs" aria-label="Historial">
                   {detail.audit.map((row) => (
                     <li key={row.id} className="rounded-md border border-border/60 px-2 py-1">
-                      <span className="font-semibold">{row.operation}</span> · {row.field} · {row.origin} · {row.user} · {formatDate(row.at)}
+                      <span className="font-semibold">{row.operation}</span> · {AUDIT_FIELD_LABELS[row.field] || row.field} · {row.origin} · {row.user} · {formatDate(row.at)}
                       {row.previous || row.next ? <span className="block text-muted-foreground">{row.previous || '—'} → {row.next || '—'}</span> : null}
                     </li>
                   ))}

@@ -2,17 +2,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { errorCode, errorText } from './professionalRegistry.utils';
 
-// The documents of one person in a tab of the detail (certified experiences, validity certificates): the list, the
-// write in progress, the delete waiting for confirmation and the download.
+// The documents of one person in a tab of the detail (certified experiences, validity certificates, postgraduate
+// degrees): the list, the write in progress, the delete waiting for confirmation and the download.
 //   list(registryId)                       the server's list ({ data: { data: [...] } })
 //   create(registryId, form)               adds one; remove(registryId, id, { expectedVersion }) deletes one
+//   update(registryId, id, form)           optional: edits one (the kinds that can be edited)
 //   download(registryId, item)             saves the file of one
-//   messages                               { loadFailed, downloadFailed, created, removed }; `created` may be a
-//                                          function of the create answer
+//   messages                               { loadFailed, downloadFailed, created, removed, updated }; `created` may
+//                                          be a function of the create answer; `updated` defaults to `created`
 //   onChanged(text), onConflict()          reload the detail (its version) after a write, or when someone else
 //                                          changed the person first
 // Only the most recent list request may update the screen: a slow earlier answer must not overwrite a newer one.
-export function useRegistryDocuments({ registryId, version, list, create, remove, download, messages, onChanged, onConflict }) {
+export function useRegistryDocuments({
+  registryId, version, list, create, update, remove, download, messages, onChanged, onConflict,
+}) {
   const [items, setItems] = useState([]);
   const [payload, setPayload] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -64,6 +67,13 @@ export function useRegistryDocuments({ registryId, version, list, create, remove
   // buildForm() is called inside the write, so a form that cannot be built is answered like a refused write.
   const add = (buildForm, showError) => write(() => create(registryId, buildForm()), messages.created, showError);
 
+  const editItem = (id, buildForm, showError) => write(
+    () => update(registryId, id, buildForm()),
+    messages.updated ?? messages.created,
+    showError,
+  );
+
+  // Resolves true when the document was deleted.
   const removeItem = (item) => write(
     async () => {
       await remove(registryId, item.id, { expectedVersion: version });
@@ -82,6 +92,7 @@ export function useRegistryDocuments({ registryId, version, list, create, remove
   };
 
   return {
-    items, payload, loading, error, setError, busy, confirmId, setConfirmId, add, remove: removeItem, download: downloadItem,
+    items, payload, loading, error, setError, busy, confirmId, setConfirmId, add, edit: editItem, remove: removeItem,
+    download: downloadItem,
   };
 }

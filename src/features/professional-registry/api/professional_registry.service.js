@@ -1,5 +1,5 @@
 import http from '../../../shared/api/http-common';
-import { downloadProtectedFile, downloadProtectedPdf } from '../../../shared/utils/pdfDownload';
+import { downloadProtectedFile, downloadProtectedPdf, openProtectedFile } from '../../../shared/utils/pdfDownload';
 
 const ROUTE = 'professional-registry';
 // Search terms and bodies carry cédulas and emails: keep them out of the HTTP error telemetry.
@@ -83,6 +83,19 @@ class ProfessionalRegistryService {
   downloadValidityCertificateFile(id, certificateId, filename) {
     return downloadProtectedFile(this.validityCertificateFilePath(id, certificateId), filename || 'certificado-vigencia.pdf', QUIET);
   }
+  // Postgraduate degrees ("Postgrado" tab). Create and edit are FormData (fields + an optional support `file`, or
+  // `removeFile` on an edit). The caller handles a failed list: an older backend answers 404 without the NOT_FOUND code.
+  listPostgraduates(id) { return http.get(`/${ROUTE}/${id}/postgraduates`, { ...QUIET, skipErrorLog: true }); }
+  createPostgraduate(id, formData) { return http.post(`/${ROUTE}/${id}/postgraduates`, formData, QUIET); }
+  updatePostgraduate(id, postgraduateId, formData) {
+    return http.put(`/${ROUTE}/${id}/postgraduates/${postgraduateId}`, formData, QUIET);
+  }
+  deletePostgraduate(id, postgraduateId, body) {
+    return http.delete(`/${ROUTE}/${id}/postgraduates/${postgraduateId}`, { ...JSON_REQUEST, data: body });
+  }
+  postgraduateFilePath(id, postgraduateId) { return `/${ROUTE}/${id}/postgraduates/${postgraduateId}/file`; }
+  // Opens the support in a new tab with the session token.
+  openPostgraduateFile(id, postgraduateId) { return openProtectedFile(this.postgraduateFilePath(id, postgraduateId), QUIET); }
   // "Informe de verificación de idoneidad y experiencia" of one role: the expedientes it lists ({ role, academicTraining,
   // version, data: [{ fun0Id, expediente, actuacion, radicationDate, inProcess }] }) and the closed PDF, which lists
   // every expediente of the role, downloaded with the session token. Both are for writers; an older backend answers 404.

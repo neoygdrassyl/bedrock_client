@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 vi.mock('../../../shared/api/http-common', () => ({ default: http }));
-const download = vi.hoisted(() => ({ downloadProtectedFile: vi.fn(), downloadProtectedPdf: vi.fn() }));
+const download = vi.hoisted(() => ({ downloadProtectedFile: vi.fn(), downloadProtectedPdf: vi.fn(), openProtectedFile: vi.fn() }));
 vi.mock('../../../shared/utils/pdfDownload', () => download);
 
 import service from './professional_registry.service';
@@ -142,5 +142,22 @@ describe('professional registry service', () => {
     expect(http.delete).toHaveBeenCalledWith('/professional-registry/7/validity-certificates/4', { skipDovelaErrorCapture: true, headers: { 'Content-Type': 'application/json' }, data: { expectedVersion: 3 } });
     expect(download.downloadProtectedFile).toHaveBeenCalledWith('/professional-registry/7/validity-certificates/4/file', 'vigencia.pdf', { skipDovelaErrorCapture: true });
     expect(download.downloadProtectedFile).toHaveBeenCalledWith('/professional-registry/7/validity-certificates/5/file', 'certificado-vigencia.pdf', { skipDovelaErrorCapture: true });
+  });
+
+  it('lists, creates, edits and deletes postgraduates and opens their support with the session token', () => {
+    const quiet = { skipDovelaErrorCapture: true };
+    const form = new FormData();
+    service.listPostgraduates(7);
+    expect(http.get).toHaveBeenCalledWith('/professional-registry/7/postgraduates', { ...quiet, skipErrorLog: true });
+    service.createPostgraduate(7, form);
+    expect(http.post).toHaveBeenCalledWith('/professional-registry/7/postgraduates', form, quiet);
+    service.updatePostgraduate(7, 4, form);
+    expect(http.put).toHaveBeenCalledWith('/professional-registry/7/postgraduates/4', form, quiet);
+    service.deletePostgraduate(7, 4, { expectedVersion: 3 });
+    expect(http.delete).toHaveBeenCalledWith('/professional-registry/7/postgraduates/4', {
+      ...quiet, headers: { 'Content-Type': 'application/json' }, data: { expectedVersion: 3 },
+    });
+    service.openPostgraduateFile(7, 4);
+    expect(download.openProtectedFile).toHaveBeenCalledWith('/professional-registry/7/postgraduates/4/file', quiet);
   });
 });

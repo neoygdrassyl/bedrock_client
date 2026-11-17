@@ -6,6 +6,7 @@ import {
   downloadGeneratedPdf,
   downloadProtectedFile,
   downloadProtectedPdf,
+  openProtectedFile,
   requestProtectedArrayBuffer,
   requestProtectedBlob,
   toProtectedApiPath,
@@ -166,5 +167,40 @@ describe('downloadProtectedPdf', () => {
   it('encodes every protected file path segment exactly once', () => {
     expect(buildProtectedFilePath('pqrs', 'evidence #1?.pdf')).toBe('/files/pqrs/evidence%20%231%3F.pdf');
     expect(buildProtectedFilePath('process/2026/0084', 'already%20encoded.pdf')).toBe('/files/process/2026/0084/already%20encoded.pdf');
+  });
+});
+
+describe('openProtectedFile', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    URL.createObjectURL = vi.fn(() => 'blob:opened');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it('opens the tab inside the click and hands it the file fetched with the session client', async () => {
+    const tab = { location: { href: '' }, opener: 'parent', close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab);
+    const image = new Blob(['png'], { type: 'image/png' });
+    http.request.mockResolvedValue({ data: image, headers: { 'content-type': 'image/png' } });
+
+    await openProtectedFile('/professional-registry/7/postgraduates/4/file', { skipDovelaErrorCapture: true });
+
+    expect(open).toHaveBeenCalledWith('', '_blank');
+    expect(http.request).toHaveBeenCalledWith(expect.objectContaining({
+      url: '/professional-registry/7/postgraduates/4/file', responseType: 'blob', skipDovelaErrorCapture: true,
+    }));
+    expect(URL.createObjectURL).toHaveBeenCalledWith(image);
+    expect([tab.location.href, tab.opener]).toEqual(['blob:opened', null]);
+    open.mockRestore();
+  });
+
+  it('closes the tab it opened when the file cannot be fetched', async () => {
+    const tab = { location: { href: '' }, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab);
+    http.request.mockRejectedValue(new Error('404'));
+
+    await expect(openProtectedFile('/x')).rejects.toThrow('404');
+    expect(tab.close).toHaveBeenCalled();
+    open.mockRestore();
   });
 });

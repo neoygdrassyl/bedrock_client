@@ -123,6 +123,29 @@ export async function downloadProtectedFile(path, filename, requestConfig = {}) 
   return response;
 }
 
+const OPENED_FILE_URL_TTL_MS = 60000;
+
+// Opens a protected file (fetched with the session token) in a new tab. The tab opens right away, inside the click,
+// so the browser does not block it as a popup; it receives the file once it arrives, or closes when the request fails.
+export async function openProtectedFile(path, requestConfig = {}) {
+  const tab = window.open('', '_blank');
+  try {
+    const response = await requestProtectedBlob(path, requestConfig);
+    const url = URL.createObjectURL(response.data);
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+    setTimeout(() => URL.revokeObjectURL(url), OPENED_FILE_URL_TTL_MS);
+    return response;
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+}
+
 export async function downloadProtectedPdf(path, filename, requestConfig = {}) {
   const response = await requestProtectedBlob(path, requestConfig);
   const contentType = response.headers?.['content-type'] || response.data?.type || '';
