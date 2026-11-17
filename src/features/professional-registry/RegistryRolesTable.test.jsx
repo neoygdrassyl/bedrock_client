@@ -50,4 +50,27 @@ describe('RegistryRolesTable', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(service.catalog).not.toHaveBeenCalled();
   });
+
+  it('shows a role met by postgraduate next to its specific experience, and a foreign degree not validated apart', () => {
+    const degree = { name: 'Maestría en Geotecnia', typeLabel: 'MAESTRÍA', areaLabel: 'Geotecnia', foreign: false };
+    const foreign = { name: 'Master in Soils', typeLabel: 'MAESTRÍA', areaLabel: 'Geotecnia', foreign: true, validated: false };
+    const withPostgraduate = {
+      ...detail,
+      roles: [
+        { ...role('GEOTEC', 'INGENIERO CIVIL GEOTECNISTA'), postgraduate: { applies: true, degrees: [degree], unvalidated: [foreign] } },
+        { ...role('ARQ_PROY', 'ARQUITECTO PROYECTISTA'), postgraduate: { applies: false, degrees: [], unvalidated: [] } },
+      ],
+    };
+    render(<RegistryRolesTable detail={withPostgraduate} />);
+
+    const rows = screen.getAllByRole('row');
+    expect(within(rows[1]).getByText('Cumple por postgrado: Maestría en Geotecnia (MAESTRÍA · Geotecnia)')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('No cuenta (postgrado extranjero sin convalidar): Master in Soils (MAESTRÍA · Geotecnia)')).toBeInTheDocument();
+    expect(within(rows[2]).queryByText(/postgrado/i)).not.toBeInTheDocument();
+  });
+
+  it('shows nothing about postgraduates from an older server that does not send them', () => {
+    render(<RegistryRolesTable detail={detail} />);
+    expect(screen.queryByText(/postgrado/i)).not.toBeInTheDocument();
+  });
 });

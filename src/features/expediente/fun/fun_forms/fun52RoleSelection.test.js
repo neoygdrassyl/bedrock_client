@@ -45,6 +45,14 @@ describe('roleRowState', () => {
     expect(state.warning).toMatch(/no alcanza los 2 años que exige el rol\. Se puede añadir; la revisión jurídica lo marcará como RECHAZADO\./);
     expect(roleRowState(role(), typed(2, 0), 120).warning).toBe('');
   });
+
+  it('a role met by postgraduate is CUMPLE without warning whatever the years, but 5.2.9 is still required', () => {
+    const byDegree = role({ status: ROLE_STATUS.CUMPLE, basis: 'POSTGRADO', postgraduate: { applies: true, degrees: [{ name: 'Maestría' }] } });
+    expect(roleRowState(byDegree, typed(0, 10), 120)).toMatchObject({ status: ROLE_STATUS.CUMPLE, error: '', warning: '', months: 10 });
+    expect(roleRowState(byDegree, typed('', ''), 120).error).toMatch(/Indique la experiencia específica/);
+    const notApplying = role({ postgraduate: { applies: false, degrees: [] } });
+    expect(roleRowState(notApplying, typed(0, 10), 120).status).toBe(ROLE_STATUS.NO_CUMPLE);
+  });
 });
 
 describe('draftOf', () => {

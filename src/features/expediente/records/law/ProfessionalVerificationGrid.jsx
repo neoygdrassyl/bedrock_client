@@ -2,6 +2,7 @@ import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/components/icon';
 import { getRequiredExperienceYears } from './professionalResponsibility.constants';
 import { registryCertificateFor } from './registryValidityAutofill';
+import { ownPostgraduateApplies, registryPostgraduateFor, registryPostgraduateHint } from './registryPostgraduateAutofill';
 
 const baseColumns = [
   'Actúa en calidad de', 'Nombre', 'CC/NIT', 'Teléfono', 'Correo', 'Matrícula', 'Exp. matrícula',
@@ -16,9 +17,7 @@ const compactColumnClasses = {
 const text = value => value === undefined || value === null || value === '' ? 'Sin registro' : String(value);
 const isTrue = value => value === true || value === 1 || value === '1' || value === 'true';
 const years = value => `${Math.trunc(Number(value || 0) / 12)} año(s)`;
-const postgraduateApplies = professional => professional?.postgraduate_applicable === undefined || professional?.postgraduate_applicable === null
-  ? Number(professional?.postgraduate) > 0
-  : isTrue(professional.postgraduate_applicable);
+const postgraduateApplies = ownPostgraduateApplies;
 const requiredExperienceLabel = role => {
   const requiredYears = getRequiredExperienceYears(role);
   if (requiredYears === null) return 'No requiere experiencia';
@@ -88,6 +87,7 @@ export default function ProfessionalVerificationGrid({
   renderSignatureMatches,
   readOnly = false,
   registryCertificates = null,
+  registryPostgraduates = null,
 }) {
   const rows = Array.isArray(professionals) ? professionals : [];
 
@@ -117,10 +117,14 @@ export default function ProfessionalVerificationGrid({
           const certificateDate = registryCertificate ? registryCertificate.issueDate : professional.registration_certificate_date;
           const registrationValidity = getCertificateValidity(certificateDate, legalFilingDate);
           const certificateStatus = ['HABILITADO', 'INHABILITADO'].includes(professional.registration_certificate_status) ? professional.registration_certificate_status : 'Pendiente';
-          const experienceStatus = getExperienceStatus(professional);
-          const professionalQualityStatus = getProfessionalQualityStatus(professional);
+          // A row still at NO APLICA shows APLICA when a BD PROFESIONALES postgraduate qualifies its role (see
+          // registryPostgraduateAutofill); ESTADO and the recognitions read that shown value, as they read the column.
+          const registryPostgraduate = registryPostgraduateFor(professional, registryPostgraduates);
+          const judged = registryPostgraduate ? { ...professional, postgraduate_applicable: true } : professional;
+          const experienceStatus = getExperienceStatus(judged);
+          const professionalQualityStatus = getProfessionalQualityStatus(judged);
           const professionalActiveStatus = getProfessionalActiveStatus(professional);
-          const professionalActionRecognitionStatus = getProfessionalActionRecognitionStatus(professional);
+          const professionalActionRecognitionStatus = getProfessionalActionRecognitionStatus(judged);
           const signatureOriginal = isTrue(professional.signature_original_fun) ? 'Sí' : 'No';
           const signatureMatches = isTrue(professional.signature_matches_plans) ? 'Sí' : 'No';
           return <tr key={professional.id || `${professional.role}-${fullName}`} className="group hover:bg-slate-50 dark:hover:bg-slate-800/40">
@@ -140,7 +144,7 @@ export default function ProfessionalVerificationGrid({
             <td className="border-b border-r border-border px-2 py-1 text-center text-muted-foreground">{valueOrRenderer(renderCertificateStatus, professional, certificateStatus)}</td>
             <td className="w-24 whitespace-normal border-b border-r border-border px-2 py-1 text-center leading-tight">{requiredExperienceLabel(professional.role)}</td>
             <td className="w-20 border-b border-r border-border px-2 py-1 text-center">{years(professional.expirience)}</td>
-            <td className="border-b border-r border-border px-2 py-1 text-center">{valueOrRenderer(renderPostgraduate, professional, postgraduateApplies(professional) ? 'APLICA' : 'NO APLICA')}</td>
+            <td className="border-b border-r border-border px-2 py-1 text-center" title={!renderPostgraduate && registryPostgraduate ? registryPostgraduateHint(registryPostgraduate) : undefined}>{valueOrRenderer(renderPostgraduate, professional, postgraduateApplies(judged) ? 'APLICA' : 'NO APLICA')}</td>
             <td className={`w-20 border-b border-r border-border px-2 py-1 text-center font-semibold ${experienceStatus === 'ACEPTADO' ? 'text-emerald-700' : 'text-destructive'}`}>{experienceStatus}</td>
             <td className={`border-b border-r border-border px-2 py-1 text-center font-semibold ${professionalQualityStatus === 'SI' ? 'text-emerald-700' : 'text-destructive'}`}>{professionalQualityStatus}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{valueOrRenderer(renderSignatureOriginal, professional, signatureOriginal)}</td>

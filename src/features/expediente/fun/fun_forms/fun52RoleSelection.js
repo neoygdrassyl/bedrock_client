@@ -45,7 +45,10 @@ export function roleRowState(role, typed, generalMonths) {
   const read = readSpecificExperience(typed?.years, typed?.months, null);
   if (read.problem) return { status: role.status, error: read.problem, warning: '', months: null };
   const months = read.empty ? null : read.months;
-  const status = statusFor(role.requiredYears, months);
+  // A qualifying postgraduate (BD PROFESIONALES) meets the role whatever the years: a shortfall is no warning then.
+  // 5.2.9 is still required for a role that requires years.
+  const byYears = statusFor(role.requiredYears, months);
+  const status = byYears === ROLE_STATUS.NO_CUMPLE && role.postgraduate?.applies === true ? ROLE_STATUS.CUMPLE : byYears;
   let error = '';
   let warning = '';
   if (status === ROLE_STATUS.SIN_REGISTRO) {

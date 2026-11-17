@@ -8,6 +8,7 @@ import { REGISTRY_VALIDITY_AUTOFILL_SINCE, registryAutofillApplies } from './reg
 
 vi.mock('../../api/fun.service', () => ({ default: { update_52: vi.fn() } }));
 vi.mock('../../api/registryValidityCertificates', () => ({ fetchLatestValidityCertificates: vi.fn() }));
+vi.mock('../../api/registryPostgraduateEligibility', () => ({ fetchPostgraduateEligibility: vi.fn().mockResolvedValue({}) }));
 
 const professional = {
   id: 52,
