@@ -3,7 +3,8 @@ import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/components/icon';
 import { formatYearsMonths } from '@/shared/utils/specificExperience';
 import {
-  ROLE_STATUS, STATUS_TEXT, buildBatchRoles, draftOf, requiredYearsText, roleRowState, selectionProblem,
+  ROLE_STATUS, STATUS_TEXT, buildBatchRoles, draftOf, metByPostgraduate, postgraduateDegreesText, requiredYearsText,
+  roleRowState, selectionProblem,
 } from '../fun52RoleSelection';
 import { MANUAL_529_HINT, certifiedExperience, certifiedHint } from '../fun529Source';
 
@@ -98,7 +99,19 @@ export default function Fun52RolePicker({ eligibility, busy, onSubmit }) {
                     {sourceText(role) ? <small className="text-muted d-block">{sourceText(role)}</small> : null}
                     {role.specificExceedsGeneral ? <small className="text-danger d-block">Supera la experiencia general</small> : null}
                   </td>
-                  <td className={`fw-bold ${STATUS_CLASS[status] || ''}`}>{STATUS_TEXT[status] || status}</td>
+                  <td className={`fw-bold ${STATUS_CLASS[status] || ''}`}>
+                    {STATUS_TEXT[status] || status}
+                    {metByPostgraduate(role) ? (
+                      <small
+                        className="d-block fw-normal text-success"
+                        title={postgraduateDegreesText(role) || undefined}
+                        data-testid={`f_525_postgraduate_${code}`}
+                      >
+                        Por postgrado
+                        {postgraduateDegreesText(role) ? <span className="visually-hidden">: {postgraduateDegreesText(role)}</span> : null}
+                      </small>
+                    ) : null}
+                  </td>
                   <td>
                     {isChecked ? (
                       <div className="input-group input-group-sm">
@@ -124,6 +137,7 @@ export default function Fun52RolePicker({ eligibility, busy, onSubmit }) {
                     {isChecked ? (
                       <small className={`d-block ${certified ? 'text-success' : 'text-muted'}`} data-testid={`f_529_source_${code}`}>
                         {certified ? certifiedHint(certified.count) : MANUAL_529_HINT}
+                        {!certified && metByPostgraduate(role) ? ' Opcional: el rol se cumple por postgrado.' : ''}
                       </small>
                     ) : null}
                     {describedBy ? (

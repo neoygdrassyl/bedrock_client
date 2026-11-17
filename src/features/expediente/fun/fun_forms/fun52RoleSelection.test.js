@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ROLE_STATUS, buildBatchRoles, draftOf, roleRowState, selectionProblem,
+  ROLE_STATUS, buildBatchRoles, draftOf, metByPostgraduate, postgraduateDegreesText, roleRowState, selectionProblem,
 } from './fun52RoleSelection';
 
 const role = (overrides) => ({
@@ -46,12 +46,24 @@ describe('roleRowState', () => {
     expect(roleRowState(role(), typed(2, 0), 120).warning).toBe('');
   });
 
-  it('a role met by postgraduate is CUMPLE without warning whatever the years, but 5.2.9 is still required', () => {
-    const byDegree = role({ status: ROLE_STATUS.CUMPLE, basis: 'POSTGRADO', postgraduate: { applies: true, degrees: [{ name: 'Maestría' }] } });
+  it('a role met by postgraduate stays CUMPLE whatever is typed, and 5.2.9 is optional for it', () => {
+    const degrees = [{ typeLabel: 'MAESTRÍA', name: 'Maestría en Estructuras', areaLabel: 'Estructuras' }];
+    const byDegree = role({ status: ROLE_STATUS.CUMPLE, basis: 'POSTGRADO', postgraduate: { applies: true, degrees } });
+    expect(roleRowState(byDegree, typed('', ''), 120)).toMatchObject({ status: ROLE_STATUS.CUMPLE, error: '', warning: '', months: null, byPostgraduate: true });
     expect(roleRowState(byDegree, typed(0, 10), 120)).toMatchObject({ status: ROLE_STATUS.CUMPLE, error: '', warning: '', months: 10 });
-    expect(roleRowState(byDegree, typed('', ''), 120).error).toMatch(/Indique la experiencia específica/);
+    expect(roleRowState(byDegree, typed(5), 120)).toMatchObject({ status: ROLE_STATUS.CUMPLE, months: 60 });
+    expect(roleRowState(byDegree, typed(20), 120).error).toMatch(/no puede superar la experiencia general/);
+    expect(roleRowState(role({ basis: 'POSTGRADO' }), typed('', ''), 120).error).toBe('', 'a server that sends only the basis');
+    expect(postgraduateDegreesText(byDegree)).toBe('MAESTRÍA: Maestría en Estructuras (área Estructuras)');
+  });
+
+  it('roles not met by postgraduate keep today behavior: 5.2.9 required, shortfall warned', () => {
     const notApplying = role({ postgraduate: { applies: false, degrees: [] } });
+    expect(roleRowState(notApplying, typed('', ''), 120)).toMatchObject({ status: ROLE_STATUS.SIN_REGISTRO, byPostgraduate: false });
+    expect(roleRowState(notApplying, typed('', ''), 120).error).toMatch(/Indique la experiencia específica/);
     expect(roleRowState(notApplying, typed(0, 10), 120).status).toBe(ROLE_STATUS.NO_CUMPLE);
+    expect(roleRowState(role({ basis: 'EXPERIENCIA', status: ROLE_STATUS.CUMPLE }), typed('', ''), 120).error).toMatch(/Indique/);
+    expect(metByPostgraduate(role())).toBe(false);
   });
 });
 
@@ -91,5 +103,16 @@ describe('selectionProblem and buildBatchRoles', () => {
       { role: 'INGENIERO CIVIL GEOTECNISTA', expirience: 40 },
       { role: 'OTROS PROFESIONALES ESPECIALISTAS', expirience: null },
     ]);
+  });
+});
+
+describe('selection with a role met by postgraduate', () => {
+  it('can be submitted with 5.2.9 empty, which is sent as null', () => {
+    const byDegree = role({ roleCode: 'DIR_CONSTR', label: 'DIRECTOR DE LA CONSTRUCCION', requiredYears: 3, postgraduate: { applies: true, degrees: [] } });
+    const other = role({ roleCode: 'GEOTEC', label: 'INGENIERO CIVIL GEOTECNISTA', requiredYears: 5 });
+    const selection = { DIR_CONSTR: typed('', '') };
+    expect(selectionProblem(selection, [byDegree, other], 120)).toBe('');
+    expect(buildBatchRoles(selection, [byDegree, other])).toEqual([{ role: 'DIRECTOR DE LA CONSTRUCCION', expirience: null }]);
+    expect(selectionProblem({ ...selection, GEOTEC: typed('', '') }, [byDegree, other], 120)).toMatch(/INGENIERO CIVIL GEOTECNISTA/);
   });
 });

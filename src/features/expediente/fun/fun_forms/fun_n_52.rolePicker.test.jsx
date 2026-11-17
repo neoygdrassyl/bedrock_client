@@ -149,6 +149,39 @@ describe('fun_n_52 new professional with the multi-role picker', () => {
     expect(document.getElementById('f_5211').value).toBe('');
   }, 60000);
 
+  test('a role met by postgraduate stays Cumple when ticked and adds with 5.2.9 empty; others still require it', async () => {
+    const degree = { typeLabel: 'MAESTRÍA', name: 'Maestría en Estructuras', areaLabel: 'Estructuras' };
+    eligibilityAnswer = () => Promise.resolve({ data: { ...ELIGIBILITY, roles: ELIGIBILITY.roles.map((role) => (role.roleCode === 'DIR_CONSTR'
+      ? { ...role, specificMonths: null, specificSource: null, status: 'CUMPLE', basis: 'POSTGRADO', experienceStatus: 'SIN_REGISTRO', postgraduate: { applies: true, degrees: [degree], unvalidated: [] } }
+      : role)) } });
+    FUNService.create_fun52_batch.mockResolvedValue({ status: 201, data: { created: [{ id: 33, role: 'DIRECTOR DE LA CONSTRUCCION' }] } });
+    const user = userEvent.setup();
+    await openNewForm(user);
+    await pick(PICK_LABEL);
+    await waitFor(() => expect(pickerButton()).toBeInTheDocument());
+
+    const directorRow = () => screen.getByRole('checkbox', { name: 'DIRECTOR DE LA CONSTRUCCION' }).closest('tr');
+    // Columns: check, role, required years, registered experience, status, 5.2.9.
+    const directorStatus = () => within(directorRow()).getAllByRole('cell')[4];
+    expect(directorStatus()).toHaveTextContent(/^Cumple/);
+    expect(screen.getByTestId('f_525_postgraduate_DIR_CONSTR')).toHaveAttribute('title', 'MAESTRÍA: Maestría en Estructuras (área Estructuras)');
+    await user.click(screen.getByRole('checkbox', { name: 'DIRECTOR DE LA CONSTRUCCION' }));
+    expect(directorStatus()).toHaveTextContent(/^Cumple/);
+    expect(directorStatus()).toHaveTextContent('Por postgrado');
+    expect(within(directorRow()).queryByText(/Indique la experiencia específica/)).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Años de experiencia específica en DIRECTOR DE LA CONSTRUCCION' })).toBeEnabled();
+    expect(screen.getByTestId('f_529_source_DIR_CONSTR')).toHaveTextContent('Opcional: el rol se cumple por postgrado.');
+
+    // A role without a postgraduate still requires 5.2.9.
+    await user.click(screen.getByRole('checkbox', { name: 'INGENIERO CIVIL GEOTECNISTA' }));
+    expect(within(screen.getByRole('checkbox', { name: 'INGENIERO CIVIL GEOTECNISTA' }).closest('tr')).getByText(/Indique la experiencia específica/)).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'INGENIERO CIVIL GEOTECNISTA' }));
+
+    await user.click(pickerButton());
+    await waitFor(() => expect(FUNService.create_fun52_batch).toHaveBeenCalledTimes(1));
+    expect(FUNService.create_fun52_batch.mock.calls[0][0].roles).toEqual([{ role: 'DIRECTOR DE LA CONSTRUCCION', expirience: null }]);
+  }, 60000);
+
   test('registers each created role in the external service one call at a time', async () => {
     const answers = [];
     profesionals.createOrFind.mockImplementation(() => new Promise((resolve, reject) => answers.push({ resolve, reject })));
