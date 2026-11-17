@@ -7,9 +7,7 @@ import { fetchLatestValidityCertificates } from '../../api/registryValidityCerti
 import { fetchPostgraduateEligibility } from '../../api/registryPostgraduateEligibility';
 import ProfessionalVerificationGrid from './ProfessionalVerificationGrid';
 import { registryAutofillApplies, registryCertificateFor } from './registryValidityAutofill';
-import {
-    registryPostgraduateFor, registryPostgraduateHint, registryUnvalidatedFor, unvalidatedPostgraduateHint,
-} from './registryPostgraduateAutofill';
+import { postgraduateStateOf } from './registryPostgraduateAutofill';
 
 // The server's own message for a refused request (4xx); anything else gets the generic text.
 const refusalMessage = (e, fallback) => {
@@ -19,15 +17,15 @@ const refusalMessage = (e, fallback) => {
 };
 
 const DOCUMENTS = ['Cédula', 'Matrícula', 'Certificado matricula', 'Hoja de vida', 'Postgrado', 'Certificados'];
-const TOGGLE_FIELDS = ['signature_original_fun', 'signature_original_plans', 'signature_matches_plans', 'registration_validity', 'postgraduate_applicable'];
+// POSTGRADO (postgraduate_applicable) is not here: it is automatic, read only, and never sent by this grid.
+const TOGGLE_FIELDS = ['signature_original_fun', 'signature_original_plans', 'signature_matches_plans', 'registration_validity'];
 const CERTIFICATE_STATUS_FIELD = 'registration_certificate_status';
 const CERTIFICATE_STATUSES = ['HABILITADO', 'INHABILITADO'];
-const POSTGRADUATE_APPLICABLE_FIELD = 'postgraduate_applicable';
 const INLINE_FIELDS = [...TOGGLE_FIELDS, CERTIFICATE_STATUS_FIELD];
 const EMPTY_FORM = {
     name: '', surname: '', id_number: '', number: '', email: '', role: '', registration: '',
     registration_date: '', registration_validity: false, registration_certificate_id: '', registration_certificate_date: '', registration_certificate_status: '', expirience: '', required_experience: '',
-    postgraduate: '', postgraduate_applicable: false, sanction: false, supervision: '', signature_original_fun: false,
+    postgraduate: '', sanction: false, supervision: '', signature_original_fun: false,
     signature_original_plans: false, signature_matches_plans: false, active: true, docs: Array(6).fill(''),
 };
 
@@ -69,7 +67,6 @@ function formFromProfessional(professional) {
         expirience: professional?.expirience ?? '',
         required_experience: professional?.required_experience ?? '',
         postgraduate: professional?.postgraduate ?? '',
-        postgraduate_applicable: professional?.postgraduate_applicable === undefined || professional?.postgraduate_applicable === null ? Number(professional?.postgraduate) > 0 : isTrue(professional.postgraduate_applicable),
         sanction: isTrue(professional?.sanction),
         supervision: professional?.supervision || '',
         signature_original_fun: isTrue(professional?.signature_original_fun),
@@ -88,8 +85,6 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
     const [form, setForm] = useState(EMPTY_FORM);
     // The row's own certificate and ESTADO when the edit form opened (null when adding a professional).
     const [formOrigin, setFormOrigin] = useState(null);
-    // The registry postgraduate the edit form opened with as POSTGRADO = APLICA (null when it opened with the row's own).
-    const [formPostgraduate, setFormPostgraduate] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [results, setResults] = useState([]);
     const [saving, setSaving] = useState(false);
@@ -116,7 +111,6 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
     const fieldValue = (professional, field) => {
         const entry = inlineOverrides[overrideKey(professional.id, field)];
         if (entry) return entry.value;
-        if (field === POSTGRADUATE_APPLICABLE_FIELD && (professional[field] === undefined || professional[field] === null)) return Number(professional.postgraduate) > 0;
         return normalizeField(field, professional[field]);
     };
 
@@ -141,12 +135,11 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         });
         return () => controller.abort();
     }, [autofillApplies, fun52IdsKey]);
-    // BD PROFESIONALES autofill of POSTGRADO, same policy and request shape as the certificate. Choosing NO APLICA on a
-    // row that shows the registry's APLICA drops the suggestion for this view (the row's own value is already NO APLICA,
-    // so nothing is sent).
-    const [registryPostgraduates, setRegistryPostgraduates] = useState({});
+    // POSTGRADO is automatic and read only (registryPostgraduateAutofill): new radications show the BD PROFESIONALES
+    // judgment, asked once per expediente like the certificate; undefined while loading, null when it cannot be asked.
+    const [registryPostgraduates, setRegistryPostgraduates] = useState(undefined);
     useEffect(() => {
-        setRegistryPostgraduates({});
+        setRegistryPostgraduates(undefined);
         if (!autofillApplies || !fun52IdsKey) return undefined;
         const controller = new AbortController();
         fetchPostgraduateEligibility(fun52IdsKey.split(','), { signal: controller.signal }).then(entries => {
@@ -154,25 +147,17 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         });
         return () => controller.abort();
     }, [autofillApplies, fun52IdsKey]);
-    const shownRegistryPostgraduate = professional => registryPostgraduateFor(professional, registryPostgraduates);
-    const dismissRegistryPostgraduate = professional => setRegistryPostgraduates(previous => {
-        const next = { ...previous };
-        delete next[String(professional.id)];
-        return next;
-    });
+    const postgraduateStateFor = professional => postgraduateStateOf(professional, { autofill: autofillApplies, registry: registryPostgraduates });
     // The registry certificate a row shows in place of its own empty ID and date. Saving ESTADO or the edit form makes
     // it the row's own; the other inline selects leave the row's certificate untouched.
     const shownRegistryCertificate = professional => registryCertificateFor(professional, registryCertificates);
     const openForm = professional => {
         const registryCertificate = professional ? shownRegistryCertificate(professional) : null;
-        const registryPostgraduate = professional ? shownRegistryPostgraduate(professional) : null;
         setEditing(professional || {});
-        setFormPostgraduate(registryPostgraduate);
         setFormOrigin(professional?.id ? storedCertificate(professional) : null);
         setForm(professional ? {
             ...formFromProfessional(professional),
             ...(registryCertificate ? { registration_certificate_id: registryCertificate.code, registration_certificate_date: registryCertificate.issueDate } : {}),
-            ...(registryPostgraduate ? { [POSTGRADUATE_APPLICABLE_FIELD]: true } : {}),
         } : { ...EMPTY_FORM, docs: [...EMPTY_FORM.docs] });
         setSearchTerm('');
         setResults([]);
@@ -230,7 +215,6 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
             registration_certificate_id: professional.registration_certificate_id || previous.registration_certificate_id,
             registration_certificate_date: professional.registration_certificate_date || previous.registration_certificate_date,
             postgraduate: professional.postgraduate ?? previous.postgraduate,
-            postgraduate_applicable: professional.postgraduate_applicable === undefined || professional.postgraduate_applicable === null ? Number(professional.postgraduate) > 0 : isTrue(professional.postgraduate_applicable),
             sanction: isTrue(professional.sanction),
         }));
     };
@@ -277,7 +261,6 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         data.set('expirience', String(experience));
         data.set('required_experience', String(requiredExperience));
         data.set('postgraduate', String(postgraduate));
-        data.set(POSTGRADUATE_APPLICABLE_FIELD, form[POSTGRADUATE_APPLICABLE_FIELD] ? '1' : '0');
         data.set('sanction', form.sanction ? '1' : '0');
         data.set('supervision', form.supervision.trim());
         data.set('signature_original_fun', form.signature_original_fun ? '1' : '0');
@@ -333,7 +316,6 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         data.set('expirience', String(professional.expirience || 0));
         data.set('required_experience', String(professional.required_experience || 0));
         data.set('postgraduate', String(professional.postgraduate || 0));
-        data.set(POSTGRADUATE_APPLICABLE_FIELD, resolved(POSTGRADUATE_APPLICABLE_FIELD) ? '1' : '0');
         data.set('sanction', isTrue(professional.sanction) ? '1' : '0');
         data.set('supervision', professional.supervision || '');
         data.set('signature_original_fun', resolved('signature_original_fun') ? '1' : '0');
@@ -405,44 +387,6 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         );
     };
 
-    const renderPostgraduateSelect = professional => {
-        // The row's own value wins; a row still at NO APLICA shows the registry's APLICA (not saved until the edit form).
-        const registryPostgraduate = fieldValue(professional, POSTGRADUATE_APPLICABLE_FIELD) ? null : shownRegistryPostgraduate(professional);
-        const unvalidated = registryPostgraduate ? null : registryUnvalidatedFor(professional, registryPostgraduates);
-        const applies = Boolean(registryPostgraduate) || fieldValue(professional, POSTGRADUATE_APPLICABLE_FIELD);
-        const savingInline = inlineSavingIds.has(professional.id);
-        const choose = value => {
-            if (registryPostgraduate && !value) {
-                dismissRegistryPostgraduate(professional);
-                return;
-            }
-            persistField(professional, POSTGRADUATE_APPLICABLE_FIELD, value);
-        };
-        const hint = registryPostgraduate ? registryPostgraduateHint(registryPostgraduate) : unvalidated ? unvalidatedPostgraduateHint(unvalidated) : '';
-        return <div className="inline-flex flex-col items-center" title={hint || undefined}>
-        <div className="relative inline-flex items-center">
-            <select
-                aria-label={`Postgrado — ${professional.name || 'profesional'}`}
-                title={hint || `Postgrado: ${applies ? 'APLICA' : 'NO APLICA'}`}
-                className={`h-7 w-auto cursor-pointer appearance-none rounded-md border border-border bg-background ps-2 pe-6 text-left text-[11px] font-semibold leading-none focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-wait disabled:opacity-60 ${applies ? 'text-emerald-700' : 'text-muted-foreground'}`}
-                value={applies ? '1' : '0'}
-                disabled={savingInline}
-                aria-busy={savingInline}
-                onMouseDown={event => event.stopPropagation()}
-                onClick={event => event.stopPropagation()}
-                onKeyDown={event => event.stopPropagation()}
-                onChange={event => choose(event.target.value === '1')}
-            >
-                <option value="0">NO APLICA</option>
-                <option value="1">APLICA</option>
-            </select>
-            <span aria-hidden="true" className="pointer-events-none absolute right-2 text-[9px] leading-none text-muted-foreground">▾</span>
-        </div>
-        {registryPostgraduate ? <span className="block text-[9px] font-semibold uppercase leading-tight text-sky-700 dark:text-sky-400" data-registry-postgraduate>BD PROFESIONALES</span> : null}
-        {unvalidated ? <span className="block text-[9px] leading-tight text-warning" data-registry-postgraduate-unvalidated>Extranjero sin convalidar</span> : null}
-        </div>;
-    };
-
     const renderCertificateStatusSelect = professional => {
         const status = fieldValue(professional, CERTIFICATE_STATUS_FIELD);
         const savingInline = inlineSavingIds.has(professional.id);
@@ -479,10 +423,9 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
             professionals={professionals}
             legalFilingDate={legalFilingDate}
             registryCertificates={registryCertificates}
-            registryPostgraduates={registryPostgraduates}
+            postgraduateStateFor={postgraduateStateFor}
             onEdit={openForm}
             renderCertificateStatus={renderCertificateStatusSelect}
-            renderPostgraduate={renderPostgraduateSelect}
             renderSignatureOriginal={professional => renderToggleSelect(professional, 'signature_original_fun', 'FUN')}
             renderSignaturePlans={professional => renderToggleSelect(professional, 'signature_original_plans', 'PLANOS')}
             renderSignatureMatches={professional => renderToggleSelect(professional, 'signature_matches_plans', 'COINCIDE')}
@@ -505,7 +448,6 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-certificate-status">Estado certificado vigencia</label><select id="professional-certificate-status" className="form-select" value={form[CERTIFICATE_STATUS_FIELD]} onChange={event => updateForm(CERTIFICATE_STATUS_FIELD, event.target.value)}><option value="" disabled>Pendiente</option>{CERTIFICATE_STATUSES.map(option => <option key={option} value={option}>{option}</option>)}</select></div>
                     <div className="col-12" aria-live="polite">{statusWillReset ? <small className="text-warning d-block" id="professional-certificate-status-reset">{CERTIFICATE_STATUS_RESET_NOTE}</small> : null}</div>
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-sanction">Sanciones</label><select id="professional-sanction" className="form-select" value={form.sanction ? '1' : '0'} onChange={event => updateForm('sanction', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-postgraduate">Estudios de postgrado</label><select id="professional-postgraduate" className="form-select" value={form[POSTGRADUATE_APPLICABLE_FIELD] ? '1' : '0'} aria-describedby={formPostgraduate && form[POSTGRADUATE_APPLICABLE_FIELD] ? 'professional-postgraduate-registry' : undefined} onChange={event => updateForm(POSTGRADUATE_APPLICABLE_FIELD, event.target.value === '1')}><option value="0">NO APLICA</option><option value="1">APLICA</option></select>{formPostgraduate && form[POSTGRADUATE_APPLICABLE_FIELD] ? <small className="text-muted d-block" id="professional-postgraduate-registry">{registryPostgraduateHint(formPostgraduate)}</small> : null}</div>
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-signature-original">Firma original FUN</label><select id="professional-signature-original" className="form-select" value={form.signature_original_fun ? '1' : '0'} onChange={event => updateForm('signature_original_fun', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-signature-plans">Firma en planos</label><select id="professional-signature-plans" className="form-select" value={form.signature_original_plans ? '1' : '0'} onChange={event => updateForm('signature_original_plans', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-signature-matches">Coincide FUN y planos</label><select id="professional-signature-matches" className="form-select" value={form.signature_matches_plans ? '1' : '0'} onChange={event => updateForm('signature_matches_plans', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>

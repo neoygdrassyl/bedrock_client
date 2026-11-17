@@ -2,7 +2,7 @@ import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/components/icon';
 import { getRequiredExperienceYears } from './professionalResponsibility.constants';
 import { registryCertificateFor } from './registryValidityAutofill';
-import { ownPostgraduateApplies, registryPostgraduateFor, registryPostgraduateHint } from './registryPostgraduateAutofill';
+import { SOURCE, ownPostgraduateApplies } from './registryPostgraduateAutofill';
 
 const baseColumns = [
   'Actúa en calidad de', 'Nombre', 'CC/NIT', 'Teléfono', 'Correo', 'Matrícula', 'Exp. matrícula',
@@ -18,6 +18,20 @@ const text = value => value === undefined || value === null || value === '' ? 'S
 const isTrue = value => value === true || value === 1 || value === '1' || value === 'true';
 const years = value => `${Math.trunc(Number(value || 0) / 12)} año(s)`;
 const postgraduateApplies = ownPostgraduateApplies;
+// Without a state function (a caller that does not know the expediente) the cell shows the stored value.
+const storedPostgraduateState = professional => ({ applies: postgraduateApplies(professional), source: SOURCE.STORED, hint: '', reason: 'REGISTRADO' });
+
+// POSTGRADO is read only: a badge, never a control. The hint (title and screen reader text) says where the value comes
+// from or why it does not apply.
+function PostgraduateBadge({ state }) {
+  const label = state.applies ? 'APLICA' : 'NO APLICA';
+  return <span className="inline-flex flex-col items-center" title={state.hint || undefined} data-postgraduate-state={state.reason}>
+    <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${state.applies ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-muted text-muted-foreground'}`}>{label}</span>
+    {state.source === SOURCE.REGISTRY ? <span className="block text-[9px] font-semibold uppercase leading-tight text-sky-700 dark:text-sky-400" data-registry-postgraduate>BD PROFESIONALES</span> : null}
+    {state.reason === 'SIN_VALIDACION' ? <span className="block text-[9px] leading-tight text-amber-700 dark:text-amber-400" data-postgraduate-unvalidated-source>Sin validación</span> : null}
+    {state.hint ? <span className="sr-only">{state.hint}</span> : null}
+  </span>;
+}
 const requiredExperienceLabel = role => {
   const requiredYears = getRequiredExperienceYears(role);
   if (requiredYears === null) return 'No requiere experiencia';
@@ -81,13 +95,12 @@ export default function ProfessionalVerificationGrid({
   legalFilingDate,
   onEdit,
   renderCertificateStatus,
-  renderPostgraduate,
   renderSignatureOriginal,
   renderSignaturePlans,
   renderSignatureMatches,
   readOnly = false,
   registryCertificates = null,
-  registryPostgraduates = null,
+  postgraduateStateFor = storedPostgraduateState,
 }) {
   const rows = Array.isArray(professionals) ? professionals : [];
 
@@ -117,10 +130,10 @@ export default function ProfessionalVerificationGrid({
           const certificateDate = registryCertificate ? registryCertificate.issueDate : professional.registration_certificate_date;
           const registrationValidity = getCertificateValidity(certificateDate, legalFilingDate);
           const certificateStatus = ['HABILITADO', 'INHABILITADO'].includes(professional.registration_certificate_status) ? professional.registration_certificate_status : 'Pendiente';
-          // A row still at NO APLICA shows APLICA when a BD PROFESIONALES postgraduate qualifies its role (see
-          // registryPostgraduateAutofill); ESTADO and the recognitions read that shown value, as they read the column.
-          const registryPostgraduate = registryPostgraduateFor(professional, registryPostgraduates);
-          const judged = registryPostgraduate ? { ...professional, postgraduate_applicable: true } : professional;
+          // POSTGRADO as shown (the registry judgment on new radications, else the stored value; see
+          // registryPostgraduateAutofill). ESTADO and the recognitions read that same value, as they read the column.
+          const postgraduateState = postgraduateStateFor(professional);
+          const judged = { ...professional, postgraduate_applicable: postgraduateState.applies };
           const experienceStatus = getExperienceStatus(judged);
           const professionalQualityStatus = getProfessionalQualityStatus(judged);
           const professionalActiveStatus = getProfessionalActiveStatus(professional);
@@ -144,7 +157,7 @@ export default function ProfessionalVerificationGrid({
             <td className="border-b border-r border-border px-2 py-1 text-center text-muted-foreground">{valueOrRenderer(renderCertificateStatus, professional, certificateStatus)}</td>
             <td className="w-24 whitespace-normal border-b border-r border-border px-2 py-1 text-center leading-tight">{requiredExperienceLabel(professional.role)}</td>
             <td className="w-20 border-b border-r border-border px-2 py-1 text-center">{years(professional.expirience)}</td>
-            <td className="border-b border-r border-border px-2 py-1 text-center" title={!renderPostgraduate && registryPostgraduate ? registryPostgraduateHint(registryPostgraduate) : undefined}>{valueOrRenderer(renderPostgraduate, professional, postgraduateApplies(judged) ? 'APLICA' : 'NO APLICA')}</td>
+            <td className="border-b border-r border-border px-2 py-1 text-center"><PostgraduateBadge state={postgraduateState} /></td>
             <td className={`w-20 border-b border-r border-border px-2 py-1 text-center font-semibold ${experienceStatus === 'ACEPTADO' ? 'text-emerald-700' : 'text-destructive'}`}>{experienceStatus}</td>
             <td className={`border-b border-r border-border px-2 py-1 text-center font-semibold ${professionalQualityStatus === 'SI' ? 'text-emerald-700' : 'text-destructive'}`}>{professionalQualityStatus}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{valueOrRenderer(renderSignatureOriginal, professional, signatureOriginal)}</td>

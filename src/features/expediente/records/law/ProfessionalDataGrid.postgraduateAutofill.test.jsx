@@ -6,7 +6,7 @@ import { fetchPostgraduateEligibility } from '../../api/registryPostgraduateElig
 import { fetchLatestValidityCertificates } from '../../api/registryValidityCertificates';
 import ProfessionalDataGrid from './ProfessionalDataGrid';
 import { getExperienceStatus } from './ProfessionalVerificationGrid';
-import { registryPostgraduateFor } from './registryPostgraduateAutofill';
+import { postgraduateStateOf } from './registryPostgraduateAutofill';
 
 vi.mock('../../api/fun.service', () => ({ default: { update_52: vi.fn() } }));
 vi.mock('../../api/registryValidityCertificates', () => ({ fetchLatestValidityCertificates: vi.fn() }));
@@ -29,7 +29,8 @@ const DEGREE = {
   foreign: false, validated: null, qualifies: true,
 };
 const UNVALIDATED = { ...DEGREE, name: 'Master in Soil Mechanics', foreign: true, validated: false, qualifies: false };
-const APPLIES = { 52: { applies: true, roleCode: 'GEOTEC', degrees: [DEGREE], unvalidated: [] } };
+const judged = (extra) => ({ 52: { applies: false, roleCode: 'GEOTEC', degrees: [], unvalidated: [], otherAreas: 0, ...extra } });
+const APPLIES = judged({ applies: true, degrees: [DEGREE] });
 const NEW_FILING = '2026-11-12';
 const HISTORIC_FILING = '2026-02-20';
 
@@ -40,122 +41,106 @@ const renderGrid = (date, rows) => render(
 const cells = () => within(screen.getAllByRole('row')[2]).getAllByRole('cell');
 // Columns: 7 base, 4 certificate, then REQUERIDA, ACREDITADA, POSTGRADO, ESTADO and "Se reconoce calidad".
 const experienceCells = () => ({ postgraduate: cells()[13], status: cells()[14], quality: cells()[15] });
-const postgraduateSelect = () => screen.getByRole('combobox', { name: 'Postgrado — JUAN' });
+const badge = () => experienceCells().postgraduate.querySelector('[data-postgraduate-state]');
 
-describe('ProfessionalDataGrid BD PROFESIONALES postgraduate autofill', () => {
+describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () => {
   beforeEach(() => {
     FUNService.update_52.mockReset();
     fetchLatestValidityCertificates.mockReset().mockResolvedValue({});
     fetchPostgraduateEligibility.mockReset().mockResolvedValue(APPLIES);
   });
 
-  test('ESTADO already treats POSTGRADO = APLICA as meeting the requirement (the column rule)', () => {
+  test('ESTADO treats POSTGRADO = APLICA as meeting the requirement (the column rule)', () => {
     expect(getExperienceStatus(professional)).toBe('RECHAZADO');
     expect(getExperienceStatus({ ...professional, postgraduate_applicable: true })).toBe('ACEPTADO');
   });
 
-  test('a new filing shows APLICA from the registry, with its marker and degrees, and ESTADO follows it', async () => {
+  test('POSTGRADO is never an editable control, in the grid or in the edit form', async () => {
     renderGrid(NEW_FILING);
-    await waitFor(() => expect(postgraduateSelect()).toHaveValue('1'));
-    expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'APLICA'));
+    expect(within(experienceCells().postgraduate).queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /Postgrado/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
+    expect(screen.queryByLabelText('Estudios de postgrado')).toBeNull();
+  });
+
+  test('a new radication shows the registry APLICA with its marker and degrees, and ESTADO follows it', async () => {
+    renderGrid(NEW_FILING);
+    await waitFor(() => expect(experienceCells().postgraduate).toHaveTextContent('APLICA'));
+    expect(experienceCells().postgraduate).not.toHaveTextContent('NO APLICA');
     expect(fetchPostgraduateEligibility.mock.calls[0][0]).toEqual(['52']);
     expect(experienceCells().postgraduate).toHaveTextContent('BD PROFESIONALES');
-    expect(postgraduateSelect()).toHaveAttribute('title', expect.stringContaining('MAESTRÍA: Maestría en Geotecnia (área Geotecnia)'));
+    expect(badge()).toHaveAttribute('title', 'BD PROFESIONALES: MAESTRÍA: Maestría en Geotecnia (área Geotecnia).');
     expect(experienceCells().status).toHaveTextContent('ACEPTADO');
     expect(experienceCells().quality).toHaveTextContent('SI');
     expect(FUNService.update_52).not.toHaveBeenCalled();
   });
 
-  test('a historic filing is untouched and the registry is not asked', async () => {
-    renderGrid(HISTORIC_FILING);
+  test('a new radication shows the registry NO APLICA over a stored APLICA', async () => {
+    fetchPostgraduateEligibility.mockResolvedValue(judged());
+    renderGrid(NEW_FILING, [{ ...professional, postgraduate_applicable: true }]);
+    await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'NO_APLICA'));
+    expect(experienceCells().postgraduate).toHaveTextContent('NO APLICA');
+    expect(badge()).toHaveAttribute('title', 'Sin postgrados registrados en BD PROFESIONALES que habiliten el rol.');
+    expect(experienceCells().status).toHaveTextContent('RECHAZADO');
+  });
+
+  test.each([
+    ['a foreign degree not validated', judged({ unvalidated: [UNVALIDATED] }), /Postgrado extranjero sin convalidar: MAESTRÍA: Master in Soil Mechanics \(área Geotecnia\)\. No habilita el rol\./],
+    ['degrees outside the enabling areas', judged({ otherAreas: 2 }), /no son de un área que habilite el rol/],
+    ['no degree at all', judged(), /Sin postgrados registrados/],
+  ])('the tooltip says why it does not apply: %s', async (_case, answer, hint) => {
+    fetchPostgraduateEligibility.mockResolvedValue(answer);
+    renderGrid(NEW_FILING);
+    await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'NO_APLICA'));
+    expect(badge().getAttribute('title')).toMatch(hint);
+  });
+
+  test('a historic expediente shows its stored value read only, untouched, and the registry is not asked', async () => {
+    renderGrid(HISTORIC_FILING, [{ ...professional, postgraduate_applicable: true }]);
     await Promise.resolve();
     expect(fetchPostgraduateEligibility).not.toHaveBeenCalled();
-    expect(postgraduateSelect()).toHaveValue('0');
-    expect(experienceCells().status).toHaveTextContent('RECHAZADO');
-    expect(screen.queryByText('BD PROFESIONALES')).toBeNull();
+    expect(badge()).toHaveAttribute('data-postgraduate-state', 'HISTORICO');
+    expect(experienceCells().postgraduate).toHaveTextContent('APLICA');
+    expect(experienceCells().postgraduate).not.toHaveTextContent('BD PROFESIONALES');
+    expect(experienceCells().status).toHaveTextContent('ACEPTADO');
   });
 
-  test('a registry answer that does not apply keeps NO APLICA', async () => {
-    fetchPostgraduateEligibility.mockResolvedValue({ 52: { applies: false, roleCode: 'GEOTEC', degrees: [], unvalidated: [] } });
+  test('an unavailable registry (older backend, error) shows the stored value with the hint, never APLICA', async () => {
+    fetchPostgraduateEligibility.mockResolvedValue(null);
     renderGrid(NEW_FILING);
-    await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(postgraduateSelect()).toHaveValue('0');
-    expect(experienceCells().status).toHaveTextContent('RECHAZADO');
-  });
-
-  test('a foreign degree not validated keeps NO APLICA and says why', async () => {
-    fetchPostgraduateEligibility.mockResolvedValue({ 52: { applies: false, roleCode: 'GEOTEC', degrees: [], unvalidated: [UNVALIDATED] } });
-    renderGrid(NEW_FILING);
-    await waitFor(() => expect(experienceCells().postgraduate).toHaveTextContent('Extranjero sin convalidar'));
-    expect(postgraduateSelect()).toHaveValue('0');
-    expect(postgraduateSelect()).toHaveAttribute('title', expect.stringContaining('postgrado extranjero sin convalidar; no habilita el rol'));
+    await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'SIN_VALIDACION'));
+    expect(experienceCells().postgraduate).toHaveTextContent('NO APLICA');
+    expect(experienceCells().postgraduate).toHaveTextContent('Sin validación');
+    expect(badge().getAttribute('title')).toMatch(/^Sin validación de BD PROFESIONALES/);
     expect(experienceCells().status).toHaveTextContent('RECHAZADO');
   });
 
-  test('an older backend (404: the adapter answers nothing) leaves the grid as it always was', async () => {
-    fetchPostgraduateEligibility.mockResolvedValue({});
-    renderGrid(NEW_FILING);
-    await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(postgraduateSelect()).toHaveValue('0');
-    expect(screen.queryByText('BD PROFESIONALES')).toBeNull();
-  });
-
-  test('a row already saved as APLICA keeps its own value (no registry marker)', async () => {
-    fetchPostgraduateEligibility.mockResolvedValue({ 52: { applies: false, roleCode: 'GEOTEC', degrees: [], unvalidated: [] } });
+  test('a row without a confident link shows the stored value with the hint', async () => {
+    fetchPostgraduateEligibility.mockResolvedValue({ 52: null });
     renderGrid(NEW_FILING, [{ ...professional, postgraduate_applicable: true }]);
-    await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalled());
-    await Promise.resolve();
-    expect(postgraduateSelect()).toHaveValue('1');
-    expect(screen.queryByText('BD PROFESIONALES')).toBeNull();
-    expect(registryPostgraduateFor({ ...professional, postgraduate_applicable: 1 }, APPLIES)).toBeNull();
-    expect(registryPostgraduateFor({ ...professional, postgraduate_applicable: null, postgraduate: 2 }, APPLIES)).toBeNull();
-    expect(registryPostgraduateFor(professional, APPLIES)).toBe(APPLIES[52]);
+    await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'SIN_VALIDACION'));
+    expect(experienceCells().postgraduate).toHaveTextContent('APLICA');
+    expect(badge().getAttribute('title')).toMatch(/vínculo confiable/);
   });
 
-  test('another inline save sends the row own NO APLICA, never the registry suggestion', async () => {
+  test('inline saves and the edit form never send postgraduate_applicable', async () => {
     FUNService.update_52.mockResolvedValue({ data: 'OK' });
     renderGrid(NEW_FILING);
-    await waitFor(() => expect(postgraduateSelect()).toHaveValue('1'));
+    await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'APLICA'));
     fireEvent.change(screen.getByRole('combobox', { name: 'FUN — JUAN' }), { target: { value: '1' } });
-    await waitFor(() => expect(FUNService.update_52).toHaveBeenCalled());
-    const data = FUNService.update_52.mock.calls[0][1];
-    expect(data.get('signature_original_fun')).toBe('1');
-    expect(data.get('postgraduate_applicable')).toBe('0');
-  });
-
-  test('choosing NO APLICA drops the suggestion without sending anything', async () => {
-    renderGrid(NEW_FILING);
-    await waitFor(() => expect(postgraduateSelect()).toHaveValue('1'));
-    fireEvent.change(postgraduateSelect(), { target: { value: '0' } });
-    await waitFor(() => expect(postgraduateSelect()).toHaveValue('0'));
-    expect(FUNService.update_52).not.toHaveBeenCalled();
-    expect(screen.queryByText('BD PROFESIONALES')).toBeNull();
-    expect(experienceCells().status).toHaveTextContent('RECHAZADO');
-  });
-
-  test('the edit form opens with APLICA from the registry and saving it makes it the row own value', async () => {
-    FUNService.update_52.mockResolvedValue({ data: 'OK' });
-    renderGrid(NEW_FILING);
-    await waitFor(() => expect(postgraduateSelect()).toHaveValue('1'));
+    await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(1));
+    expect(FUNService.update_52.mock.calls[0][1].has('postgraduate_applicable')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-    const formSelect = screen.getByLabelText('Estudios de postgrado');
-    expect(formSelect).toHaveValue('1');
-    expect(screen.getByText(/Tomado de BD PROFESIONALES: MAESTRÍA: Maestría en Geotecnia/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
-    await waitFor(() => expect(FUNService.update_52).toHaveBeenCalled());
-    expect(FUNService.update_52.mock.calls[0][1].get('postgraduate_applicable')).toBe('1');
+    await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(2));
+    expect(FUNService.update_52.mock.calls[1][1].has('postgraduate_applicable')).toBe(false);
   });
 
-  test('the lawyer can still save NO APLICA from the edit form', async () => {
-    FUNService.update_52.mockResolvedValue({ data: 'OK' });
-    renderGrid(NEW_FILING);
-    await waitFor(() => expect(postgraduateSelect()).toHaveValue('1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-    fireEvent.change(screen.getByLabelText('Estudios de postgrado'), { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
-    await waitFor(() => expect(FUNService.update_52).toHaveBeenCalled());
-    expect(FUNService.update_52.mock.calls[0][1].get('postgraduate_applicable')).toBe('0');
+  test('state rules: loading keeps the stored value; a role without postgraduate says so', () => {
+    expect(postgraduateStateOf(professional, { autofill: true, registry: undefined })).toMatchObject({ applies: false, reason: 'CARGANDO' });
+    const architect = { ...professional, role: 'ARQUITECTO PROYECTISTA' };
+    expect(postgraduateStateOf(architect, { autofill: true, registry: { 52: null } })).toMatchObject({ applies: false, reason: 'ROL_SIN_POSTGRADO' });
+    expect(postgraduateStateOf({ ...professional, postgraduate_applicable: null, postgraduate: 1 }, { autofill: false })).toMatchObject({ applies: true, reason: 'HISTORICO' });
   });
 });

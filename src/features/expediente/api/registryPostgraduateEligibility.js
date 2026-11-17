@@ -43,16 +43,18 @@ const toEntry = entry => {
     roleCode: text(entry.roleCode) || null,
     degrees: qualifying,
     unvalidated: degrees.filter(degree => !degree.qualifies),
+    // Degrees of the person in an area that does not enable the role (0 from a server that does not say).
+    otherAreas: Number.isInteger(entry.otherAreas) && entry.otherAreas > 0 ? entry.otherAreas : 0,
   };
 };
 
 /**
- * Whether a BD PROFESIONALES postgraduate qualifies the role of each FUN 5.2 row, by fun_52s id. Rows the registry does
- * not judge (no confident link, a role without postgraduate areas) are left out. Never throws: any failure (an older
- * backend answering 404, a 5xx, the network) resolves to an empty map, so the caller behaves as if the registry had
- * nothing.
+ * Whether a BD PROFESIONALES postgraduate qualifies the role of each FUN 5.2 row, by fun_52s id. Every requested id gets
+ * a key: the judgment, or null when the registry does not judge the row (no confident link, a role without postgraduate
+ * areas). Never throws: any failure (an older backend answering 404, a 5xx, the network, an unexpected body) resolves to
+ * null, which means "the registry could not be asked", never "it does not apply".
  * @param {Array<number|string>} fun52Ids
- * @returns {Promise<Record<string, { applies: boolean, roleCode: string|null, degrees: object[], unvalidated: object[] }>>}
+ * @returns {Promise<Record<string, { applies: boolean, roleCode: string|null, degrees: object[], unvalidated: object[], otherAreas: number }|null>|null>}
  */
 export async function fetchPostgraduateEligibility(fun52Ids, { signal } = {}) {
   const ids = toIds(fun52Ids);
@@ -64,13 +66,12 @@ export async function fetchPostgraduateEligibility(fun52Ids, { signal } = {}) {
       skipDovelaErrorCapture: true,
     });
     const data = response?.data?.data;
-    if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
     return ids.reduce((entries, id) => {
-      const entry = toEntry(data[String(id)]);
-      if (entry) entries[String(id)] = entry;
+      entries[String(id)] = toEntry(data[String(id)]);
       return entries;
     }, {});
   } catch {
-    return {};
+    return null;
   }
 }

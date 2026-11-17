@@ -137,10 +137,10 @@ describe('ProfessionalDataGrid BD PROFESIONALES validity autofill', () => {
     FUNService.update_52.mockResolvedValue({ data: 'OK' });
     renderGrid(NEW_FILING);
     await waitFor(() => expect(certificateCells().id).toHaveTextContent('CVAD-2026-1'));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Postgrado — JUAN' }), { target: { value: '1' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'FUN — JUAN' }), { target: { value: '1' } });
     await waitFor(() => expect(FUNService.update_52).toHaveBeenCalled());
     const data = FUNService.update_52.mock.calls[0][1];
-    expect(data.get('postgraduate_applicable')).toBe('1');
+    expect(data.get('signature_original_fun')).toBe('1');
     expect(data.get('registration_certificate_id')).toBe('');
     expect(data.get('registration_certificate_date')).toBe('');
   });

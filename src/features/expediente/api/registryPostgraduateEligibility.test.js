@@ -29,18 +29,19 @@ describe('fetchPostgraduateEligibility', () => {
     expect(http.get).toHaveBeenCalledTimes(1);
     expect(http.get.mock.calls[0][0]).toBe('/professional-registry/postgraduates/eligibility?fun52Ids=11,12,13,14,15');
     expect(http.get.mock.calls[0][1]).toMatchObject({ skipErrorLog: true, skipDovelaErrorCapture: true });
-    expect(Object.keys(entries)).toEqual(['11', '13']);
+    expect(Object.keys(entries)).toEqual(['11', '12', '13', '14', '15']);
+    expect([entries[12], entries[14], entries[15]]).toEqual([null, null, null]);
     expect(entries[11].applies).toBe(true);
     expect(entries[11].degrees.map(item => item.name)).toEqual(['Maestría en Geotecnia']);
     expect(entries[11].unvalidated).toEqual([expect.objectContaining({ name: 'Master in Soils', foreign: true, validated: false, qualifies: false })]);
-    expect(entries[13]).toEqual({ applies: false, roleCode: 'TOPOGRAFO', degrees: [], unvalidated: [] });
+    expect(entries[13]).toEqual({ applies: false, roleCode: 'TOPOGRAFO', degrees: [], unvalidated: [], otherAreas: 0 });
   });
 
   it('never believes applies without a qualifying degree, and judges a foreign degree when qualifies is missing', async () => {
     http.get.mockResolvedValue({
       data: {
         data: {
-          1: { applies: true, roleCode: 'GEOTEC', degrees: [] },
+          1: { applies: true, roleCode: 'GEOTEC', degrees: [], otherAreas: 2 },
           2: { applies: true, roleCode: 'GEOTEC', degrees: [{ ...degree(), qualifies: undefined, foreign: true, validated: false }] },
           3: { applies: true, roleCode: 'GEOTEC', degrees: [{ ...degree(), qualifies: undefined, foreign: true, validated: true }] },
         },
@@ -49,6 +50,7 @@ describe('fetchPostgraduateEligibility', () => {
     const entries = await fetchPostgraduateEligibility([1, 2, 3]);
     expect([entries[1].applies, entries[2].applies, entries[3].applies]).toEqual([false, false, true]);
     expect(entries[2].unvalidated).toHaveLength(1);
+    expect([entries[1].otherAreas, entries[2].otherAreas]).toEqual([2, 0]);
   });
 
   it('does not call the backend without ids', async () => {
@@ -61,8 +63,8 @@ describe('fetchPostgraduateEligibility', () => {
     ['a server error', () => Promise.reject(Object.assign(new Error('boom'), { response: { status: 500 } }))],
     ['a network failure', () => Promise.reject(new Error('Network Error'))],
     ['an unexpected body', () => Promise.resolve({ data: [] })],
-  ])('resolves to an empty map on %s', async (_label, answer) => {
+  ])('resolves to null (the registry could not be asked) on %s', async (_label, answer) => {
     http.get.mockImplementation(answer);
-    expect(await fetchPostgraduateEligibility([1])).toEqual({});
+    expect(await fetchPostgraduateEligibility([1])).toBeNull();
   });
 });
