@@ -10,6 +10,7 @@ vi.mock('@/features/professional-registry/api/professional_registry.service', ()
 
 import RegistryPostgraduateTab, { INTRO, SAVED } from './RegistryPostgraduateTab';
 import { nameKey, validatePostgraduate } from './registryPostgraduate.utils';
+import { FILE_TYPE_NOT_ALLOWED, POPUP_BLOCKED } from '@/shared/utils/pdfDownload';
 
 // As the server answers: type order, then name.
 const NATIONAL = {
@@ -109,6 +110,21 @@ describe('RegistryPostgraduateTab', () => {
     open();
     await user.click(await screen.findByRole('button', { name: `Ver soporte ${FOREIGN_VALIDATED.fileName}` }));
     expect(service.openPostgraduateFile).toHaveBeenCalledWith(5, 2);
+  });
+
+  it('shows why a support could not be opened: a blocked popup or a type that is not allowed', async () => {
+    const user = userEvent.setup();
+    open();
+    const ver = await screen.findByRole('button', { name: `Ver soporte ${FOREIGN_VALIDATED.fileName}` });
+    service.openPostgraduateFile.mockRejectedValueOnce(new Error(POPUP_BLOCKED));
+    await user.click(ver);
+    expect(await screen.findByRole('alert')).toHaveTextContent(POPUP_BLOCKED);
+    service.openPostgraduateFile.mockRejectedValueOnce(new Error(FILE_TYPE_NOT_ALLOWED));
+    await user.click(ver);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(FILE_TYPE_NOT_ALLOWED));
+    service.openPostgraduateFile.mockRejectedValueOnce(new Error('network down'));
+    await user.click(ver);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('No fue posible abrir el soporte.'));
   });
 
   it('shows the empty state', async () => {

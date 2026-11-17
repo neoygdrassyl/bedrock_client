@@ -6,6 +6,8 @@ import ProfessionalRegistryService from '@/features/professional-registry/api/pr
 import RegistryDocumentTable from './RegistryDocumentTable';
 import RegistryPostgraduateDialog from './RegistryPostgraduateDialog';
 import { useRegistryDocuments } from './useRegistryDocuments';
+import { errorText } from './professionalRegistry.utils';
+import { FILE_TYPE_NOT_ALLOWED, POPUP_BLOCKED } from '@/shared/utils/pdfDownload';
 import { degreeTypeLabel, knowledgeAreaLabel, postgraduateForm } from './registryPostgraduate.utils';
 
 export const INTRO = 'Registre los postgrados del profesional. Seleccione el tipo y el área de conocimiento, escriba el '
@@ -83,7 +85,15 @@ export default function RegistryPostgraduateTab({ detail, canWrite, onChanged, o
     create: (id, body) => ProfessionalRegistryService.createPostgraduate(id, body),
     update: (id, itemId, body) => ProfessionalRegistryService.updatePostgraduate(id, itemId, body),
     remove: (id, itemId, body) => ProfessionalRegistryService.deletePostgraduate(id, itemId, body),
-    download: (id, item) => ProfessionalRegistryService.openPostgraduateFile(id, item.id),
+    // A support of a type a tab may not show, or a blocked popup, is explained as such; anything else is a failed open.
+    download: async (id, item) => {
+      try {
+        await ProfessionalRegistryService.openPostgraduateFile(id, item.id);
+      } catch (e) {
+        const known = [FILE_TYPE_NOT_ALLOWED, POPUP_BLOCKED].includes(e?.message);
+        documents.setError(known ? e.message : errorText(e, MESSAGES.downloadFailed));
+      }
+    },
     messages: MESSAGES,
     onChanged,
     onConflict,

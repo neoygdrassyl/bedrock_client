@@ -6,7 +6,9 @@ import {
   downloadGeneratedPdf,
   downloadProtectedFile,
   downloadProtectedPdf,
+  FILE_TYPE_NOT_ALLOWED,
   openProtectedFile,
+  POPUP_BLOCKED,
   requestProtectedArrayBuffer,
   requestProtectedBlob,
   toProtectedApiPath,
@@ -191,6 +193,46 @@ describe('openProtectedFile', () => {
     }));
     expect(URL.createObjectURL).toHaveBeenCalledWith(image);
     expect([tab.location.href, tab.opener]).toEqual(['blob:opened', null]);
+    open.mockRestore();
+  });
+
+  it('accepts a type with parameters, and refuses any type but PDF, JPG or PNG, closing the tab', async () => {
+    const tab = { location: { href: '' }, close: vi.fn() };
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab);
+    http.request.mockResolvedValue({ data: new Blob(['%PDF']), headers: { 'content-type': 'Application/PDF; charset=binary' } });
+    await openProtectedFile('/pdf');
+    expect(tab.location.href).toBe('blob:opened');
+
+    for (const type of ['text/html', 'image/svg+xml', 'application/octet-stream', '']) {
+      const other = { location: { href: '' }, close: vi.fn() };
+      open.mockReturnValue(other);
+      http.request.mockResolvedValue({ data: new Blob(['<x>'], { type }), headers: { 'content-type': type } });
+      await expect(openProtectedFile('/x')).rejects.toThrow(FILE_TYPE_NOT_ALLOWED);
+      expect(other.close).toHaveBeenCalled();
+      expect(other.location.href).toBe('');
+    }
+    open.mockRestore();
+  });
+
+  it('says the popup was blocked when no tab can be opened, and revokes the URL', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    http.request.mockResolvedValue({ data: new Blob(['png'], { type: 'image/png' }), headers: { 'content-type': 'image/png' } });
+
+    await expect(openProtectedFile('/x')).rejects.toThrow(POPUP_BLOCKED);
+    expect(open).toHaveBeenLastCalledWith('blob:opened', '_blank');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:opened');
+    open.mockRestore();
+  });
+
+  it('opens the file in a fallback tab when the first one could not be opened', async () => {
+    const fallback = { opener: 'parent' };
+    const open = vi.spyOn(window, 'open').mockReturnValueOnce(null).mockReturnValueOnce(fallback);
+    http.request.mockResolvedValue({ data: new Blob(['png'], { type: 'image/png' }), headers: { 'content-type': 'image/png' } });
+
+    await openProtectedFile('/x');
+    expect(open).toHaveBeenLastCalledWith('blob:opened', '_blank');
+    expect(fallback.opener).toBeNull();
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
     open.mockRestore();
   });
 

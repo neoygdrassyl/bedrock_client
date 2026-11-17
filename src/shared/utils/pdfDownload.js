@@ -124,24 +124,39 @@ export async function downloadProtectedFile(path, filename, requestConfig = {}) 
 }
 
 const OPENED_FILE_URL_TTL_MS = 60000;
+// The only types a new tab may show: a PDF or an image the browser renders itself, never a document that runs code.
+const OPENABLE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+export const FILE_TYPE_NOT_ALLOWED = 'El archivo no tiene un formato permitido.';
+export const POPUP_BLOCKED = 'El navegador bloqueó la ventana emergente; permita ventanas emergentes para ver el soporte.';
+
+// "Image/PNG; charset=binary" -> "image/png".
+const baseType = (value) => String(value || '').split(';')[0].trim().toLowerCase();
 
 // Opens a protected file (fetched with the session token) in a new tab. The tab opens right away, inside the click,
-// so the browser does not block it as a popup; it receives the file once it arrives, or closes when the request fails.
+// so the browser does not block it as a popup; it receives the file once it arrives, or closes when the request fails
+// or the file is not a PDF, JPG or PNG. When no tab can be opened at all the error says the popup was blocked.
 export async function openProtectedFile(path, requestConfig = {}) {
   const tab = window.open('', '_blank');
+  let url = '';
   try {
     const response = await requestProtectedBlob(path, requestConfig);
-    const url = URL.createObjectURL(response.data);
+    const type = baseType(response.data?.type || response.headers?.['content-type']);
+    if (!OPENABLE_TYPES.includes(type)) throw new Error(FILE_TYPE_NOT_ALLOWED);
+    url = URL.createObjectURL(response.data);
     if (tab) {
       tab.opener = null;
       tab.location.href = url;
     } else {
-      window.open(url, '_blank', 'noopener');
+      // Not 'noopener': with it window.open always answers null, and a blocked popup could not be told apart.
+      const fallback = window.open(url, '_blank');
+      if (!fallback) throw new Error(POPUP_BLOCKED);
+      fallback.opener = null;
     }
     setTimeout(() => URL.revokeObjectURL(url), OPENED_FILE_URL_TTL_MS);
     return response;
   } catch (error) {
     tab?.close();
+    if (url) URL.revokeObjectURL(url);
     throw error;
   }
 }
