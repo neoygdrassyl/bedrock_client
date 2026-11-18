@@ -28,8 +28,15 @@ const READ_ONLY_INPUT = 'form-control bg-muted text-muted-foreground pointer-eve
 
 // The "Editar profesional" form: only these fields. Actúa en calidad de (5.2.5) is shown read only and never sent.
 const EMPTY_FORM = {
-    name: '', surname: '', role: '', registration_certificate_id: '', registration_certificate_date: '', years: '', months: '',
+    name: '', surname: '', role: '', registration: '', registration_date: '', registration_certificate_id: '',
+    registration_certificate_date: '', years: '', months: '',
 };
+
+// Today in the user's local zone (not UTC: after 19:00 in Colombia UTC is already tomorrow).
+const localTodayIso = () => new Date().toLocaleDateString('en-CA');
+const filled = value => String(value ?? '').trim() !== '';
+// 5.2.6 matrícula and 5.2.7 its date are read only here once both are stored; with either missing, both can be typed.
+export const registrationLocked = professional => filled(professional?.registration) && filled(professional?.registration_date);
 
 const isTrue = value => value === true || value === 1 || value === '1' || value === 'true';
 const isActive = value => value !== false && value !== 0 && value !== '0';
@@ -68,6 +75,8 @@ function formFromProfessional(professional) {
         name: professional?.name || '',
         surname: professional?.surname || '',
         role: professional?.role || '',
+        registration: professional?.registration || '',
+        registration_date: String(professional?.registration_date || '').slice(0, 10),
         registration_certificate_id: professional?.registration_certificate_id || '',
         registration_certificate_date: String(professional?.registration_certificate_date || '').slice(0, 10),
         ...yearsMonthsOf(storedMonths(professional)),
@@ -180,11 +189,21 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
     // contact, POSTGRADO, ESTADO...). Returns { data } or { problem }.
     const changedFields = () => {
         const data = new FormData();
+        if (!registrationLocked(editing)) {
+            const registration = form.registration.trim();
+            if (registration !== String(editing.registration || '').trim()) data.set('registration', registration);
+            if (form.registration_date && form.registration_date > localTodayIso()) {
+                return { problem: 'La fecha de expedición de la matrícula no puede ser futura.' };
+            }
+            if (form.registration_date !== String(editing.registration_date || '').slice(0, 10)) {
+                data.set('registration_date', form.registration_date);
+            }
+        }
         if (certificateChanged) {
             data.set('registration_certificate_id', form.registration_certificate_id.trim());
             data.set('registration_certificate_date', form.registration_certificate_date);
         }
-        const read = readSpecificExperience(form.years, form.months, String(editing.registration_date || '').slice(0, 10) || null);
+        const read = readSpecificExperience(form.years, form.months, form.registration_date || null);
         if (read.problem) return { problem: read.problem };
         const stored = storedMonths(editing);
         if (!read.empty && read.months !== stored) {
@@ -401,7 +420,17 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
                     <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-name">Nombre</label><input id="professional-name" className={READ_ONLY_INPUT} value={form.name} readOnly tabIndex={-1} aria-readonly="true" /></div>
                     <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-surname">Apellido</label><input id="professional-surname" className={READ_ONLY_INPUT} value={form.surname} readOnly tabIndex={-1} aria-readonly="true" /></div>
                     <div className="col-12"><label className="form-label small mb-1" htmlFor="professional-role">Actúa en calidad de</label><input id="professional-role" className={READ_ONLY_INPUT} value={form.role} readOnly tabIndex={-1} aria-readonly="true" />
-                        <small className="text-muted d-block mt-1">Nombre, apellido y rol se corrigen en Actualizar (5.2).</small></div>
+                        <small className="text-muted d-block mt-1">{registrationLocked(editing)
+                            ? 'Nombre, apellido, rol y matrícula se corrigen en Actualizar (5.2).'
+                            : 'Nombre, apellido y rol se corrigen en Actualizar (5.2).'}</small></div>
+                    <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-registration">No. Matrícula Profesional</label>
+                        {registrationLocked(editing)
+                            ? <input id="professional-registration" className={READ_ONLY_INPUT} value={form.registration} readOnly tabIndex={-1} aria-readonly="true" />
+                            : <input id="professional-registration" className="form-control" maxLength={255} value={form.registration} onChange={event => updateForm('registration', event.target.value)} />}</div>
+                    <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-registration_date">Fecha expedición Matrícula</label>
+                        {registrationLocked(editing)
+                            ? <input id="professional-registration_date" className={READ_ONLY_INPUT} type="date" value={form.registration_date} readOnly tabIndex={-1} aria-readonly="true" />
+                            : <input id="professional-registration_date" className="form-control" type="date" max={localTodayIso()} value={form.registration_date} onChange={event => updateForm('registration_date', event.target.value)} />}</div>
                     <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-registration_certificate_id">ID certificado vigencia</label><input id="professional-registration_certificate_id" className="form-control" value={form.registration_certificate_id} onChange={event => updateForm('registration_certificate_id', event.target.value)} /></div>
                     <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-registration_certificate_date">Fecha certificado vigencia</label><input id="professional-registration_certificate_date" className="form-control" type="date" value={form.registration_certificate_date} onChange={event => updateForm('registration_certificate_date', event.target.value)} /></div>
                     <div className="col-12" aria-live="polite">{statusWillReset ? <small className="text-warning d-block" id="professional-certificate-status-reset">{CERTIFICATE_STATUS_RESET_NOTE}</small> : null}</div>

@@ -49,18 +49,18 @@ describe('ProfessionalDataGrid "Editar profesional"', () => {
   test('shows only the six fields, in order, with Actúa en calidad de read only', () => {
     const form = openModal();
     const labels = Array.from(form.querySelectorAll('label, legend')).map((node) => node.textContent.trim());
-    expect(labels).toEqual(['Nombre', 'Apellido', 'Actúa en calidad de', 'ID certificado vigencia', 'Fecha certificado vigencia',
-      'Años', 'Meses (0 a 11)']);
+    expect(labels).toEqual(['Nombre', 'Apellido', 'Actúa en calidad de', 'No. Matrícula Profesional', 'Fecha expedición Matrícula',
+      'ID certificado vigencia', 'Fecha certificado vigencia', 'Años', 'Meses (0 a 11)']);
     expect(within(form).getByText('Experiencia específica en el rol')).toBeInTheDocument();
     expect(screen.getByLabelText('Actúa en calidad de')).toHaveValue('DIRECTOR DE LA CONSTRUCCION');
-    ['Nombre', 'Apellido', 'Actúa en calidad de'].forEach((label) => {
+    ['Nombre', 'Apellido', 'Actúa en calidad de', 'No. Matrícula Profesional', 'Fecha expedición Matrícula'].forEach((label) => {
       const input = screen.getByLabelText(label);
       expect(input).toHaveAttribute('readonly');
       expect(input).toHaveAttribute('tabindex', '-1');
       expect(input).toHaveClass('bg-muted', 'pointer-events-none');
     });
     expect(screen.getByLabelText('Nombre')).toHaveValue('JUAN');
-    expect(within(form).getByText('Nombre, apellido y rol se corrigen en Actualizar (5.2).')).toBeInTheDocument();
+    expect(within(form).getByText('Nombre, apellido, rol y matrícula se corrigen en Actualizar (5.2).')).toBeInTheDocument();
     expect(within(form).getAllByRole('textbox').filter((input) => !input.readOnly)).toHaveLength(3);
     ['Buscar profesional existente', 'CC/NIT', 'Teléfono', 'Correo', 'Matrícula', 'Fecha de matrícula',
       'Experiencia requerida (meses)', 'Estudios de postgrado', 'Supervisión técnica', 'Sanciones', 'Profesional activo',
@@ -139,5 +139,35 @@ describe('ProfessionalDataGrid "Editar profesional"', () => {
     fireEvent.change(years(), { target: { value: '3' } });
     save();
     expect(await screen.findByRole('alert')).toHaveTextContent('No fue posible guardar el profesional.');
+  });
+  test('with the matrícula or its date missing, both are editable and only the changes are sent', async () => {
+    openModal({ ...PROFESSIONAL, registration_date: null });
+    const registration = screen.getByLabelText('No. Matrícula Profesional');
+    const date = screen.getByLabelText('Fecha expedición Matrícula');
+    expect(registration).not.toHaveAttribute('readonly');
+    expect(date).not.toHaveAttribute('readonly');
+    expect(registration).toHaveValue('A123');
+    fireEvent.change(date, { target: { value: '2012-07-27' } });
+    const payload = await saved();
+    expect(Object.fromEntries(payload.entries())).toEqual({ registration_date: '2012-07-27' });
+  });
+
+  test('a missing matrícula can be typed together with its date', async () => {
+    openModal({ ...PROFESSIONAL, registration: '', registration_date: '' });
+    fireEvent.change(screen.getByLabelText('No. Matrícula Profesional'), { target: { value: ' 68202-413636 ' } });
+    fireEvent.change(screen.getByLabelText('Fecha expedición Matrícula'), { target: { value: '2019-02-08' } });
+    const payload = await saved();
+    expect(Object.fromEntries(payload.entries())).toEqual({ registration: '68202-413636', registration_date: '2019-02-08' });
+  });
+
+  test('a future matrícula date is refused', async () => {
+    openModal({ ...PROFESSIONAL, registration_date: null });
+    const date = screen.getByLabelText('Fecha expedición Matrícula');
+    fireEvent.change(date, { target: { value: '2999-01-01' } });
+    // The browser blocks it first (max = today); the form checks again for a value that bypasses it.
+    expect(date).toHaveAttribute('max');
+    fireEvent.submit(screen.getByRole('form', { name: 'Editar profesional' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('La fecha de expedición de la matrícula no puede ser futura.');
+    expect(FUNService.update_52).not.toHaveBeenCalled();
   });
 });
