@@ -1,5 +1,5 @@
 /**
- * Legal module "Editar profesional": only Nombre, Apellido, Actúa en calidad de (read only), the validity certificate
+ * Legal module "Editar profesional": only Nombre, Apellido and Actúa en calidad de (read only), the validity certificate
  * and the specific experience in the role (years and months, as FUN 5.2.9); only changed editable fields are sent.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -31,7 +31,7 @@ function openModal(row = PROFESSIONAL) {
   return screen.getByRole('form', { name: 'Editar profesional' });
 }
 const years = () => screen.getByLabelText('Años');
-const months = () => screen.getByLabelText('Meses');
+const months = () => screen.getByLabelText(/^Meses/);
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
 async function saved() {
   save();
@@ -49,11 +49,13 @@ describe('ProfessionalDataGrid "Editar profesional"', () => {
   test('shows only the six fields, in order, with Actúa en calidad de read only', () => {
     const form = openModal();
     const labels = Array.from(form.querySelectorAll('label, legend')).map((node) => node.textContent.trim());
-    expect(labels).toEqual(['Nombre *', 'Apellido', 'Actúa en calidad de', 'ID certificado vigencia', 'Fecha certificado vigencia', 'Experiencia específica en el rol']);
-    const role = screen.getByLabelText('Actúa en calidad de');
-    expect(role).toHaveValue('DIRECTOR DE LA CONSTRUCCION');
-    expect(role).toHaveAttribute('readonly');
-    expect(within(form).getAllByRole('textbox').filter((input) => !input.readOnly)).toHaveLength(5);
+    expect(labels).toEqual(['Nombre', 'Apellido', 'Actúa en calidad de', 'ID certificado vigencia', 'Fecha certificado vigencia',
+      'Experiencia específica en el rol', 'Años', 'Meses (0 a 11)']);
+    expect(screen.getByLabelText('Actúa en calidad de')).toHaveValue('DIRECTOR DE LA CONSTRUCCION');
+    ['Nombre', 'Apellido', 'Actúa en calidad de'].forEach((label) => expect(screen.getByLabelText(label)).toHaveAttribute('readonly'));
+    expect(screen.getByLabelText('Nombre')).toHaveValue('JUAN');
+    expect(within(form).getByText('Nombre, apellido y rol se corrigen en Actualizar (5.2).')).toBeInTheDocument();
+    expect(within(form).getAllByRole('textbox').filter((input) => !input.readOnly)).toHaveLength(3);
     ['Buscar profesional existente', 'CC/NIT', 'Teléfono', 'Correo', 'Matrícula', 'Fecha de matrícula',
       'Experiencia requerida (meses)', 'Estudios de postgrado', 'Supervisión técnica', 'Sanciones', 'Profesional activo',
       'Estado certificado vigencia', 'Firma original FUN', 'Cédula'].forEach((label) => {
@@ -77,12 +79,11 @@ describe('ProfessionalDataGrid "Editar profesional"', () => {
 
   test('sends only the changed editable fields, with years and months as months', async () => {
     openModal();
-    fireEvent.change(screen.getByLabelText('Nombre *'), { target: { value: ' JUAN CARLOS ' } });
     fireEvent.change(years(), { target: { value: '3' } });
     fireEvent.change(months(), { target: { value: '1' } });
     const payload = await saved();
-    expect(Object.fromEntries(payload.entries())).toEqual({ name: 'JUAN CARLOS', expirience: '37', expirience_specific: 'true' });
-    ['role', 'id_number', 'number', 'email', 'registration', 'registration_date', 'postgraduate_applicable',
+    expect(Object.fromEntries(payload.entries())).toEqual({ expirience: '37', expirience_specific: 'true' });
+    ['name', 'surname', 'role', 'id_number', 'number', 'email', 'registration', 'registration_date', 'postgraduate_applicable',
       'registration_certificate_status', 'active', 'docs', 'sanction', 'supervision'].forEach((field) => expect(payload.has(field)).toBe(false));
     expect(requestUpdate).toHaveBeenCalledWith(1);
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Editar profesional' })).toBeNull());
@@ -116,18 +117,11 @@ describe('ProfessionalDataGrid "Editar profesional"', () => {
     expect(FUNService.update_52).not.toHaveBeenCalled();
   });
 
-  test('the name is required', async () => {
-    openModal();
-    fireEvent.change(screen.getByLabelText('Nombre *'), { target: { value: '  ' } });
-    fireEvent.submit(screen.getByRole('form', { name: 'Editar profesional' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('El nombre es obligatorio.');
-    expect(FUNService.update_52).not.toHaveBeenCalled();
-  });
 
   test('shows the server message of a refused save and keeps the form open', async () => {
     FUNService.update_52.mockRejectedValue({ response: { status: 400, data: { message: 'El campo name supera la longitud máxima permitida.' } } });
     openModal();
-    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'GOMEZ' } });
+    fireEvent.change(years(), { target: { value: '3' } });
     save();
     expect(await screen.findByRole('alert')).toHaveTextContent('El campo name supera la longitud máxima permitida.');
     expect(screen.getByRole('form', { name: 'Editar profesional' })).toBeInTheDocument();
@@ -136,7 +130,7 @@ describe('ProfessionalDataGrid "Editar profesional"', () => {
   test('without a server message the generic text is shown', async () => {
     FUNService.update_52.mockRejectedValue(new Error('Network Error'));
     openModal();
-    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'GOMEZ' } });
+    fireEvent.change(years(), { target: { value: '3' } });
     save();
     expect(await screen.findByRole('alert')).toHaveTextContent('No fue posible guardar el profesional.');
   });

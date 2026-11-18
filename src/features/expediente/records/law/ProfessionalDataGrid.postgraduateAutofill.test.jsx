@@ -137,7 +137,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(1));
     expect(FUNService.update_52.mock.calls[0][1].has('postgraduate_applicable')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'PÉREZ' } });
+    fireEvent.change(screen.getByLabelText('Años'), { target: { value: '9' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
     await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(2));
     expect(FUNService.update_52.mock.calls[1][1].has('postgraduate_applicable')).toBe(false);
@@ -173,7 +173,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
       await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(1));
       expect(FUNService.update_52.mock.calls[0][1].get('postgraduate_applicable')).toBe('1');
       fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-      fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'PÉREZ' } });
+      fireEvent.change(screen.getByLabelText('Años'), { target: { value: '9' } });
       fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
       await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(2));
       expect(FUNService.update_52.mock.calls[1][1].has('postgraduate_applicable')).toBe(false);
@@ -185,7 +185,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     renderGrid(NEW_FILING);
     await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'PÉREZ' } });
+    fireEvent.change(screen.getByLabelText('Años'), { target: { value: '9' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
     await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(2));
     fetchPostgraduateEligibility.mockResolvedValue(judged());

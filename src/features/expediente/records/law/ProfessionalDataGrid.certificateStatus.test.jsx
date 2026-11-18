@@ -70,9 +70,9 @@ describe('ProfessionalDataGrid edit form, certificate ESTADO', () => {
 
   test('an unchanged certificate is not sent', async () => {
     openModal();
-    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'PÉREZ' } });
+    fireEvent.change(screen.getByLabelText('Años'), { target: { value: '9' } });
     const payload = await saveModal();
-    expect([...payload.keys()]).toEqual(['surname']);
+    expect([...payload.keys()]).toEqual(['expirience', 'expirience_specific']);
   });
 
   test('a row still Pendiente shows no note when its certificate changes', async () => {

@@ -171,16 +171,12 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
     const statusWillReset = certificateChanged && Boolean(formOrigin?.status);
     const updateForm = (field, value) => setForm(previous => ({ ...previous, [field]: value }));
 
-    // Only the editable fields that changed: name, surname, the certificate (ID and date together) and 5.2.9, saved as
-    // FUN 5.2.9 in Actualizar saves it (months, flagged as specific; cleared, it stops counting as specific). Nothing
-    // else of the row is sent (role, identity, contact, POSTGRADO, ESTADO...). Returns { data } or { problem }.
+    // Only the editable fields that changed: the certificate (ID and date together) and 5.2.9, saved as FUN 5.2.9 in
+    // Actualizar saves it (months, flagged as specific; cleared, it stops counting as specific). Name, surname and role
+    // are shown read only (they are corrected in Actualizar) and never sent, nor is anything else of the row (identity,
+    // contact, POSTGRADO, ESTADO...). Returns { data } or { problem }.
     const changedFields = () => {
         const data = new FormData();
-        const name = form.name.trim();
-        if (!name) return { problem: 'El nombre es obligatorio.' };
-        if (name !== String(editing.name || '').trim()) data.set('name', name);
-        const surname = form.surname.trim();
-        if (surname !== String(editing.surname || '').trim()) data.set('surname', surname);
         if (certificateChanged) {
             data.set('registration_certificate_id', form.registration_certificate_id.trim());
             data.set('registration_certificate_date', form.registration_certificate_date);
@@ -399,17 +395,24 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
                 </div>
                 {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
                 <div className="row g-2">
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-name">Nombre *</label><input id="professional-name" className="form-control" value={form.name} required onChange={event => updateForm('name', event.target.value)} /></div>
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-surname">Apellido</label><input id="professional-surname" className="form-control" value={form.surname} onChange={event => updateForm('surname', event.target.value)} /></div>
+                    <div className="col-md-6"><label className="form-label" htmlFor="professional-name">Nombre</label><input id="professional-name" className="form-control" value={form.name} readOnly aria-readonly="true" /></div>
+                    <div className="col-md-6"><label className="form-label" htmlFor="professional-surname">Apellido</label><input id="professional-surname" className="form-control" value={form.surname} readOnly aria-readonly="true" /></div>
                     <div className="col-12"><label className="form-label" htmlFor="professional-role">Actúa en calidad de</label><input id="professional-role" className="form-control" value={form.role} readOnly aria-readonly="true" /></div>
+                    <div className="col-12"><small className="text-muted d-block">Nombre, apellido y rol se corrigen en Actualizar (5.2).</small></div>
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-registration_certificate_id">ID certificado vigencia</label><input id="professional-registration_certificate_id" className="form-control" value={form.registration_certificate_id} onChange={event => updateForm('registration_certificate_id', event.target.value)} /></div>
                     <div className="col-md-6"><label className="form-label" htmlFor="professional-registration_certificate_date">Fecha certificado vigencia</label><input id="professional-registration_certificate_date" className="form-control" type="date" value={form.registration_certificate_date} onChange={event => updateForm('registration_certificate_date', event.target.value)} /></div>
                     <div className="col-12" aria-live="polite">{statusWillReset ? <small className="text-warning d-block" id="professional-certificate-status-reset">{CERTIFICATE_STATUS_RESET_NOTE}</small> : null}</div>
                     <fieldset className="col-12">
                         <legend className="form-label fs-6 mb-1">Experiencia específica en el rol</legend>
-                        <div className="input-group">
-                            <input id="professional-experience-years" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Años" aria-label="Años" value={form.years} onChange={event => updateForm('years', event.target.value)} />
-                            <input id="professional-experience-months" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Meses" aria-label="Meses" value={form.months} onChange={event => updateForm('months', event.target.value)} />
+                        <div className="row g-2">
+                            <div className="col-6">
+                                <label className="form-label small mb-1" htmlFor="professional-experience-years">Años</label>
+                                <input id="professional-experience-years" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Años" value={form.years} onChange={event => updateForm('years', event.target.value)} />
+                            </div>
+                            <div className="col-6">
+                                <label className="form-label small mb-1" htmlFor="professional-experience-months">Meses (0 a 11)</label>
+                                <input id="professional-experience-months" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Meses" value={form.months} onChange={event => updateForm('months', event.target.value)} />
+                            </div>
                         </div>
                     </fieldset>
                 </div>
