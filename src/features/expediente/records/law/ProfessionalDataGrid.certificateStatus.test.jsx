@@ -1,6 +1,6 @@
 /**
- * Legal module "Editar profesional": a changed validity certificate sends no ESTADO unless one is chosen in the form,
- * so the server sets it back to Pendiente; an unchanged certificate keeps sending the ESTADO as before.
+ * Legal module "Editar profesional": the form has no ESTADO, so a changed validity certificate is sent without one and
+ * the server sets it back to Pendiente (the form warns when the row had an ESTADO); an unchanged one is not sent.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -11,6 +11,10 @@ import ProfessionalDataGrid, { CERTIFICATE_STATUS_RESET_NOTE } from './Professio
 
 vi.mock('../../api/fun.service', () => ({ default: { update_52: vi.fn(), create_fun52: vi.fn() } }));
 vi.mock('../../api/registryValidityCertificates', () => ({ fetchLatestValidityCertificates: vi.fn() }));
+vi.mock('../../api/registryPostgraduateEligibility', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchPostgraduateEligibility: vi.fn().mockResolvedValue({ mode: 'automatic', entries: {} }),
+}));
 
 const PROFESSIONAL = {
   id: 52, name: 'JUAN', surname: 'PEREZ', role: 'DIRECTOR DE LA CONSTRUCCION', active: true,
@@ -32,7 +36,6 @@ async function saveModal() {
 
 const certificateId = () => screen.getByLabelText('ID certificado vigencia');
 const certificateDate = () => screen.getByLabelText('Fecha certificado vigencia');
-const statusSelect = () => screen.getByLabelText('Estado certificado vigencia');
 
 describe('ProfessionalDataGrid edit form, certificate ESTADO', () => {
   beforeEach(() => {
@@ -40,47 +43,36 @@ describe('ProfessionalDataGrid edit form, certificate ESTADO', () => {
     fetchLatestValidityCertificates.mockReset().mockResolvedValue({});
   });
 
-  test('a changed certificate with an untouched ESTADO sends no status and warns it goes back to Pendiente', async () => {
+  test('the form has no ESTADO field', () => {
     openModal();
-    expect(statusSelect()).toHaveValue('HABILITADO');
-    expect(screen.queryByText(CERTIFICATE_STATUS_RESET_NOTE)).toBeNull();
+    expect(screen.queryByLabelText('Estado certificado vigencia')).toBeNull();
+  });
 
+  test('a changed certificate sends ID and date without a status and warns it goes back to Pendiente', async () => {
+    openModal();
+    expect(screen.queryByText(CERTIFICATE_STATUS_RESET_NOTE)).toBeNull();
     fireEvent.change(certificateId(), { target: { value: 'CV-NEW' } });
     expect(screen.getByText(CERTIFICATE_STATUS_RESET_NOTE)).toBeInTheDocument();
     expect(screen.getByText(CERTIFICATE_STATUS_RESET_NOTE).closest('[aria-live="polite"]')).not.toBeNull();
-
     const payload = await saveModal();
+    expect([...payload.keys()].sort()).toEqual(['registration_certificate_date', 'registration_certificate_id']);
     expect(payload.get('registration_certificate_id')).toBe('CV-NEW');
     expect(payload.get('registration_certificate_date')).toBe('2026-03-01');
-    expect(payload.has('registration_certificate_status')).toBe(false);
   });
 
   test('a changed date counts as a changed certificate', async () => {
     openModal();
-    fireEvent.change(certificateDate(), { target: { value: '2026-10-01' } });
+    fireEvent.change(certificateDate(), { target: { value: '2026-04-01' } });
     const payload = await saveModal();
+    expect(payload.get('registration_certificate_date')).toBe('2026-04-01');
     expect(payload.has('registration_certificate_status')).toBe(false);
   });
 
-  test('a changed certificate with an ESTADO chosen in the form sends that ESTADO, without the note', async () => {
+  test('an unchanged certificate is not sent', async () => {
     openModal();
-    fireEvent.change(certificateId(), { target: { value: 'CV-NEW' } });
-    fireEvent.change(statusSelect(), { target: { value: 'INHABILITADO' } });
-    expect(screen.queryByText(CERTIFICATE_STATUS_RESET_NOTE)).toBeNull();
-
+    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'PÉREZ' } });
     const payload = await saveModal();
-    expect(payload.get('registration_certificate_id')).toBe('CV-NEW');
-    expect(payload.get('registration_certificate_status')).toBe('INHABILITADO');
-  });
-
-  test('an unchanged certificate keeps sending the ESTADO as before', async () => {
-    openModal();
-    fireEvent.change(screen.getByLabelText('Teléfono'), { target: { value: '3001234567' } });
-    expect(screen.queryByText(CERTIFICATE_STATUS_RESET_NOTE)).toBeNull();
-
-    const payload = await saveModal();
-    expect(payload.get('registration_certificate_id')).toBe('CV-OLD');
-    expect(payload.get('registration_certificate_status')).toBe('HABILITADO');
+    expect([...payload.keys()]).toEqual(['surname']);
   });
 
   test('a row still Pendiente shows no note when its certificate changes', async () => {

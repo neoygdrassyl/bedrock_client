@@ -137,6 +137,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(1));
     expect(FUNService.update_52.mock.calls[0][1].has('postgraduate_applicable')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
+    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'PÉREZ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
     await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(2));
     expect(FUNService.update_52.mock.calls[1][1].has('postgraduate_applicable')).toBe(false);
@@ -164,7 +165,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
       expect(FUNService.update_52.mock.calls[0][1].get('postgraduate_applicable')).toBe('1');
     });
 
-    test('other inline saves and the edit form send the stored value, as before', async () => {
+    test('other inline saves send the stored value as before; the edit form never sends it', async () => {
       FUNService.update_52.mockResolvedValue({ data: 'OK' });
       renderGrid(HISTORIC_FILING, [{ ...professional, postgraduate_applicable: true }]);
       await screen.findByRole('combobox', { name: 'Postgrado — JUAN' });
@@ -172,9 +173,10 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
       await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(1));
       expect(FUNService.update_52.mock.calls[0][1].get('postgraduate_applicable')).toBe('1');
       fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
+      fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'PÉREZ' } });
       fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
       await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(2));
-      expect(FUNService.update_52.mock.calls[1][1].get('postgraduate_applicable')).toBe('1');
+      expect(FUNService.update_52.mock.calls[1][1].has('postgraduate_applicable')).toBe(false);
     });
   });
 
@@ -183,6 +185,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     renderGrid(NEW_FILING);
     await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
+    fireEvent.change(screen.getByLabelText('Apellido'), { target: { value: 'PÉREZ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
     await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(2));
     fetchPostgraduateEligibility.mockResolvedValue(judged());

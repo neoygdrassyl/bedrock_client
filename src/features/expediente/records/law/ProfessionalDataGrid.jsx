@@ -8,12 +8,12 @@ import { ELIGIBILITY_MODE, fetchPostgraduateEligibility } from '../../api/regist
 import ProfessionalVerificationGrid from './ProfessionalVerificationGrid';
 import { registryAutofillApplies, registryCertificateFor } from './registryValidityAutofill';
 import { ownPostgraduateApplies, postgraduateAutomaticApplies, postgraduateStateOf } from './registryPostgraduateAutofill';
+import { readSpecificExperience } from '@/shared/utils/specificExperience';
 
-// The server's own message for a refused request (4xx); anything else gets the generic text.
-const refusalMessage = (e, fallback) => {
-    const status = e?.response?.status;
+// The server's own message when it sends one (a 400 explaining what it refused, for instance); else the generic text.
+const serverMessage = (e, fallback) => {
     const message = e?.response?.data?.message;
-    return status >= 400 && status < 500 && typeof message === 'string' && message ? message : fallback;
+    return typeof message === 'string' && message.trim() ? message : fallback;
 };
 
 const DOCUMENTS = ['Cédula', 'Matrícula', 'Certificado matricula', 'Hoja de vida', 'Postgrado', 'Certificados'];
@@ -23,12 +23,9 @@ const TOGGLE_FIELDS = ['signature_original_fun', 'signature_original_plans', 'si
 const POSTGRADUATE_FIELD = 'postgraduate_applicable';
 const CERTIFICATE_STATUS_FIELD = 'registration_certificate_status';
 const CERTIFICATE_STATUSES = ['HABILITADO', 'INHABILITADO'];
-const INLINE_FIELDS = [...TOGGLE_FIELDS, CERTIFICATE_STATUS_FIELD, POSTGRADUATE_FIELD];
+// The "Editar profesional" form: only these fields. Actúa en calidad de (5.2.5) is shown read only and never sent.
 const EMPTY_FORM = {
-    name: '', surname: '', id_number: '', number: '', email: '', role: '', registration: '',
-    registration_date: '', registration_validity: false, registration_certificate_id: '', registration_certificate_date: '', registration_certificate_status: '', expirience: '', required_experience: '',
-    postgraduate: '', sanction: false, supervision: '', signature_original_fun: false,
-    signature_original_plans: false, signature_matches_plans: false, active: true, docs: Array(6).fill(''),
+    name: '', surname: '', role: '', registration_certificate_id: '', registration_certificate_date: '', years: '', months: '',
 };
 
 const isTrue = value => value === true || value === 1 || value === '1' || value === 'true';
@@ -43,55 +40,45 @@ const normalizeField = (field, raw) => {
 // certificate changes and no status is chosen).
 export const CERTIFICATE_STATUS_RESET_NOTE = 'Al guardar, el ESTADO del certificado volverá a Pendiente.';
 // The certificate a stored row holds, as the edit form compares it.
-const storedCertificate = professional => {
-    const form = formFromProfessional(professional);
-    return { id: form.registration_certificate_id.trim(), date: form.registration_certificate_date, status: form[CERTIFICATE_STATUS_FIELD] };
-};
+const storedCertificate = professional => ({
+    id: String(professional?.registration_certificate_id || '').trim(),
+    date: String(professional?.registration_certificate_date || '').slice(0, 10),
+    status: CERTIFICATE_STATUSES.includes(professional?.registration_certificate_status) ? professional.registration_certificate_status : '',
+});
 const documentIds = value => {
     const ids = String(value || '').split(',').slice(0, DOCUMENTS.length);
     return [...ids, ...Array(Math.max(0, DOCUMENTS.length - ids.length)).fill('')];
 };
 
+// 5.2.9 stored in months (fun_52s.expirience, what ACREDITADA shows), as the years and months the form edits: 30 -> 2 / 6.
+const storedMonths = professional => {
+    const raw = professional?.expirience;
+    if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+    const months = Number(raw);
+    return Number.isInteger(months) && months >= 0 ? months : null;
+};
+const yearsMonthsOf = months => (months === null ? { years: '', months: '' } : { years: String(Math.trunc(months / 12)), months: String(months % 12) });
+
+// The values the edit form opens with: the row's own, with the experience as years and months.
 function formFromProfessional(professional) {
     return {
         name: professional?.name || '',
         surname: professional?.surname || '',
-        id_number: professional?.id_number || '',
-        number: professional?.number || '',
-        email: professional?.email || '',
         role: professional?.role || '',
-        registration: professional?.registration || '',
-        registration_date: String(professional?.registration_date || '').slice(0, 10),
-        registration_validity: isTrue(professional?.registration_validity),
         registration_certificate_id: professional?.registration_certificate_id || '',
         registration_certificate_date: String(professional?.registration_certificate_date || '').slice(0, 10),
-        registration_certificate_status: CERTIFICATE_STATUSES.includes(professional?.registration_certificate_status) ? professional.registration_certificate_status : '',
-        expirience: professional?.expirience ?? '',
-        required_experience: professional?.required_experience ?? '',
-        postgraduate: professional?.postgraduate ?? '',
-        [POSTGRADUATE_FIELD]: ownPostgraduateApplies(professional),
-        sanction: isTrue(professional?.sanction),
-        supervision: professional?.supervision || '',
-        signature_original_fun: isTrue(professional?.signature_original_fun),
-        signature_original_plans: isTrue(professional?.signature_original_plans),
-        signature_matches_plans: isTrue(professional?.signature_matches_plans),
-        active: isActive(professional?.active),
-        docs: documentIds(professional?.docs),
+        ...yearsMonthsOf(storedMonths(professional)),
     };
 }
 
 export default function ProfessionalDataGrid({ currentItem, currentVersion, requestUpdate, quickModalStyle, viewModel }) {
     const sharedSection = viewModel?.sections?.find(section => section.id === 'professionals');
     const professionals = Array.isArray(sharedSection?.rows) ? sharedSection.rows : (Array.isArray(currentItem?.fun_52s) ? currentItem.fun_52s : []);
-    const files = Array.isArray(currentItem?.fun_6s) ? currentItem.fun_6s : [];
     const [editing, setEditing] = useState(null);
     const [form, setForm] = useState(EMPTY_FORM);
-    // The row's own certificate and ESTADO when the edit form opened (null when adding a professional).
+    // The row's own certificate and ESTADO when the edit form opened.
     const [formOrigin, setFormOrigin] = useState(null);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [results, setResults] = useState([]);
     const [saving, setSaving] = useState(false);
-    const [searching, setSearching] = useState(false);
     const [error, setError] = useState('');
     const [inlineSavingIds, setInlineSavingIds] = useState(() => new Set());
     const [inlineOverrides, setInlineOverrides] = useState({});
@@ -118,7 +105,6 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         return normalizeField(field, professional[field]);
     };
 
-    const fileById = useMemo(() => new Map(files.map(file => [String(file.id), file])), [files]);
     const legalFilingDate = useMemo(() => {
         const clocks = Array.isArray(currentItem?.fun_clocks) ? currentItem.fun_clocks : [];
         const legalClock = clocks.find(clock => String(clock.state) === '5' && (currentVersion === undefined || currentVersion === null || String(clock.version) === String(currentVersion)));
@@ -165,144 +151,77 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
     // it the row's own; the other inline selects leave the row's certificate untouched.
     const shownRegistryCertificate = professional => registryCertificateFor(professional, registryCertificates);
     const openForm = professional => {
-        const registryCertificate = professional ? shownRegistryCertificate(professional) : null;
-        setEditing(professional || {});
-        setFormOrigin(professional?.id ? storedCertificate(professional) : null);
-        setForm(professional ? {
+        if (!professional?.id) return;
+        const registryCertificate = shownRegistryCertificate(professional);
+        setEditing(professional);
+        setFormOrigin(storedCertificate(professional));
+        setForm({
             ...formFromProfessional(professional),
             ...(registryCertificate ? { registration_certificate_id: registryCertificate.code, registration_certificate_date: registryCertificate.issueDate } : {}),
-        } : { ...EMPTY_FORM, docs: [...EMPTY_FORM.docs] });
-        setSearchTerm('');
-        setResults([]);
+        });
         setError('');
     };
     const closeForm = () => {
         if (saving) return;
         setEditing(null);
     };
-    // A changed certificate with an ESTADO left as it opened: the status is not sent, so the server sets it back to
-    // Pendiente. A status chosen in the form is always sent.
+    // A changed certificate: ESTADO is never sent from this form, so the server sets it back to Pendiente.
     const certificateChanged = Boolean(formOrigin) && (form.registration_certificate_id.trim() !== formOrigin.id
         || form.registration_certificate_date !== formOrigin.date);
-    const statusPicked = Boolean(formOrigin) && form[CERTIFICATE_STATUS_FIELD] !== formOrigin.status;
-    const omitCertificateStatus = certificateChanged && !statusPicked;
-    const statusWillReset = omitCertificateStatus && Boolean(formOrigin?.status);
+    const statusWillReset = certificateChanged && Boolean(formOrigin?.status);
     const updateForm = (field, value) => setForm(previous => ({ ...previous, [field]: value }));
-    const updateDocument = (index, value) => setForm(previous => ({
-        ...previous,
-        docs: previous.docs.map((document, documentIndex) => documentIndex === index ? value : document),
-    }));
-    const searchProfessionals = async () => {
-        const query = searchTerm.trim();
-        if (query.length < 2) {
-            setResults([]);
-            setError('Ingrese al menos dos caracteres para buscar un profesional.');
-            return;
+
+    // Only the editable fields that changed: name, surname, the certificate (ID and date together) and 5.2.9, saved as
+    // FUN 5.2.9 in Actualizar saves it (months, flagged as specific; cleared, it stops counting as specific). Nothing
+    // else of the row is sent (role, identity, contact, POSTGRADO, ESTADO...). Returns { data } or { problem }.
+    const changedFields = () => {
+        const data = new FormData();
+        const name = form.name.trim();
+        if (!name) return { problem: 'El nombre es obligatorio.' };
+        if (name !== String(editing.name || '').trim()) data.set('name', name);
+        const surname = form.surname.trim();
+        if (surname !== String(editing.surname || '').trim()) data.set('surname', surname);
+        if (certificateChanged) {
+            data.set('registration_certificate_id', form.registration_certificate_id.trim());
+            data.set('registration_certificate_date', form.registration_certificate_date);
         }
-        setSearching(true);
-        setError('');
-        try {
-            const response = await FUNService.consult_Profesional(query);
-            setResults(Array.isArray(response.data) ? response.data : []);
-            if (!Array.isArray(response.data) || !response.data.length) setError('No se encontraron profesionales para la búsqueda indicada.');
-        } catch {
-            setResults([]);
-            setError('No fue posible consultar profesionales. Intente nuevamente.');
-        } finally {
-            setSearching(false);
+        const read = readSpecificExperience(form.years, form.months, String(editing.registration_date || '').slice(0, 10) || null);
+        if (read.problem) return { problem: read.problem };
+        const stored = storedMonths(editing);
+        if (!read.empty && read.months !== stored) {
+            data.set('expirience', String(read.months));
+            data.set('expirience_specific', 'true');
+        } else if (read.empty && stored !== null && isTrue(editing.expirience_specific)) {
+            data.set('expirience_specific', 'false');
         }
+        return { data };
     };
-    const applyProfessional = index => {
-        const professional = results[Number(index)];
-        if (!professional) return;
-        setForm(previous => ({
-            ...previous,
-            name: professional.name || previous.name,
-            surname: professional.surname || previous.surname,
-            id_number: professional.id_number || previous.id_number,
-            number: professional.number || previous.number,
-            email: professional.email || previous.email,
-            registration: professional.registration || previous.registration,
-            registration_date: professional.registration_date || previous.registration_date,
-            registration_validity: isTrue(professional.registration_validity),
-            registration_certificate_id: professional.registration_certificate_id || previous.registration_certificate_id,
-            registration_certificate_date: professional.registration_certificate_date || previous.registration_certificate_date,
-            postgraduate: professional.postgraduate ?? previous.postgraduate,
-            sanction: isTrue(professional.sanction),
-        }));
-    };
+
     const save = async event => {
         event.preventDefault();
-        const name = form.name.trim();
-        const role = form.role.trim();
-        const experience = Number(form.expirience || 0);
-        const requiredExperience = Number(form.required_experience || 0);
-        const postgraduate = Math.max(0, Math.trunc(Number(form.postgraduate) || 0));
-        if (!currentItem?.id) {
-            setError('No fue posible identificar el expediente para guardar el profesional.');
+        if (!currentItem?.id || !editing?.id) {
+            setError('No fue posible identificar el profesional que se está editando.');
             return;
         }
-        if (!name || !role) {
-            setError('Nombre y profesión son obligatorios.');
+        const { data, problem } = changedFields();
+        if (problem) {
+            setError(problem);
             return;
         }
-        if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) {
-            setError('Ingrese un correo electrónico válido o déjelo vacío.');
+        if (![...data.keys()].length) {
+            setEditing(null);
             return;
         }
-        if (!Number.isInteger(experience) || experience < 0) {
-            setError('La experiencia debe ser un número entero de meses igual o mayor a cero.');
-            return;
-        }
-        if (!Number.isInteger(requiredExperience) || requiredExperience < 0) {
-            setError('La experiencia requerida debe ser un número entero de meses igual o mayor a cero.');
-            return;
-        }
-        const data = new FormData();
-        data.set('name', name);
-        data.set('surname', form.surname.trim());
-        data.set('id_number', form.id_number.trim());
-        data.set('number', form.number.trim());
-        data.set('email', form.email.trim());
-        data.set('role', role);
-        data.set('registration', form.registration.trim());
-        data.set('registration_date', form.registration_date);
-        data.set('registration_validity', form.registration_validity ? '1' : '0');
-        data.set('registration_certificate_id', form.registration_certificate_id.trim());
-        data.set('registration_certificate_date', form.registration_certificate_date);
-        if (!omitCertificateStatus) data.set(CERTIFICATE_STATUS_FIELD, form[CERTIFICATE_STATUS_FIELD] || '');
-        data.set('expirience', String(experience));
-        data.set('required_experience', String(requiredExperience));
-        data.set('postgraduate', String(postgraduate));
-        if (legacyPostgraduate) data.set(POSTGRADUATE_FIELD, form[POSTGRADUATE_FIELD] ? '1' : '0');
-        data.set('sanction', form.sanction ? '1' : '0');
-        data.set('supervision', form.supervision.trim());
-        data.set('signature_original_fun', form.signature_original_fun ? '1' : '0');
-        data.set('signature_original_plans', form.signature_original_plans ? '1' : '0');
-        data.set('signature_matches_plans', form.signature_matches_plans ? '1' : '0');
-        data.set('active', form.active ? '1' : '0');
-        data.set('docs', form.docs.join(','));
-        if (!editing?.id) data.set('fun0Id', String(currentItem.id));
-
         setSaving(true);
         setError('');
         try {
-            const response = editing?.id
-                ? await FUNService.update_52(editing.id, data)
-                : await FUNService.create_fun52(data);
+            const response = await FUNService.update_52(editing.id, data);
             if (response.data !== 'OK') throw new Error();
-            if (editing?.id) {
-                setInlineOverrides(previous => {
-                    const next = { ...previous };
-                    INLINE_FIELDS.forEach(field => delete next[overrideKey(editing.id, field)]);
-                    return next;
-                });
-            }
             await requestUpdate?.(currentItem.id);
             setEligibilityRound(round => round + 1);
             setEditing(null);
         } catch (e) {
-            setError(refusalMessage(e, 'No fue posible guardar el profesional. Verifique los datos e intente nuevamente.'));
+            setError(serverMessage(e, 'No fue posible guardar el profesional. Verifique los datos e intente nuevamente.'));
         } finally {
             setSaving(false);
         }
@@ -472,29 +391,28 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
             renderSignatureMatches={professional => renderToggleSelect(professional, 'signature_matches_plans', 'COINCIDE')}
         />
 
-        <Modal contentLabel={editing?.id ? 'Editar profesional' : 'Añadir profesional'} isOpen={Boolean(editing)} onRequestClose={closeForm} ariaHideApp={false} style={quickModalStyle}>
-            <form className="p-3" onSubmit={save}>
+        <Modal contentLabel="Editar profesional" isOpen={Boolean(editing)} onRequestClose={closeForm} ariaHideApp={false} style={quickModalStyle}>
+            <form className="p-3" onSubmit={save} aria-label="Editar profesional">
                 <div className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-2">
-                    <h2 className="mb-0 text-base font-semibold">{editing?.id ? 'Editar profesional' : 'Añadir profesional'}</h2>
+                    <h2 className="mb-0 text-base font-semibold">Editar profesional</h2>
                     <Button type="button" variant="ghost" size="sm" onClick={closeForm} disabled={saving} aria-label="Cerrar formulario"><Icon name="times-circle" size={16} /></Button>
-                </div>
-                <div className="mb-3 rounded-md border border-border bg-muted/30 p-2">
-                    <label className="mb-1 block text-sm font-medium" htmlFor="professional-search">Buscar profesional existente</label>
-                    <div className="flex gap-2"><input id="professional-search" className="form-control" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} /><Button type="button" variant="outline" onClick={searchProfessionals} disabled={searching}>{searching ? 'Buscando...' : 'Buscar'}</Button></div>
-                    {results.length ? <select className="form-select mt-2" defaultValue="" onChange={event => applyProfessional(event.target.value)}><option value="" disabled>Seleccione un resultado para completar el formulario</option>{results.map((professional, index) => <option key={`${professional.id || professional.id_number}-${index}`} value={index}>{[professional.name, professional.surname, professional.id_number].filter(Boolean).join(' - ')}</option>)}</select> : null}
                 </div>
                 {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
                 <div className="row g-2">
-                    {[['name', 'Nombre', true], ['surname', 'Apellido'], ['id_number', 'CC/NIT'], ['number', 'Teléfono'], ['email', 'Correo', false, 'email'], ['role', 'Actua en calidad de', true], ['registration', 'Matrícula'], ['registration_date', 'Fecha de matrícula', false, 'date'], ['registration_certificate_id', 'ID certificado vigencia'], ['registration_certificate_date', 'Fecha certificado vigencia', false, 'date'], ['expirience', 'Experiencia (meses)', false, 'number'], ['required_experience', 'Experiencia requerida (meses)', false, 'number'], ['supervision', 'Supervisión técnica']].map(([field, label, required, type = 'text']) => <div className="col-md-6" key={field}><label className="form-label" htmlFor={`professional-${field}`}>{label}{required ? ' *' : ''}</label><input id={`professional-${field}`} className="form-control" type={type} min={type === 'number' ? '0' : undefined} value={form[field]} required={Boolean(required)} onChange={event => updateForm(field, event.target.value)} /></div>)}
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-certificate-status">Estado certificado vigencia</label><select id="professional-certificate-status" className="form-select" value={form[CERTIFICATE_STATUS_FIELD]} onChange={event => updateForm(CERTIFICATE_STATUS_FIELD, event.target.value)}><option value="" disabled>Pendiente</option>{CERTIFICATE_STATUSES.map(option => <option key={option} value={option}>{option}</option>)}</select></div>
+                    <div className="col-md-6"><label className="form-label" htmlFor="professional-name">Nombre *</label><input id="professional-name" className="form-control" value={form.name} required onChange={event => updateForm('name', event.target.value)} /></div>
+                    <div className="col-md-6"><label className="form-label" htmlFor="professional-surname">Apellido</label><input id="professional-surname" className="form-control" value={form.surname} onChange={event => updateForm('surname', event.target.value)} /></div>
+                    <div className="col-12"><label className="form-label" htmlFor="professional-role">Actúa en calidad de</label><input id="professional-role" className="form-control" value={form.role} readOnly aria-readonly="true" /></div>
+                    <div className="col-md-6"><label className="form-label" htmlFor="professional-registration_certificate_id">ID certificado vigencia</label><input id="professional-registration_certificate_id" className="form-control" value={form.registration_certificate_id} onChange={event => updateForm('registration_certificate_id', event.target.value)} /></div>
+                    <div className="col-md-6"><label className="form-label" htmlFor="professional-registration_certificate_date">Fecha certificado vigencia</label><input id="professional-registration_certificate_date" className="form-control" type="date" value={form.registration_certificate_date} onChange={event => updateForm('registration_certificate_date', event.target.value)} /></div>
                     <div className="col-12" aria-live="polite">{statusWillReset ? <small className="text-warning d-block" id="professional-certificate-status-reset">{CERTIFICATE_STATUS_RESET_NOTE}</small> : null}</div>
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-sanction">Sanciones</label><select id="professional-sanction" className="form-select" value={form.sanction ? '1' : '0'} onChange={event => updateForm('sanction', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-signature-original">Firma original FUN</label><select id="professional-signature-original" className="form-select" value={form.signature_original_fun ? '1' : '0'} onChange={event => updateForm('signature_original_fun', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-signature-plans">Firma en planos</label><select id="professional-signature-plans" className="form-select" value={form.signature_original_plans ? '1' : '0'} onChange={event => updateForm('signature_original_plans', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-signature-matches">Coincide FUN y planos</label><select id="professional-signature-matches" className="form-select" value={form.signature_matches_plans ? '1' : '0'} onChange={event => updateForm('signature_matches_plans', event.target.value === '1')}><option value="0">No</option><option value="1">Sí</option></select></div>
-                    <div className="col-md-6 d-flex align-items-end"><div className="form-check mb-2"><input id="professional-active" className="form-check-input" type="checkbox" checked={form.active} onChange={event => updateForm('active', event.target.checked)} /><label className="form-check-label" htmlFor="professional-active">Profesional activo</label></div></div>
+                    <fieldset className="col-12">
+                        <legend className="form-label fs-6 mb-1">Experiencia específica en el rol</legend>
+                        <div className="input-group">
+                            <input id="professional-experience-years" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Años" aria-label="Años" value={form.years} onChange={event => updateForm('years', event.target.value)} />
+                            <input id="professional-experience-months" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Meses" aria-label="Meses" value={form.months} onChange={event => updateForm('months', event.target.value)} />
+                        </div>
+                    </fieldset>
                 </div>
-                <fieldset className="mt-3 rounded-md border border-border p-2"><legend className="float-none w-auto px-1 text-sm font-semibold">Documentos</legend><div className="row g-2">{DOCUMENTS.map((label, index) => <div className="col-md-6" key={label}><label className="form-label" htmlFor={`professional-document-${index}`}>{label}</label><select id={`professional-document-${index}`} className="form-select" value={form.docs[index]} onChange={event => updateDocument(index, event.target.value)}><option value="">Sin documento</option>{form.docs[index] && !fileById.has(String(form.docs[index])) ? <option value={form.docs[index]}>Documento no disponible ({form.docs[index]})</option> : null}{files.map(file => <option key={file.id} value={file.id}>{file.description || file.filename || `Documento ${file.id}`}</option>)}</select></div>)}</div></fieldset>
                 <div className="mt-3 flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeForm} disabled={saving}>Cancelar</Button><Button type="submit" disabled={saving}>{saving ? 'Guardando...' : 'Guardar profesional'}</Button></div>
             </form>
         </Modal>
