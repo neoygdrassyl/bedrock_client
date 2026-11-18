@@ -48,15 +48,14 @@ describe('Fun52RolePicker', () => {
     expect(onSubmit).toHaveBeenCalledWith([{ role: 'DIRECTOR DE LA CONSTRUCCION', expirience: 13 }]);
   });
 
-  it('requires 5.2.9 for a SIN_REGISTRO role before submitting', async () => {
+  it('submits a SIN_REGISTRO role with 5.2.9 left blank (optional)', async () => {
     const { onSubmit, user } = renderPicker();
     await user.click(screen.getByRole('checkbox', { name: 'INGENIERO CIVIL GEOTECNISTA' }));
-    expect(submitButton()).toHaveTextContent('(1)');
+    expect(within(row('INGENIERO CIVIL GEOTECNISTA')).queryByText(/Indique la experiencia específica/)).toBeNull();
+    expect(screen.getByTestId('f_529_source_GEOTEC')).toHaveTextContent('Opcional.');
     await user.click(submitButton());
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Revise la experiencia específica de: INGENIERO CIVIL GEOTECNISTA.');
-    expect(within(row('INGENIERO CIVIL GEOTECNISTA')).getByText(/Indique la experiencia específica/)).toBeInTheDocument();
-    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onSubmit).toHaveBeenCalled();
   });
 
   it('recomputes the status live while 5.2.9 is typed', async () => {

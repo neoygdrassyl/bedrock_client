@@ -137,7 +137,7 @@ export default function Fun52RolePicker({ eligibility, busy, onSubmit }) {
                     {isChecked ? (
                       <small className={`d-block ${certified ? 'text-success' : 'text-muted'}`} data-testid={`f_529_source_${code}`}>
                         {certified ? certifiedHint(certified.count) : MANUAL_529_HINT}
-                        {!certified && metByPostgraduate(role) ? ' Opcional: el rol se cumple por postgrado.' : ''}
+                        {!certified ? (metByPostgraduate(role) ? ' Opcional: el rol se cumple por postgrado.' : ' Opcional.') : ''}
                       </small>
                     ) : null}
                     {describedBy ? (

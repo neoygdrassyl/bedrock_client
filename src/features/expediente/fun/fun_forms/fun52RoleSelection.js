@@ -50,8 +50,8 @@ export const postgraduateDegreesText = (role) => (role?.postgraduate?.degrees ||
  * The state of one role row given the 5.2.9 typed for it (`typed`: { years, months } as text).
  * `status` is recomputed from the typed value, except for a role met by postgraduate, which stays CUMPLE whatever is
  * typed (the eligibility entry decides it, not the years); `error` blocks submitting the role; `warning` (falling short
- * of the required years) does not; `months` is what 5.2.9 sends (null when left blank). 5.2.9 is required for a role
- * that requires years, except when it is met by postgraduate: then it is optional.
+ * of the required years) does not; `months` is what 5.2.9 sends (null when left blank). 5.2.9 is always optional: left
+ * blank, the role is added without specific experience and the legal review judges it.
  * @returns {{ status: string, error: string, warning: string, months: number|null, byPostgraduate: boolean }}
  */
 export function roleRowState(role, typed, generalMonths) {
@@ -65,9 +65,7 @@ export function roleRowState(role, typed, generalMonths) {
     : byYears;
   let error = '';
   let warning = '';
-  if (status === ROLE_STATUS.SIN_REGISTRO) {
-    error = 'Indique la experiencia específica (5.2.9) en este rol.';
-  } else if (months !== null && generalMonths !== null && generalMonths !== undefined && months > generalMonths) {
+  if (months !== null && generalMonths !== null && generalMonths !== undefined && months > generalMonths) {
     error = `La experiencia específica (${formatYearsMonths(months)}) no puede superar la experiencia general (${formatYearsMonths(generalMonths)}).`;
   } else if (status === ROLE_STATUS.NO_CUMPLE) {
     warning = `La experiencia específica (${formatYearsMonths(months)}) no alcanza los ${requiredYearsText(role.requiredYears)} `

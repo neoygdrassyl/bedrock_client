@@ -14,7 +14,7 @@ describe('roleRowState', () => {
   it.each([
     ['equal to the required years', role(), typed(2, 0), 120, ROLE_STATUS.CUMPLE, '', 24],
     ['one month short', role(), typed(1, 11), 120, ROLE_STATUS.NO_CUMPLE, '', 23],
-    ['blank for a role that requires years', role(), typed('', ''), 120, ROLE_STATUS.SIN_REGISTRO, /Indique la experiencia específica/, null],
+    ['blank for a role that requires years (optional)', role(), typed('', ''), 120, ROLE_STATUS.SIN_REGISTRO, '', null],
     ['blank where none is required', NO_EXIGE, typed('', ''), 120, ROLE_STATUS.NO_EXIGE, '', null],
     ['typed where none is required', NO_EXIGE, typed(3), 120, ROLE_STATUS.NO_EXIGE, '', 36],
     ['above the general experience', role(), typed(5), 48, ROLE_STATUS.CUMPLE, /no puede superar la experiencia general \(4 años\)/, 60],
@@ -57,12 +57,12 @@ describe('roleRowState', () => {
     expect(postgraduateDegreesText(byDegree)).toBe('MAESTRÍA: Maestría en Estructuras (área Estructuras)');
   });
 
-  it('roles not met by postgraduate keep today behavior: 5.2.9 required, shortfall warned', () => {
+  it('roles not met by postgraduate: 5.2.9 optional, shortfall warned', () => {
     const notApplying = role({ postgraduate: { applies: false, degrees: [] } });
     expect(roleRowState(notApplying, typed('', ''), 120)).toMatchObject({ status: ROLE_STATUS.SIN_REGISTRO, byPostgraduate: false });
-    expect(roleRowState(notApplying, typed('', ''), 120).error).toMatch(/Indique la experiencia específica/);
+    expect(roleRowState(notApplying, typed('', ''), 120).error).toBe('');
     expect(roleRowState(notApplying, typed(0, 10), 120).status).toBe(ROLE_STATUS.NO_CUMPLE);
-    expect(roleRowState(role({ basis: 'EXPERIENCIA', status: ROLE_STATUS.CUMPLE }), typed('', ''), 120).error).toMatch(/Indique/);
+    expect(roleRowState(role({ basis: 'EXPERIENCIA', status: ROLE_STATUS.CUMPLE }), typed('', ''), 120).error).toBe('');
     expect(metByPostgraduate(role())).toBe(false);
   });
 });
@@ -84,8 +84,13 @@ describe('selectionProblem and buildBatchRoles', () => {
     expect(selectionProblem({}, roles, 120)).toBe('Seleccione al menos un rol.');
   });
 
-  it('names the roles to review', () => {
-    expect(selectionProblem({ ARQ_PROY: typed(''), GEOTEC: typed(3, 4) }, roles, 120))
+  it('lets a role be submitted with 5.2.9 blank, sent as null', () => {
+    expect(selectionProblem({ ARQ_PROY: typed(''), GEOTEC: typed(3, 4) }, roles, 120)).toBe('');
+    expect(buildBatchRoles({ ARQ_PROY: typed('') }, roles)).toEqual([{ role: 'ARQUITECTO PROYECTISTA', expirience: null }]);
+  });
+
+  it('still names the roles whose 5.2.9 exceeds the general experience', () => {
+    expect(selectionProblem({ ARQ_PROY: typed(20) }, roles, 120))
       .toBe('Revise la experiencia específica de: ARQUITECTO PROYECTISTA.');
   });
 
@@ -113,6 +118,6 @@ describe('selection with a role met by postgraduate', () => {
     const selection = { DIR_CONSTR: typed('', '') };
     expect(selectionProblem(selection, [byDegree, other], 120)).toBe('');
     expect(buildBatchRoles(selection, [byDegree, other])).toEqual([{ role: 'DIRECTOR DE LA CONSTRUCCION', expirience: null }]);
-    expect(selectionProblem({ ...selection, GEOTEC: typed('', '') }, [byDegree, other], 120)).toMatch(/INGENIERO CIVIL GEOTECNISTA/);
+    expect(selectionProblem({ ...selection, GEOTEC: typed('', '') }, [byDegree, other], 120)).toBe('');
   });
 });

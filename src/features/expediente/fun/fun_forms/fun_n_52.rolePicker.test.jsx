@@ -172,9 +172,9 @@ describe('fun_n_52 new professional with the multi-role picker', () => {
     expect(screen.getByRole('textbox', { name: 'Años de experiencia específica en DIRECTOR DE LA CONSTRUCCION' })).toBeEnabled();
     expect(screen.getByTestId('f_529_source_DIR_CONSTR')).toHaveTextContent('Opcional: el rol se cumple por postgrado.');
 
-    // A role without a postgraduate still requires 5.2.9.
+    // A role without a postgraduate: 5.2.9 is optional too.
     await user.click(screen.getByRole('checkbox', { name: 'INGENIERO CIVIL GEOTECNISTA' }));
-    expect(within(screen.getByRole('checkbox', { name: 'INGENIERO CIVIL GEOTECNISTA' }).closest('tr')).getByText(/Indique la experiencia específica/)).toBeInTheDocument();
+    expect(within(screen.getByRole('checkbox', { name: 'INGENIERO CIVIL GEOTECNISTA' }).closest('tr')).queryByText(/Indique la experiencia específica/)).toBeNull();
     await user.click(screen.getByRole('checkbox', { name: 'INGENIERO CIVIL GEOTECNISTA' }));
 
     await user.click(pickerButton());
