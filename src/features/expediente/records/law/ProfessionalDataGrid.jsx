@@ -23,6 +23,9 @@ const TOGGLE_FIELDS = ['signature_original_fun', 'signature_original_plans', 'si
 const POSTGRADUATE_FIELD = 'postgraduate_applicable';
 const CERTIFICATE_STATUS_FIELD = 'registration_certificate_status';
 const CERTIFICATE_STATUSES = ['HABILITADO', 'INHABILITADO'];
+// Fields shown but not editable here (corrected in Actualizar): gray, not focusable, inert to clicks.
+const READ_ONLY_INPUT = 'form-control bg-muted text-muted-foreground pointer-events-none select-none';
+
 // The "Editar profesional" form: only these fields. Actúa en calidad de (5.2.5) is shown read only and never sent.
 const EMPTY_FORM = {
     name: '', surname: '', role: '', registration_certificate_id: '', registration_certificate_date: '', years: '', months: '',
@@ -388,35 +391,25 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         />
 
         <Modal contentLabel="Editar profesional" isOpen={Boolean(editing)} onRequestClose={closeForm} ariaHideApp={false} style={quickModalStyle}>
-            <form className="p-3" onSubmit={save} aria-label="Editar profesional">
+            <form className="px-3 pt-3" onSubmit={save} aria-label="Editar profesional">
                 <div className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-2">
                     <h2 className="mb-0 text-base font-semibold">Editar profesional</h2>
                     <Button type="button" variant="ghost" size="sm" onClick={closeForm} disabled={saving} aria-label="Cerrar formulario"><Icon name="times-circle" size={16} /></Button>
                 </div>
                 {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
                 <div className="row g-2">
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-name">Nombre</label><input id="professional-name" className="form-control" value={form.name} readOnly aria-readonly="true" /></div>
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-surname">Apellido</label><input id="professional-surname" className="form-control" value={form.surname} readOnly aria-readonly="true" /></div>
-                    <div className="col-12"><label className="form-label" htmlFor="professional-role">Actúa en calidad de</label><input id="professional-role" className="form-control" value={form.role} readOnly aria-readonly="true" /></div>
-                    <div className="col-12"><small className="text-muted d-block">Nombre, apellido y rol se corrigen en Actualizar (5.2).</small></div>
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-registration_certificate_id">ID certificado vigencia</label><input id="professional-registration_certificate_id" className="form-control" value={form.registration_certificate_id} onChange={event => updateForm('registration_certificate_id', event.target.value)} /></div>
-                    <div className="col-md-6"><label className="form-label" htmlFor="professional-registration_certificate_date">Fecha certificado vigencia</label><input id="professional-registration_certificate_date" className="form-control" type="date" value={form.registration_certificate_date} onChange={event => updateForm('registration_certificate_date', event.target.value)} /></div>
+                    <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-name">Nombre</label><input id="professional-name" className={READ_ONLY_INPUT} value={form.name} readOnly tabIndex={-1} aria-readonly="true" /></div>
+                    <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-surname">Apellido</label><input id="professional-surname" className={READ_ONLY_INPUT} value={form.surname} readOnly tabIndex={-1} aria-readonly="true" /></div>
+                    <div className="col-12"><label className="form-label small mb-1" htmlFor="professional-role">Actúa en calidad de</label><input id="professional-role" className={READ_ONLY_INPUT} value={form.role} readOnly tabIndex={-1} aria-readonly="true" />
+                        <small className="text-muted d-block mt-1">Nombre, apellido y rol se corrigen en Actualizar (5.2).</small></div>
+                    <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-registration_certificate_id">ID certificado vigencia</label><input id="professional-registration_certificate_id" className="form-control" value={form.registration_certificate_id} onChange={event => updateForm('registration_certificate_id', event.target.value)} /></div>
+                    <div className="col-md-6"><label className="form-label small mb-1" htmlFor="professional-registration_certificate_date">Fecha certificado vigencia</label><input id="professional-registration_certificate_date" className="form-control" type="date" value={form.registration_certificate_date} onChange={event => updateForm('registration_certificate_date', event.target.value)} /></div>
                     <div className="col-12" aria-live="polite">{statusWillReset ? <small className="text-warning d-block" id="professional-certificate-status-reset">{CERTIFICATE_STATUS_RESET_NOTE}</small> : null}</div>
-                    <fieldset className="col-12">
-                        <legend className="form-label fs-6 mb-1">Experiencia específica en el rol</legend>
-                        <div className="row g-2">
-                            <div className="col-6">
-                                <label className="form-label small mb-1" htmlFor="professional-experience-years">Años</label>
-                                <input id="professional-experience-years" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Años" value={form.years} onChange={event => updateForm('years', event.target.value)} />
-                            </div>
-                            <div className="col-6">
-                                <label className="form-label small mb-1" htmlFor="professional-experience-months">Meses (0 a 11)</label>
-                                <input id="professional-experience-months" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Meses" value={form.months} onChange={event => updateForm('months', event.target.value)} />
-                            </div>
-                        </div>
-                    </fieldset>
+                    <div className="col-12"><span className="small fw-semibold d-block">Experiencia específica en el rol</span></div>
+                    <div className="col-6"><label className="form-label small mb-1" htmlFor="professional-experience-years">Años</label><input id="professional-experience-years" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Años" value={form.years} onChange={event => updateForm('years', event.target.value)} /></div>
+                    <div className="col-6"><label className="form-label small mb-1" htmlFor="professional-experience-months">Meses (0 a 11)</label><input id="professional-experience-months" className="form-control" type="text" inputMode="numeric" maxLength={2} placeholder="Meses" value={form.months} onChange={event => updateForm('months', event.target.value)} /></div>
                 </div>
-                <div className="mt-3 flex justify-end gap-2"><Button type="button" variant="outline" onClick={closeForm} disabled={saving}>Cancelar</Button><Button type="submit" disabled={saving}>{saving ? 'Guardando...' : 'Guardar profesional'}</Button></div>
+                <div className="sticky bottom-0 -mx-3 mt-3 flex justify-end gap-2 border-t border-border bg-card px-3 py-2"><Button type="button" variant="outline" onClick={closeForm} disabled={saving}>Cancelar</Button><Button type="submit" disabled={saving}>{saving ? 'Guardando...' : 'Guardar profesional'}</Button></div>
             </form>
         </Modal>
     </section>;

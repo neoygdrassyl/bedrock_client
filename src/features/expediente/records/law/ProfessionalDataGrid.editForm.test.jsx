@@ -50,9 +50,15 @@ describe('ProfessionalDataGrid "Editar profesional"', () => {
     const form = openModal();
     const labels = Array.from(form.querySelectorAll('label, legend')).map((node) => node.textContent.trim());
     expect(labels).toEqual(['Nombre', 'Apellido', 'Actúa en calidad de', 'ID certificado vigencia', 'Fecha certificado vigencia',
-      'Experiencia específica en el rol', 'Años', 'Meses (0 a 11)']);
+      'Años', 'Meses (0 a 11)']);
+    expect(within(form).getByText('Experiencia específica en el rol')).toBeInTheDocument();
     expect(screen.getByLabelText('Actúa en calidad de')).toHaveValue('DIRECTOR DE LA CONSTRUCCION');
-    ['Nombre', 'Apellido', 'Actúa en calidad de'].forEach((label) => expect(screen.getByLabelText(label)).toHaveAttribute('readonly'));
+    ['Nombre', 'Apellido', 'Actúa en calidad de'].forEach((label) => {
+      const input = screen.getByLabelText(label);
+      expect(input).toHaveAttribute('readonly');
+      expect(input).toHaveAttribute('tabindex', '-1');
+      expect(input).toHaveClass('bg-muted', 'pointer-events-none');
+    });
     expect(screen.getByLabelText('Nombre')).toHaveValue('JUAN');
     expect(within(form).getByText('Nombre, apellido y rol se corrigen en Actualizar (5.2).')).toBeInTheDocument();
     expect(within(form).getAllByRole('textbox').filter((input) => !input.readOnly)).toHaveLength(3);
