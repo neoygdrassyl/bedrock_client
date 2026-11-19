@@ -275,10 +275,10 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         {missingLines.length ? <Alert variant="default" role="status" className="mb-3 py-2 text-xs" data-missing-data-note>
             <Icon name="AlertTriangle" size={16} />
             <AlertDescription className="w-full text-xs">
-                <button type="button" className="flex w-full items-center justify-between gap-2 border-0 bg-transparent p-0 text-left"
+                <button type="button" className="flex w-full items-center justify-between gap-2 border-0 bg-transparent p-0 text-left text-foreground"
                     aria-expanded={missingOpen} aria-controls="professional-missing-data-detail"
                     onClick={() => setMissingOpen(open => !open)}>
-                    <AlertTitle className="text-xs">
+                    <AlertTitle className="text-xs text-foreground">
                         Información faltante ({missingLines.length} {missingLines.length === 1 ? 'profesional' : 'profesionales'})
                     </AlertTitle>
                     <span className="flex items-center gap-1 text-[11px] text-[hsl(var(--primary))]">
