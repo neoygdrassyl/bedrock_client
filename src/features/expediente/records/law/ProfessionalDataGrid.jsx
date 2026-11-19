@@ -223,7 +223,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
         return <div className="relative inline-flex items-center">
             <select
                 aria-label={`Postgrado — ${professional.name || 'profesional'}`}
-                title={`Postgrado: ${applies ? 'APLICA' : 'NO APLICA'}`}
+                title={`Postgrado: ${applies ? 'APORTÓ' : 'NO APORTÓ'}`}
                 className={`h-7 w-auto cursor-pointer appearance-none rounded-md border border-border bg-background ps-2 pe-6 text-left text-[11px] font-semibold leading-none focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-wait disabled:opacity-60 ${applies ? 'text-emerald-700' : 'text-muted-foreground'}`}
                 value={applies ? '1' : '0'}
                 disabled={savingInline}
@@ -233,8 +233,8 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
                 onKeyDown={event => event.stopPropagation()}
                 onChange={event => persistField(professional, POSTGRADUATE_FIELD, event.target.value === '1')}
             >
-                <option value="0">NO APLICA</option>
-                <option value="1">APLICA</option>
+                <option value="0">NO APORTÓ</option>
+                <option value="1">APORTÓ</option>
             </select>
             <span aria-hidden="true" className="pointer-events-none absolute right-2 text-[9px] leading-none text-muted-foreground">▾</span>
         </div>;

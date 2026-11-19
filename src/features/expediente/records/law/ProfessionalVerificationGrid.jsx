@@ -27,7 +27,7 @@ const storedPostgraduateState = professional => ({ applies: postgraduateApplies(
 // POSTGRADO is read only: a badge, never a control. The hint (title and screen reader text) says where the value comes
 // from or why it does not apply.
 function PostgraduateBadge({ state }) {
-  const label = state.applies ? 'APLICA' : 'NO APLICA';
+  const label = state.applies ? 'APORTÓ' : 'NO APORTÓ';
   return <span className="inline-flex flex-col items-center" title={state.hint || undefined} data-postgraduate-state={state.reason}>
     <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${state.applies ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-muted text-muted-foreground'}`}>{label}</span>
     {state.source === SOURCE.REGISTRY ? <span className="block text-[9px] font-semibold uppercase leading-tight text-sky-700 dark:text-sky-400" data-registry-postgraduate>BD PROFESIONALES</span> : null}

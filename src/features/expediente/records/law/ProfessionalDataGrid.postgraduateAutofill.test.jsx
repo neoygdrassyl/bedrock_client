@@ -66,8 +66,8 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
 
   test('a new radication shows the registry APLICA with its marker and degrees, and ESTADO follows it', async () => {
     renderGrid(NEW_FILING);
-    await waitFor(() => expect(experienceCells().postgraduate).toHaveTextContent('APLICA'));
-    expect(experienceCells().postgraduate).not.toHaveTextContent('NO APLICA');
+    await waitFor(() => expect(experienceCells().postgraduate).toHaveTextContent('APORTÓ'));
+    expect(experienceCells().postgraduate).not.toHaveTextContent('NO APORTÓ');
     expect(fetchPostgraduateEligibility.mock.calls[0][0]).toEqual(['52']);
     expect(experienceCells().postgraduate).toHaveTextContent('BD PROFESIONALES');
     expect(badge()).toHaveAttribute('title', 'BD PROFESIONALES: MAESTRÍA: Maestría en Geotecnia (área Geotecnia).');
@@ -80,7 +80,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     fetchPostgraduateEligibility.mockResolvedValue(judged());
     renderGrid(NEW_FILING, [{ ...professional, postgraduate_applicable: true }]);
     await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'NO_APLICA'));
-    expect(experienceCells().postgraduate).toHaveTextContent('NO APLICA');
+    expect(experienceCells().postgraduate).toHaveTextContent('NO APORTÓ');
     expect(badge()).toHaveAttribute('title', 'Sin postgrados registrados en BD PROFESIONALES que habiliten el rol.');
     expect(experienceCells().status).toHaveTextContent('RECHAZADO');
   });
@@ -103,7 +103,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     await Promise.resolve();
     expect(badge()).toHaveAttribute('data-postgraduate-state', 'CERRADO');
     expect(badge()).toHaveAttribute('title', 'Expediente cerrado: valor histórico');
-    expect(experienceCells().postgraduate).toHaveTextContent('APLICA');
+    expect(experienceCells().postgraduate).toHaveTextContent('APORTÓ');
     expect(experienceCells().postgraduate).not.toHaveTextContent('BD PROFESIONALES');
     expect(experienceCells().status).toHaveTextContent('ACEPTADO');
   });
@@ -112,7 +112,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     fetchPostgraduateEligibility.mockResolvedValue({ mode: 'unavailable', entries: {} });
     renderGrid(NEW_FILING);
     await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'SIN_VALIDACION'));
-    expect(experienceCells().postgraduate).toHaveTextContent('NO APLICA');
+    expect(experienceCells().postgraduate).toHaveTextContent('NO APORTÓ');
     expect(experienceCells().postgraduate).toHaveTextContent('Sin validación');
     expect(badge().getAttribute('title')).toMatch(/^Sin validación de BD PROFESIONALES/);
     expect(experienceCells().status).toHaveTextContent('RECHAZADO');
@@ -123,7 +123,7 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     fetchPostgraduateEligibility.mockResolvedValue(automatic({ 52: null }));
     renderGrid(NEW_FILING, [{ ...professional, postgraduate_applicable: true }]);
     await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'SIN_VALIDACION'));
-    expect(experienceCells().postgraduate).toHaveTextContent('APLICA');
+    expect(experienceCells().postgraduate).toHaveTextContent('APORTÓ');
     expect(badge().getAttribute('title')).toMatch(/vínculo confiable/);
   });
 
@@ -193,6 +193,6 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalled());
     await Promise.resolve();
     expect(badge()).toHaveAttribute('data-postgraduate-state', 'CERRADO');
-    expect(experienceCells().postgraduate).toHaveTextContent('NO APLICA');
+    expect(experienceCells().postgraduate).toHaveTextContent('NO APORTÓ');
   });
 });

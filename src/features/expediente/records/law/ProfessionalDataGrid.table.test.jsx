@@ -65,7 +65,7 @@ describe('ProfessionalDataGrid table', () => {
     ]);
     await waitFor(() => expect(note()).not.toBeNull());
     await waitFor(() => expect(within(rowOf('LUIS GOMEZ')).getByText('CVAD-9')).toBeInTheDocument());
-    await waitFor(() => expect(within(rowOf('EVA DIAZ')).getByText('APLICA')).toBeInTheDocument());
+    await waitFor(() => expect(within(rowOf('EVA DIAZ')).getByText('APORTÓ')).toBeInTheDocument());
     // Collapsed by default: only the header, with how many professionals.
     const toggle = within(note()).getByRole('button', { name: /Información faltante \(1 profesional\)/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
