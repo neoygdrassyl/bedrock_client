@@ -39,6 +39,7 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
     const [inlineSavingIds, setInlineSavingIds] = useState(() => new Set());
     const [inlineOverrides, setInlineOverrides] = useState({});
     const [inlineError, setInlineError] = useState('');
+    const [missingOpen, setMissingOpen] = useState(false);
 
     // Reconciliación: descarta el valor local en cuanto la prop lo confirma.
     useEffect(() => {
@@ -269,15 +270,28 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
                 <p className="mb-0 text-xs text-muted-foreground">Información consolidada para consulta y actualización.</p>
             </div>
         </div>
-        {/* The module's own (primary) tone with a warning icon: it reads as a notice without the yellow block. */}
+        {/* The module's own (primary) tone with a warning icon. Collapsed by default to save space: only the header
+            (icon, title and how many professionals) shows until the user opens it. */}
         {missingLines.length ? <Alert variant="default" role="status" className="mb-3 py-2 text-xs" data-missing-data-note>
             <Icon name="AlertTriangle" size={16} />
-            <AlertDescription className="text-xs">
-                <AlertTitle className="text-xs">Información faltante</AlertTitle>
-                <p className="mb-0 text-muted-foreground">{MISSING_DATA_NOTE}</p>
-                <ul className="mb-0 mt-1 list-disc ps-4">
-                    {missingLines.map(line => <li key={line.id || line.text}>{line.text}</li>)}
-                </ul>
+            <AlertDescription className="w-full text-xs">
+                <button type="button" className="flex w-full items-center justify-between gap-2 border-0 bg-transparent p-0 text-left"
+                    aria-expanded={missingOpen} aria-controls="professional-missing-data-detail"
+                    onClick={() => setMissingOpen(open => !open)}>
+                    <AlertTitle className="text-xs">
+                        Información faltante ({missingLines.length} {missingLines.length === 1 ? 'profesional' : 'profesionales'})
+                    </AlertTitle>
+                    <span className="flex items-center gap-1 text-[11px] text-[hsl(var(--primary))]">
+                        {missingOpen ? 'Ocultar' : 'Ver detalle'}
+                        <Icon name={missingOpen ? 'ChevronUp' : 'ChevronDown'} size={14} />
+                    </span>
+                </button>
+                {missingOpen ? <div id="professional-missing-data-detail" className="mt-1">
+                    <p className="mb-0 text-muted-foreground">{MISSING_DATA_NOTE}</p>
+                    <ul className="mb-0 mt-1 list-disc ps-4">
+                        {missingLines.map(line => <li key={line.id || line.text}>{line.text}</li>)}
+                    </ul>
+                </div> : null}
             </AlertDescription>
         </Alert> : null}
         {inlineError ? <p className="mb-2 text-xs text-destructive" role="alert">{inlineError}</p> : null}

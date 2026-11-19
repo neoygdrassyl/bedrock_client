@@ -66,6 +66,13 @@ describe('ProfessionalDataGrid table', () => {
     await waitFor(() => expect(note()).not.toBeNull());
     await waitFor(() => expect(within(rowOf('LUIS GOMEZ')).getByText('CVAD-9')).toBeInTheDocument());
     await waitFor(() => expect(within(rowOf('EVA DIAZ')).getByText('APLICA')).toBeInTheDocument());
+    // Collapsed by default: only the header, with how many professionals.
+    const toggle = within(note()).getByRole('button', { name: /Información faltante \(1 profesional\)/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(note()).not.toHaveTextContent(MISSING_DATA_NOTE);
+    expect(within(note()).queryAllByRole('listitem')).toHaveLength(0);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(note()).toHaveTextContent(MISSING_DATA_NOTE);
     expect(within(note()).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'INGENIERO CIVIL GEOTECNISTA — ANA RUIZ: matrícula, fecha de matrícula, certificado de vigencia, experiencia específica',
@@ -76,6 +83,8 @@ describe('ProfessionalDataGrid table', () => {
     expect(within(rowOf('LUIS GOMEZ')).queryAllByTitle(MISSING_CELL_HINT)).toHaveLength(0);
     expect(within(rowOf('EVA DIAZ')).queryAllByTitle(MISSING_CELL_HINT)).toHaveLength(0);
     expect(within(rowOf('PIA SOTO')).queryAllByTitle(MISSING_CELL_HINT)).toHaveLength(0);
+    fireEvent.click(toggle);
+    expect(within(note()).queryAllByRole('listitem')).toHaveLength(0);
   });
 
   test('the inline selects still save', async () => {
