@@ -37,6 +37,12 @@ class UserslDataService {
   getIdentificationChangeLog(id, version) {
     return http.get(`/${route}/${id}/identification-change-log`, { params: { version } });
   }
+  getPartyChangeLog(id, section, config = {}) {
+    return http.get(`/${route}/${id}/party-change-log`, {
+      params: { section },
+      ...config,
+    });
+  }
   getIdentificationReceiptStatus(id, version) {
     return http.get(`/${route}/${id}/identification-receipt-status`, { params: { version } });
   }

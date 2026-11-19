@@ -1,4 +1,5 @@
 import { Icon } from '@/shared/components/icon';
+import { renderChangeLogValue } from './changeLogColumns.js';
 
 const CHANGE_CATEGORIES = [
   ['CORRECCION', 'CORRECCIÓN'],
@@ -52,26 +53,29 @@ function EditableCell({ entry, field, onDraftChange, onPersistedInputChange, onP
   />;
 }
 
-function ChangeLogCell({ column, entry, requestResponsibleName, deletingEntryId, onDraftChange, onPersistedInputChange, onPersistedChange, onDelete }) {
+function ChangeLogCell({ column, entry, requestResponsibleName, deletingEntryId, formatChangeValue, isEntryDeletable, actionLabel, actionIcon, actionClassName, onDraftChange, onPersistedInputChange, onPersistedChange, onDelete }) {
   if (column.key === 'targetId') return entry.targetId;
   if (column.key === 'date') return formatChangeDate(entry.createdAt || entry.detectedAt);
   if (column.key === 'responsibleName') return requestResponsibleName || (column.useEntryResponsibleFallback !== false && entry.responsibleName) || 'Sin responsable registrado';
   if (column.key === 'receiptStatus') return entry.receiptStatus || 'SIN DEFINIR';
+  if (column.key === 'previousValue' || column.key === 'nextValue') {
+    return renderChangeLogValue(entry[column.key], (value) => formatChangeValue?.(entry, value) ?? value);
+  }
   if (column.key === 'action') {
-    if (entry.isDraft) return <span className="text-muted-foreground">-</span>;
+    if (entry.isDraft || !isEntryDeletable(entry)) return <span className="text-muted-foreground">-</span>;
     return <button
       type="button"
-      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
-      aria-label={`Eliminar cambio ${entry.targetId}`}
-      title="Eliminar cambio"
+      className={`inline-flex h-7 w-7 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-50 ${actionClassName}`}
+      aria-label={`${actionLabel} ${entry.targetId}`}
+      title={actionLabel}
       disabled={deletingEntryId === entry.id}
       onClick={() => onDelete(entry.id)}
-    ><Icon name="trash-alt" size={14} /></button>;
+    ><Icon name={actionIcon} size={14} /></button>;
   }
   return <EditableCell entry={entry} field={column.key} onDraftChange={onDraftChange} onPersistedInputChange={onPersistedInputChange} onPersistedChange={onPersistedChange} />;
 }
 
-export default function ChangeLogTable({ title, description, ariaLabel, columns, entries, drafts, loading, error, requestResponsibleName, deletingEntryId, onDraftChange, onPersistedInputChange, onPersistedChange, onDelete, sectionProps = {}, keepVisible = false }) {
+export default function ChangeLogTable({ title, description, ariaLabel, columns, entries, drafts, loading, error, requestResponsibleName, deletingEntryId, formatChangeValue, isEntryDeletable = () => true, actionLabel = 'Eliminar cambio', actionIcon = 'trash-alt', actionClassName = 'text-destructive hover:bg-destructive/10', onDraftChange, onPersistedInputChange, onPersistedChange, onDelete, sectionProps = {}, keepVisible = false }) {
   const rows = [
     ...(Array.isArray(drafts) ? drafts : []).map((entry) => ({ ...entry, isDraft: true })),
     ...(Array.isArray(entries) ? entries : []).map((entry) => ({ ...entry, isDraft: false })),
@@ -92,7 +96,7 @@ export default function ChangeLogTable({ title, description, ariaLabel, columns,
           {columns.map((column) => <th key={column.key} className={`border-b border-r border-slate-400 px-2 py-1 text-center text-[9px] font-semibold uppercase last:border-r-0 dark:border-slate-600 ${column.className || ''}`}>{column.label}</th>)}
         </tr></thead>
         <tbody>{rows.map((entry) => <tr key={entry.isDraft ? `draft-${entry.targetKey}` : entry.id}>
-          {columns.map((column) => <td key={column.key} className={`border-b border-r border-border px-2 py-1 last:border-r-0 ${column.cellClassName || ''}`}><ChangeLogCell column={column} entry={entry} requestResponsibleName={requestResponsibleName} deletingEntryId={deletingEntryId} onDraftChange={onDraftChange} onPersistedInputChange={onPersistedInputChange} onPersistedChange={onPersistedChange} onDelete={onDelete} /></td>)}
+          {columns.map((column) => <td key={column.key} className={`border-b border-r border-border px-2 py-1 last:border-r-0 ${column.cellClassName || ''}`}><ChangeLogCell column={column} entry={entry} requestResponsibleName={requestResponsibleName} deletingEntryId={deletingEntryId} formatChangeValue={formatChangeValue} isEntryDeletable={isEntryDeletable} actionLabel={actionLabel} actionIcon={actionIcon} actionClassName={actionClassName} onDraftChange={onDraftChange} onPersistedInputChange={onPersistedInputChange} onPersistedChange={onPersistedChange} onDelete={onDelete} /></td>)}
         </tr>)}</tbody>
       </table>
     </div> : null}

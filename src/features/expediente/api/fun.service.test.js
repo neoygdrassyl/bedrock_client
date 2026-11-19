@@ -79,3 +79,16 @@ describe('FUNService FUN 5.2 batch create', () => {
     expect(http.post).toHaveBeenCalledWith('/fun/fun52/batch', body, { headers: { 'Content-Type': 'application/json' } });
   });
 });
+
+describe('FUNService party change log', () => {
+  it('requests the selected party section and forwards cancellation', () => {
+    const controller = new AbortController();
+
+    FUNService.getPartyChangeLog(42, 'FUN_51', { signal: controller.signal });
+
+    expect(getMock).toHaveBeenCalledWith('/fun/42/party-change-log', {
+      params: { section: 'FUN_51' },
+      signal: controller.signal,
+    });
+  });
+});

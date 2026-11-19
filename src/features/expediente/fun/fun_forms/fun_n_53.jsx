@@ -6,10 +6,12 @@ import VIZUALIZER from '../../../../shared/components/vizualizer.component';
 import { Icon } from '@/shared/components/icon';
 import { swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
+import PartyChangeLogTable from './components/PartyChangeLogTable.jsx';
 
 const FUNN53 = ({ translation, swaMsg, globals, currentItem, currentVersion, requestUpdate }) => {
         const [isFormOpen, setIsFormOpen] = useState(false);
         const [isSaving, setIsSaving] = useState(false);
+        const [changeLogRefreshToken, setChangeLogRefreshToken] = useState(0);
         const responsables = Array.isArray(currentItem.fun_53s) ? currentItem.fun_53s : [];
         const responsable = responsables.find((item) => Number(item.version) === Number(currentVersion));
         const hasEffectiveResponsable = Boolean(responsable && [
@@ -404,6 +406,7 @@ const FUNN53 = ({ translation, swaMsg, globals, currentItem, currentVersion, req
                         if (response.data === 'OK') {
                             swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                             setIsFormOpen(false);
+                            setChangeLogRefreshToken((value) => value + 1);
                             requestUpdate(currentItem.id)
                         } else {
                             swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -420,6 +423,7 @@ const FUNN53 = ({ translation, swaMsg, globals, currentItem, currentVersion, req
                         if (response.data === 'OK') {
                             swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                             setIsFormOpen(false);
+                            setChangeLogRefreshToken((value) => value + 1);
                             requestUpdate(currentItem.id)
                         } else {
                             swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -480,6 +484,7 @@ const FUNN53 = ({ translation, swaMsg, globals, currentItem, currentVersion, req
                         </div>
                     </div>
                 </form>}
+                <PartyChangeLogTable fun0Id={currentItem?.id} refreshToken={changeLogRefreshToken} section="FUN_53" title="Bitácora de cambios de Responsable de la Solicitud" />
             </fieldset>
         </>);
 };

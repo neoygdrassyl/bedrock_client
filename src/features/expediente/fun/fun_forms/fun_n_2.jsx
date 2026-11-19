@@ -5,6 +5,7 @@ import { Icon } from '@/shared/components/icon';
 import { swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
 import PropertyChangeLogTable from './components/PropertyChangeLogTable.jsx';
+import { getLatestEntryIdsByStream } from './components/changeLogColumns.js';
 import MatrixInformationTable from '../../records/law/MatrixInformationTable';
 
 const PROPERTY_FIELDS = [
@@ -133,6 +134,7 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
          const [changeLogLoading, setChangeLogLoading] = useState(false);
          const [changeLogError, setChangeLogError] = useState('');
          const [deletingChangeLogEntryId, setDeletingChangeLogEntryId] = useState(null);
+         const [changeLogReloadToken, setChangeLogReloadToken] = useState(0);
          const requestResponsibleName = useMemo(() => {
              const responsibles = Array.isArray(currentItem.fun_53s) ? currentItem.fun_53s : [];
              const responsible = responsibles.find(item => Number(item.version) === Number(currentVersion));
@@ -169,7 +171,7 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                 });
 
             return () => { cancelled = true; };
-        }, [currentItem.id, currentVersion, isInitialRadicacion]);
+        }, [currentItem.id, currentVersion, isInitialRadicacion, changeLogReloadToken]);
 
         const comparisonRows = useMemo(() => PROPERTY_FIELDS.map(field => {
             const radicacion = radicacionValues[field.key] ?? '';
@@ -252,25 +254,33 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                 .then(({ data }) => setChangeLogEntries(current => current.map(entry => entry.id === id ? data : entry)))
                 .catch(() => setChangeLogError('No fue posible guardar el campo de la bitácora.'));
         }, []);
+        const revertibleChangeLogIds = useMemo(() => getLatestEntryIdsByStream(
+            changeLogEntries,
+            entry => (entry.targetKey ? `${entry.fun2Id ?? ''}:${entry.funVersion ?? ''}:${entry.targetKey}` : null),
+        ), [changeLogEntries]);
+        const isChangeLogEntryRevertible = useCallback(entry => revertibleChangeLogIds.has(entry.id), [revertibleChangeLogIds]);
         const handleDeleteChangeLogEntry = useCallback(async (id) => {
             const confirmation = await swalConfirm({
-                title: '¿Eliminar cambio?',
-                text: 'Esta acción eliminará permanentemente el registro de la bitácora.',
-                confirmButtonText: 'Eliminar',
+                title: '¿Revertir cambio?',
+                text: 'El predio volverá al valor anterior y este registro de bitácora se consumirá.',
+                confirmButtonText: 'Revertir cambio',
             });
             if (!confirmation.isConfirmed) return;
 
             setDeletingChangeLogEntryId(id);
             setChangeLogError('');
             try {
+                // The backend restores the previous property value, so the FUN and the log are reloaded.
                 await FUNService.deletePropertyChangeLog(id);
                 setChangeLogEntries(current => current.filter(entry => entry.id !== id));
-            } catch {
-                setChangeLogError('No fue posible eliminar el cambio de la bitácora.');
+                setChangeLogReloadToken(token => token + 1);
+                requestUpdate(currentItem.id);
+            } catch (error) {
+                setChangeLogError(error?.response?.data?.message || 'No fue posible revertir el cambio de la bitácora.');
             } finally {
                 setDeletingChangeLogEntryId(null);
             }
-        }, []);
+        }, [currentItem.id, requestUpdate]);
         // DATA COMVERTERS
         let _REGEX_PREDIAL = (e) => {
             let regex = /^[0-9]+$/i;
@@ -396,6 +406,7 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                     .then(response => {
                         if (response.data === 'OK') {
                             swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                            setChangeLogReloadToken(token => token + 1);
                             requestUpdate(currentItem.id)
                         } else {
                             swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -424,6 +435,7 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                     onPersistedInputChange={handlePersistedInputChange}
                     onPersistedChange={handlePersistedChange}
                     onDelete={handleDeleteChangeLogEntry}
+                    isEntryDeletable={isChangeLogEntryRevertible}
                 />
                 <div className="row mb-3 text-center">
                     <div className="col-6">

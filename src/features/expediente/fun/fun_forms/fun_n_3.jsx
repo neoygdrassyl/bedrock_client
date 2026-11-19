@@ -10,10 +10,12 @@ import { swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils
 import { buildProtectedFilePath } from '@/shared/utils/pdfDownload';
 import { downloadProtectedFileWithFeedback } from '@/shared/utils/protectedDocumentAction';
 import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
+import PartyChangeLogTable from './components/PartyChangeLogTable.jsx';
 
 const FUNN3 = ({ translation, swaMsg, globals, currentItem, currentVersion, requestUpdate }) => {
     const [isNew, setIsNew] = useState(false);
     const [edit, setEdit] = useState(false);
+    const [changeLogRefreshToken, setChangeLogRefreshToken] = useState(0);
 
     useEffect(() => {
         if (edit !== false) {
@@ -332,6 +334,7 @@ const FUNN3 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                     if (response.data === 'OK') {
                         swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                         document.getElementById('form_fun_3_new').reset();
+                        setChangeLogRefreshToken((value) => value + 1);
                         requestUpdate(currentItem.id);
                     } else {
                         swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -355,6 +358,7 @@ const FUNN3 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                         .then(response => {
                             if (response.data === 'OK') {
                                 swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                                setChangeLogRefreshToken((value) => value + 1);
                                 requestUpdate(currentItem.id);
                                 setEdit(false);
                             } else {
@@ -385,6 +389,7 @@ const FUNN3 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                 .then(response => {
                     if (response.data === 'OK') {
                         swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                        setChangeLogRefreshToken((value) => value + 1);
                         requestUpdate(currentItem.id);
                         document.getElementById('form_fun_3_edit').reset();
                         setEdit(false);
@@ -419,6 +424,7 @@ const FUNN3 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                         </form>
                     </> : ""}
                 {_CHILD_3_LIST()}
+                <PartyChangeLogTable fun0Id={currentItem?.id} refreshToken={changeLogRefreshToken} section="FUN_3" title="Bitácora de cambios de Información de Vecinos Colindantes" />
                 {edit
                     ? <>
                         <form id="form_fun_3_edit" onSubmit={edit_3}>

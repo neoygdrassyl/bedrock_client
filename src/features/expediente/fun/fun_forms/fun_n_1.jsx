@@ -7,6 +7,7 @@ import { Icon } from '@/shared/components/icon';
 import { swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
 import IdentificationChangeLogTable from './components/IdentificationChangeLogTable.jsx';
+import { getLatestEntryIdsByStream } from './components/changeLogColumns.js';
 import './fun_n_1.css';
 import { FUN_1_OPTIONS } from './funOptions';
 
@@ -144,6 +145,27 @@ function getFun1Options(key, model) {
     return options;
 }
 
+function getFun1ChangeTargetKey(entry) {
+    if (FUN_1_OPTIONS[entry?.targetKey]) return entry.targetKey;
+    return Object.keys(FUN_1_CHANGE_TARGET_IDS).find(key => FUN_1_CHANGE_TARGET_IDS[key] === entry?.targetId);
+}
+
+// Shows stored option codes ("A,D") with their labels in the change log.
+function formatFun1ChangeLogValue(entry, value, model) {
+    const key = getFun1ChangeTargetKey(entry);
+    if (!key || typeof value !== 'string' || !value.trim()) return value;
+
+    const options = getFun1Options(key, model);
+    if (options.includes(value)) return value;
+
+    const labelsByValue = new Map(options.map(label => [getFun1OptionValue(key, label), label]));
+    if (!FUN_1_MULTI_KEYS.has(key)) return labelsByValue.get(value) || value;
+
+    const selectedValues = normalizeMultiValue(value, key === 'usos' ? 'usos' : 'letters');
+    if (!selectedValues.length) return value;
+    return selectedValues.map(selectedValue => labelsByValue.get(selectedValue) || selectedValue).join(', ');
+}
+
 function getOtherOptionValue(key, value, model) {
     const text = String(value || '').trim();
     if (!text) return '';
@@ -237,6 +259,7 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
     const [changeLogLoading, setChangeLogLoading] = useState(false);
     const [changeLogError, setChangeLogError] = useState('');
     const [deletingChangeLogEntryId, setDeletingChangeLogEntryId] = useState(null);
+    const [changeLogReloadToken, setChangeLogReloadToken] = useState(0);
     const requestResponsibleName = useMemo(() => {
         const responsibles = Array.isArray(currentItem.fun_53s) ? currentItem.fun_53s : [];
         const responsible = responsibles.find(item => Number(item.version) === Number(currentVersion));
@@ -374,7 +397,18 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
             });
 
             return () => { cancelled = true; };
-        }, [currentItem.id, currentVersion, isInitialRadicacion]);
+        }, [currentItem.id, currentVersion, isInitialRadicacion, changeLogReloadToken]);
+
+        // The backend only reverts the newest identification entry of the version, whatever its field.
+        const revertibleChangeLogIds = useMemo(
+            () => getLatestEntryIdsByStream(changeLogEntries, () => 'identification'),
+            [changeLogEntries],
+        );
+        const isChangeLogEntryRevertible = useCallback(entry => revertibleChangeLogIds.has(entry.id), [revertibleChangeLogIds]);
+        const formatChangeLogValue = useCallback(
+            (entry, value) => formatFun1ChangeLogValue(entry, value, currentItem.model),
+            [currentItem.model],
+        );
 
         const handlePreviewFormChange = useCallback(() => {
             setPreviewActuacion(buildPreviewActuacionFromForm(previewScopeRef.current, _SET_CHILD_1()));
@@ -404,23 +438,26 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
 
         const handleDeleteChangeLogEntry = useCallback(async (id) => {
             const confirmation = await swalConfirm({
-                title: '¿Eliminar cambio?',
-                text: 'Esta acción eliminará permanentemente el registro de la bitácora.',
-                confirmButtonText: 'Eliminar',
+                title: '¿Revertir cambio?',
+                text: 'La identificación volverá al valor anterior y este registro de bitácora se consumirá.',
+                confirmButtonText: 'Revertir cambio',
             });
             if (!confirmation.isConfirmed) return;
 
             setDeletingChangeLogEntryId(id);
             setChangeLogError('');
             try {
+                // The backend restores the previous value of the field, so the FUN and the log are reloaded.
                 await FUNService.deleteIdentificationChangeLog(id);
                 setChangeLogEntries(current => current.filter(entry => entry.id !== id));
-            } catch {
-                setChangeLogError('No fue posible eliminar el cambio de la bitácora.');
+                setChangeLogReloadToken(token => token + 1);
+                requestUpdate(currentItem.id);
+            } catch (error) {
+                setChangeLogError(error?.response?.data?.message || 'No fue posible revertir el cambio de la bitácora.');
             } finally {
                 setDeletingChangeLogEntryId(null);
             }
-        }, []);
+        }, [currentItem.id, requestUpdate]);
 
         let _DILIGENCIADO_POR = (key, visible = true) => {
             if (!visible) return null;
@@ -1299,6 +1336,7 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                     .then(response => {
                         if (response.data === 'OK') {
                             swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                            setChangeLogReloadToken(token => token + 1);
                             requestUpdate(currentItem.id)
                         } else {
                             swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -1335,6 +1373,9 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                     error={changeLogError}
                     requestResponsibleName={requestResponsibleName}
                     deletingEntryId={deletingChangeLogEntryId}
+                    formatChangeValue={formatChangeLogValue}
+                    isEntryDeletable={isChangeLogEntryRevertible}
+                    keepVisible={!isInitialRadicacion}
                     onDraftChange={handleDraftChange}
                     onPersistedInputChange={handlePersistedInputChange}
                     onPersistedChange={handlePersistedChange}

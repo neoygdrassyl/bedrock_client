@@ -9,6 +9,7 @@ const Divider = ({ children }) => <div className="dvl-divider text-center my-2">
 import profesionalsService from '../../../professionals/api/profesionals.service';
 import { ProfessionalSearchBox } from '../../../professionals';
 import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
+import PartyChangeLogTable from './components/PartyChangeLogTable.jsx';
 import Fun52RolePicker from './components/Fun52RolePicker.jsx';
 import { useRoleEligibility } from './hooks/useRoleEligibility';
 import { MANUAL_529_HINT, certifiedForLabel, certifiedHint, registryIdByCc } from './fun529Source';
@@ -71,6 +72,7 @@ export const isFun52Active = (active) => !(active === 0 || active === '0' || act
 function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, requestUpdate }) {
     const [isNew, setIsNew] = useState(false);
     const [edit, setEdit] = useState(false);
+    const [changeLogRefreshToken, setChangeLogRefreshToken] = useState(0);
     // Multi-role picker of the new form: active only for a BD PROFESIONALES pick whose eligibility loaded, while the
     // batch endpoint exists. Otherwise the form stays the single-role one.
     const [pickedRegistryId, setPickedRegistryId] = useState(null);
@@ -1090,6 +1092,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
             swalSuccess(notice
                 ? { title: swaMsg.publish_success_title, text: notice, icon: 'warning', timer: 8000, footer: swaMsg.text_footer }
                 : { title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+            setChangeLogRefreshToken((value) => value + 1);
             requestUpdate(currentItem.id);
             document.getElementById('form_fun_52_new').reset();
             _SHOW_GENERAL_EXPERIENCE('');
@@ -1201,6 +1204,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                 .then(response => {
                     if (response.data === 'OK') {
                         swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                        setChangeLogRefreshToken((value) => value + 1);
                         requestUpdate(currentItem.id);
                         setEdit(false);
                     } else {
@@ -1225,6 +1229,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                         .then(response => {
                             if (response.data === 'OK') {
                                 swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                                setChangeLogRefreshToken((value) => value + 1);
                                 requestUpdate(currentItem.id);
                                 setEdit(false);
                             } else {
@@ -1248,6 +1253,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                 .then(response => {
                     if (response.data === 'OK') {
                         swalClose();
+                        setChangeLogRefreshToken((value) => value + 1);
                         requestUpdate(currentItem.id)
                     } else {
                         swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -1367,6 +1373,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                     : ""}
 
                 {_CHILD_52_LIST()}
+                <PartyChangeLogTable fun0Id={currentItem?.id} refreshToken={changeLogRefreshToken} section="FUN_52" title="Bitácora de cambios de Profesionales Responsables" />
                 <div className="border p-2 m-2">
                     <label className="me-2">LEYENDA:</label>
                     <label className="me-2"><a><Icon name="id-card" size={16} style={{ "color": "DeepSkyBlue" }} /></a> : C.C.,</label>

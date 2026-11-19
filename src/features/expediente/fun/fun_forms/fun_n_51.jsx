@@ -7,11 +7,13 @@ import VIZUALIZER from '../../../../shared/components/vizualizer.component';
 import { Icon } from '@/shared/components/icon';
 import { swalClose, swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
+import PartyChangeLogTable from './components/PartyChangeLogTable.jsx';
 
 function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, requestUpdate, initialEdit }) {
     const [isNew, setIsNew] = useState(false);
     const [edit, setEdit] = useState(false);
     const [legal, setLegal] = useState(false);
+    const [changeLogRefreshToken, setChangeLogRefreshToken] = useState(0);
 
     useEffect(() => {
         if (initialEdit?.id) setEdit(initialEdit);
@@ -573,6 +575,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                 .then(response => {
                     if (response.data === 'OK') {
                         swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                        setChangeLogRefreshToken((value) => value + 1);
                         requestUpdate(currentItem.id);
                         document.getElementById('form_fun_51_new').reset();
                     } else {
@@ -623,6 +626,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                 .then(response => {
                     if (response.data === 'OK') {
                         swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                        setChangeLogRefreshToken((value) => value + 1);
                         requestUpdate(currentItem.id);
                         document.getElementById('form_fun_51_edit').reset();
                         setEdit(false);
@@ -648,6 +652,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                         .then(response => {
                             if (response.data === 'OK') {
                                 swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                                setChangeLogRefreshToken((value) => value + 1);
                                 requestUpdate(currentItem.id);
                                 setEdit(false);
                             } else {
@@ -671,6 +676,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                 .then(response => {
                     if (response.data === 'OK') {
                         swalClose();
+                        setChangeLogRefreshToken((value) => value + 1);
                         requestUpdate(currentItem.id)
                     } else {
                         swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -705,6 +711,7 @@ function FUNN51({ translation, swaMsg, globals, currentItem, currentVersion, req
                     : ""}
 
                 {_CHILD_51_LIST()}
+                <PartyChangeLogTable fun0Id={currentItem?.id} refreshToken={changeLogRefreshToken} section="FUN_51" title="Bitácora de cambios de Titular(es) de la Licencia" />
                 <div className="border p-2 m-2">
                     <label className="me-2">LEYENDA:</label>
                     <label className="me-2"><Icon name="id-card" size={16} style={{ color: "DeepSkyBlue" }} /> : Documento de Identidad,</label>
