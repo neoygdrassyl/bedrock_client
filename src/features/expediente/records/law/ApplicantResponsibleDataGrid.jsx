@@ -134,6 +134,7 @@ export default function ApplicantResponsibleDataGrid({ currentItem, currentVersi
           <tr>
             <th rowSpan="2" className="sticky left-0 z-30 border-b border-r border-slate-400 bg-slate-200 px-0.5 py-1 text-center text-[9px] font-semibold uppercase leading-tight dark:border-slate-600 dark:bg-slate-800">Nombre</th>
             <th rowSpan="2" className="border-b border-r border-slate-400 px-0.5 py-1 text-center text-[9px] font-semibold uppercase leading-tight dark:border-slate-600">Cédula</th>
+            <th rowSpan="2" className="border-b border-r border-slate-400 px-0.5 py-1 text-center text-[9px] font-semibold uppercase leading-tight dark:border-slate-600">Correo</th>
             <th rowSpan="2" className="border-b border-r border-slate-400 px-0.5 py-1 text-center text-[9px] font-semibold uppercase leading-tight dark:border-slate-600">Calidad</th>
             <th colSpan="2" className="border-b border-r border-slate-400 px-0.5 py-1 text-center text-[9px] font-semibold uppercase leading-tight dark:border-slate-600">Documentos aportados</th>
             <th colSpan={POWER_CHECKS.length} className="border-b border-r border-slate-400 px-0.5 py-1 text-center text-[9px] font-semibold uppercase leading-tight dark:border-slate-600">Validación del poder</th>
@@ -152,6 +153,7 @@ export default function ApplicantResponsibleDataGrid({ currentItem, currentVersi
           <tr>
             <td className="sticky left-0 z-10 border-b border-r border-border bg-white px-2 py-1 font-semibold dark:bg-slate-900">{fullName}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{text(responsible?.id_number)}</td>
+            <td className="border-b border-r border-border px-2 py-1 text-center break-all">{text(responsible?.email)}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{text(responsible?.role)}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center"><DocumentCell id={docs[0]} file={filesById.get(docs[0])} label="Documento de identidad" /></td>
             <td className="border-b border-r border-border px-2 py-1 text-center"><DocumentCell id={docs[1]} file={filesById.get(docs[1])} label="Poder o mandato" /></td>
