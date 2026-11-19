@@ -37,6 +37,9 @@ class UserslDataService {
   getIdentificationChangeLog(id, version) {
     return http.get(`/${route}/${id}/identification-change-log`, { params: { version } });
   }
+  getSustainableConstructionChangeLog(id, version) {
+    return http.get(`/${route}/${id}/sustainable-construction-change-log`, { params: { version } });
+  }
   getPartyChangeLog(id, section, config = {}) {
     return http.get(`/${route}/${id}/party-change-log`, {
       params: { section },
@@ -51,8 +54,17 @@ class UserslDataService {
       http.get(`/${route}/${id}/property-change-log`, { params: { version } })
     ));
   }
+  getTraditionalBoundaryChangeLog(id) {
+    return http.get(`/${route}/${id}/traditional-boundary-change-log`);
+  }
   updateIdentificationChangeLog(id, data) {
     return http.put(`/${route}/identification-change-log/${id}`, data);
+  }
+  updateSustainableConstructionChangeLog(fun0Id, id, data) {
+    return http.put(`/${route}/${fun0Id}/sustainable-construction-change-log/${id}`, data);
+  }
+  deleteSustainableConstructionChangeLog(fun0Id, id) {
+    return http.delete(`/${route}/${fun0Id}/sustainable-construction-change-log/${id}`);
   }
   deleteIdentificationChangeLog(id) {
     return http.delete(`/${route}/identification-change-log/${id}`);

@@ -92,3 +92,15 @@ describe('FUNService party change log', () => {
     });
   });
 });
+
+describe('FUNService boundary and sustainable construction change logs', () => {
+  it('requests the traditional boundary history of a FUN', () => {
+    FUNService.getTraditionalBoundaryChangeLog(5);
+    expect(getMock).toHaveBeenCalledWith('/fun/5/traditional-boundary-change-log');
+  });
+
+  it('requests the sustainable construction log of a version', () => {
+    FUNService.getSustainableConstructionChangeLog(5, 2);
+    expect(getMock).toHaveBeenCalledWith('/fun/5/sustainable-construction-change-log', { params: { version: 2 } });
+  });
+});

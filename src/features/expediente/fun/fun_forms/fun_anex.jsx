@@ -7,9 +7,15 @@ import { _FUN_101_PARSER, _FUN_102_PARSER, _FUN_1_PARSER, _FUN_24_PARSER, _FUN_2
 import { getJSON } from '../../../../shared/config/customClasses/typeParse';
 import FUN_SERVICE from '../../api/fun.service';
 import { swalClose, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
+import SustainableConstructionChangeLog from './components/SustainableConstructionChangeLog.jsx';
 
 export default function FUN_ANEX(props) {
     const { translation, swaMsg, globals, currentItem, currentVersion } = props;
+    const [changeLogRefreshToken, setChangeLogRefreshToken] = useState(0);
+    const responsible = Array.isArray(currentItem.fun_53s)
+        ? currentItem.fun_53s.find(item => Number(item.version) === Number(currentVersion))
+        : null;
+    const requestResponsibleName = [responsible?.name, responsible?.surname].filter(Boolean).join(' ').trim();
     
     // *********************** DATA GETTERS ************************** // 
     let _GET_CHILD_1 = () => {
@@ -833,6 +839,7 @@ export default function FUN_ANEX(props) {
                 .then(response => {
                     if (response.data === 'OK') {
                         swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+                        setChangeLogRefreshToken(token => token + 1);
                         props.requestUpdate(currentItem.id)
                     } else {
                         if (response.status == 500) {
@@ -857,6 +864,14 @@ export default function FUN_ANEX(props) {
             {_CHILD_A1()}
             {_CHILD_A2()}
             {_CHILD_A3()}
+            <SustainableConstructionChangeLog
+                fun0Id={currentItem.id}
+                version={currentVersion}
+                enabled={Boolean(_GET_CHILD_1().item_0)}
+                refreshToken={changeLogRefreshToken}
+                requestResponsibleName={requestResponsibleName}
+                requestUpdate={props.requestUpdate}
+            />
 
             <div className="row mb-3 text-center">
                 <hr />

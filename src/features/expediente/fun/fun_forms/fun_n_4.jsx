@@ -1,9 +1,11 @@
+import { useEffect, useMemo, useState } from 'react';
 import FUNService from '../../api/fun.service'
 import { Button } from '@/shared/ui/button';
 import DataTable from '@/shared/components/data-table-bridge';
 import { Icon } from '@/shared/components/icon';
 import { swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
+import TraditionalBoundaryHistory from './components/TraditionalBoundaryHistory.jsx';
 
 const BOUNDARY_TYPES = [
   { value: 'TRADICIONAL', title: 'Linderos Tradicionales', internal: false },
@@ -12,7 +14,54 @@ const BOUNDARY_TYPES = [
 const DIRECTIONS = ['NORTE', 'SUR', 'ORIENTE', 'OCCIDENTE'];
 const POINT_LABEL_PATTERN = /^[A-Za-z0-9]+$/;
 
-const FUNN4 = ({ swaMsg, currentItem, requestUpdate }) => {
+// An older backend without the history route answers a bare 404 (no server message).
+const isMissingRoute = error => error?.response?.status === 404 && !error?.response?.data?.message;
+
+const FUNN4 = ({ swaMsg, currentItem, currentVersion, requestUpdate }) => {
+  const [boundaryHistory, setBoundaryHistory] = useState([]);
+  const [isBoundaryHistoryOpen, setIsBoundaryHistoryOpen] = useState(false);
+  const [isBoundaryHistoryLoading, setIsBoundaryHistoryLoading] = useState(false);
+  const [boundaryHistoryError, setBoundaryHistoryError] = useState('');
+  const [isBoundaryHistoryUnavailable, setIsBoundaryHistoryUnavailable] = useState(false);
+  const [historyReloadKey, setHistoryReloadKey] = useState(0);
+
+  useEffect(() => {
+    setBoundaryHistory([]);
+    setBoundaryHistoryError('');
+    setIsBoundaryHistoryUnavailable(false);
+    setIsBoundaryHistoryOpen(false);
+  }, [currentItem.id]);
+
+  useEffect(() => {
+    if (!currentItem.id) return undefined;
+    let cancelled = false;
+    setIsBoundaryHistoryLoading(true);
+    setBoundaryHistoryError('');
+    FUNService.getTraditionalBoundaryChangeLog(currentItem.id)
+      .then(response => {
+        if (cancelled) return;
+        setBoundaryHistory(Array.isArray(response.data) ? response.data : []);
+        setIsBoundaryHistoryUnavailable(false);
+      })
+      .catch(error => {
+        if (cancelled) return;
+        setBoundaryHistory([]);
+        if (isMissingRoute(error)) setIsBoundaryHistoryUnavailable(true);
+        else setBoundaryHistoryError(error?.response?.data?.message || 'No fue posible cargar el historial de linderos.');
+      })
+      .finally(() => {
+        if (!cancelled) setIsBoundaryHistoryLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [currentItem.id, historyReloadKey]);
+
+  const requestResponsibleName = useMemo(() => {
+    const responsible = Array.isArray(currentItem.fun_53s)
+      ? currentItem.fun_53s.find(item => Number(item.version) === Number(currentVersion))
+      : null;
+    return [responsible?.name, responsible?.surname].filter(Boolean).join(' ').trim();
+  }, [currentItem.fun_53s, currentVersion]);
+
   const boundaries = [
     ...(Array.isArray(currentItem.fun_4s) ? currentItem.fun_4s : []).map(item => ({ ...item, tipo: 'TRADICIONAL', rowKey: `tradicional-${item.id}` })),
   ];
@@ -44,6 +93,7 @@ const FUNN4 = ({ swaMsg, currentItem, requestUpdate }) => {
     request.then(response => {
       if (response.data === 'OK') {
         swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+        if (tipo !== 'TECNICO') setHistoryReloadKey(key => key + 1);
         requestUpdate(currentItem.id);
       } else {
         swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -95,6 +145,7 @@ const FUNN4 = ({ swaMsg, currentItem, requestUpdate }) => {
       request.then(response => {
         if (response.data === 'OK') {
           swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+          if (tipo !== 'TECNICO') setHistoryReloadKey(key => key + 1);
           requestUpdate(currentItem.id);
         } else {
           swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -122,7 +173,9 @@ const FUNN4 = ({ swaMsg, currentItem, requestUpdate }) => {
     { name: 'ACCIÓN', button: true, cell: row => <Button variant="destructive" size="sm" onClick={() => deleteBoundary(row.id, 'TECNICO')}><Icon name="trash-alt" size={16} /></Button> },
   ];
 
-  const BoundaryBox = ({ value, title, internal }) => {
+  // Called as a function, not mounted as <BoundaryBox />: a component declared here would remount on every state
+  // change of the form (the boundary history loading or toggling) and wipe what the user typed in its inputs.
+  const renderBoundaryBox = ({ value, title, internal }) => {
     const suffix = value.toLowerCase();
     return <section className="rounded-md border border-border bg-card p-3 shadow-sm" aria-label={title}>
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -204,7 +257,7 @@ const FUNN4 = ({ swaMsg, currentItem, requestUpdate }) => {
   return <fieldset className="p-3">
     <FunUpdateSectionLegend id="funn_4" step="4">Linderos, Dimensiones y Áreas</FunUpdateSectionLegend>
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <BoundaryBox {...BOUNDARY_TYPES[0]} />
+      {renderBoundaryBox(BOUNDARY_TYPES[0])}
     </div>
     <div className="mt-4">
       <DataTable
@@ -222,8 +275,17 @@ const FUNN4 = ({ swaMsg, currentItem, requestUpdate }) => {
         noHeader
       />
     </div>
+    <TraditionalBoundaryHistory
+      entries={boundaryHistory}
+      error={boundaryHistoryError}
+      loading={isBoundaryHistoryLoading}
+      unavailable={isBoundaryHistoryUnavailable}
+      requestResponsibleName={requestResponsibleName}
+      expanded={isBoundaryHistoryOpen}
+      onToggle={() => setIsBoundaryHistoryOpen(open => !open)}
+    />
     <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-      <BoundaryBox {...BOUNDARY_TYPES[1]} />
+      {renderBoundaryBox(BOUNDARY_TYPES[1])}
     </div>
     <div className="mt-4">
       <DataTable

@@ -51,6 +51,7 @@ vi.mock('../features/expediente/api/fun.service', () => ({
     getIdentificationChangeLog: vi.fn(() => Promise.resolve({ data: [] })),
     getIdentificationReceiptStatus: vi.fn(() => Promise.resolve({ data: { status: 'SIN DEFINIR' } })),
     getPropertyChangeLog: vi.fn(() => Promise.resolve({ data: { entries: [], receiptStatus: 'SIN DEFINIR' } })),
+    getTraditionalBoundaryChangeLog: vi.fn(() => Promise.resolve({ data: [] })),
     create_fun1: vi.fn(() => Promise.resolve({ data: 'OK' })),
     update_1: vi.fn(() => Promise.resolve({ data: 'OK' })),
     create_fun2: vi.fn(() => Promise.resolve({ data: 'OK' })),
