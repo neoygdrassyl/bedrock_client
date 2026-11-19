@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
+import { Icon } from '@/shared/components/icon';
 import FUNService from '../../api/fun.service';
 import { fetchLatestValidityCertificates } from '../../api/registryValidityCertificates';
 import { ELIGIBILITY_MODE, fetchPostgraduateEligibility } from '../../api/registryPostgraduateEligibility';
@@ -268,9 +269,12 @@ export default function ProfessionalDataGrid({ currentItem, currentVersion, requ
                 <p className="mb-0 text-xs text-muted-foreground">Información consolidada para consulta y actualización.</p>
             </div>
         </div>
-        {missingLines.length ? <Alert variant="warning" role="status" className="mb-3 py-2 text-xs" data-missing-data-note>
+        {/* The module's own (primary) tone with a warning icon: it reads as a notice without the yellow block. */}
+        {missingLines.length ? <Alert variant="default" role="status" className="mb-3 py-2 text-xs" data-missing-data-note>
+            <Icon name="AlertTriangle" size={16} />
             <AlertDescription className="text-xs">
-                <p>{MISSING_DATA_NOTE}</p>
+                <AlertTitle className="text-xs">Información faltante</AlertTitle>
+                <p className="mb-0 text-muted-foreground">{MISSING_DATA_NOTE}</p>
                 <ul className="mb-0 mt-1 list-disc ps-4">
                     {missingLines.map(line => <li key={line.id || line.text}>{line.text}</li>)}
                 </ul>
