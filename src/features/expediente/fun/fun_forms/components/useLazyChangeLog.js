@@ -9,9 +9,10 @@ export function isMissingChangeLogRoute(error) {
  * A change log that loads on first open. `refresh()` while closed only marks it stale (it reloads on the next open);
  * while open it reloads at once. A reload keeps the rows shown until the new ones arrive, and a failed reload keeps
  * them and reports the error. Changing `requestKey` (another FUN or version) closes and empties the log; a null key
- * disables it. `fetchEntries` resolves to the rows.
+ * disables it. `fetchEntries` resolves to the rows. While `forceOpen` is true (rows the user still has to fill) the log
+ * is open and cannot be closed; it stays open afterwards until the user closes it.
  */
-export default function useLazyChangeLog(requestKey, fetchEntries, { errorMessage = 'No fue posible cargar la bitácora de cambios.' } = {}) {
+export default function useLazyChangeLog(requestKey, fetchEntries, { errorMessage = 'No fue posible cargar la bitácora de cambios.', forceOpen = false } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const [entries, setEntries] = useState([]);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -35,7 +36,13 @@ export default function useLazyChangeLog(requestKey, fetchEntries, { errorMessag
   }, [requestKey]);
 
   useEffect(() => {
-    if (!isOpen || !needsLoad || requestKey == null) return;
+    if (forceOpen && requestKey != null) setIsOpen(true);
+  }, [forceOpen, requestKey]);
+
+  const effectiveOpen = requestKey != null && (isOpen || forceOpen);
+
+  useEffect(() => {
+    if (!effectiveOpen || !needsLoad) return;
     const generation = ++generationRef.current;
     setNeedsLoad(false);
     setLoading(true);
@@ -56,13 +63,13 @@ export default function useLazyChangeLog(requestKey, fetchEntries, { errorMessag
       .finally(() => {
         if (generation === generationRef.current) setLoading(false);
       });
-  }, [errorMessage, isOpen, needsLoad, requestKey]);
+  }, [effectiveOpen, errorMessage, needsLoad]);
 
   const refresh = useCallback(() => setNeedsLoad(true), []);
   const toggle = useCallback(() => {
-    if (requestKey == null) return;
+    if (requestKey == null || forceOpen) return;
     setIsOpen(open => !open);
-  }, [requestKey]);
+  }, [forceOpen, requestKey]);
 
   return {
     entries,
@@ -70,7 +77,7 @@ export default function useLazyChangeLog(requestKey, fetchEntries, { errorMessag
     error,
     setError,
     hasLoaded,
-    isOpen,
+    isOpen: effectiveOpen,
     isStale: needsLoad && hasLoaded,
     loading,
     refresh,

@@ -149,6 +149,8 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
             setTouchedPropertyKeys(new Set());
         }, [initialRadicacionValues, initialActualizarValues]);
 
+        // Loaded with the form, not lazily: the receipt status of this response goes into every draft row. The
+        // log itself only toggles its visibility.
         useEffect(() => {
             if (isInitialRadicacion || !currentItem.id || !currentVersion) {
                 setChangeLogEntries([]);
@@ -441,6 +443,8 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                     onPersistedChange={handlePersistedChange}
                     onDelete={handleDeleteChangeLogEntry}
                     isEntryDeletable={isChangeLogEntryRevertible}
+                    collapsible
+                    entryCount={changeLogLoading && !changeLogEntries.length ? undefined : changeLogEntries.length}
                 />
                 <div className="row mb-3 text-center">
                     <div className="col-6">

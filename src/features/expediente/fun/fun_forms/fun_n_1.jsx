@@ -8,6 +8,7 @@ import { swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils
 import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
 import IdentificationChangeLogTable from './components/IdentificationChangeLogTable.jsx';
 import { getLatestEntryIdsByStream } from './components/changeLogColumns.js';
+import useLazyChangeLog from './components/useLazyChangeLog.js';
 import './fun_n_1.css';
 import { FUN_1_OPTIONS } from './funOptions';
 
@@ -253,13 +254,9 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
     const [dis_m_lic, setDisMLic] = useState(true);
     const currentFun1 = selectFun1ForVersion(currentItem, currentVersion);
     const isInitialRadicacion = currentFun1 == null;
-    const [changeLogEntries, setChangeLogEntries] = useState([]);
     const [changeLogDraftDetails, setChangeLogDraftDetails] = useState({});
     const [changeLogReceiptStatus, setChangeLogReceiptStatus] = useState('SIN DEFINIR');
-    const [changeLogLoading, setChangeLogLoading] = useState(false);
-    const [changeLogError, setChangeLogError] = useState('');
     const [deletingChangeLogEntryId, setDeletingChangeLogEntryId] = useState(null);
-    const [changeLogReloadToken, setChangeLogReloadToken] = useState(0);
     // One revert DELETE at a time for this table.
     const revertInFlightRef = useRef(false);
     // The option inputs are uncontrolled (defaultChecked/defaultValue), so a reverted value only shows after the card
@@ -384,31 +381,36 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
             setActualizarDiligenciadoPorKeys(initialActualizarDiligenciadoPorKeys);
         }, [initialActualizarDiligenciadoPor, initialActualizarDiligenciadoPorKeys]);
 
+        // The receipt status goes into every draft row, so it is loaded with the form; the saved entries load lazily.
         useEffect(() => {
             if (isInitialRadicacion || !currentItem.id || !currentVersion) {
-                setChangeLogEntries([]);
                 setChangeLogReceiptStatus('SIN DEFINIR');
-                return;
+                return undefined;
             }
-
             let cancelled = false;
-            setChangeLogLoading(true);
-            setChangeLogError('');
-            Promise.all([
-                FUNService.getIdentificationChangeLog(currentItem.id, currentVersion),
-                FUNService.getIdentificationReceiptStatus(currentItem.id, currentVersion),
-            ]).then(([entriesResponse, statusResponse]) => {
-                if (cancelled) return;
-                setChangeLogEntries(Array.isArray(entriesResponse.data) ? entriesResponse.data : []);
-                setChangeLogReceiptStatus(statusResponse.data?.status || 'SIN DEFINIR');
-            }).catch(() => {
-                if (!cancelled) setChangeLogError('No fue posible cargar la bitácora de cambios.');
-            }).finally(() => {
-                if (!cancelled) setChangeLogLoading(false);
-            });
-
+            FUNService.getIdentificationReceiptStatus(currentItem.id, currentVersion)
+                .then(response => {
+                    if (!cancelled) setChangeLogReceiptStatus(response.data?.status || 'SIN DEFINIR');
+                })
+                .catch(() => {
+                    if (!cancelled) setChangeLogReceiptStatus('SIN DEFINIR');
+                });
             return () => { cancelled = true; };
-        }, [currentItem.id, currentVersion, isInitialRadicacion, changeLogReloadToken]);
+        }, [currentItem.id, currentVersion, isInitialRadicacion]);
+
+        // Saved entries load on first open. Unsaved draft rows open the log and keep it open until they are saved.
+        const identificationLog = useLazyChangeLog(
+            !isInitialRadicacion && currentItem.id && currentVersion ? `${currentItem.id}:${currentVersion}` : null,
+            () => FUNService.getIdentificationChangeLog(currentItem.id, currentVersion)
+                .then(({ data }) => (Array.isArray(data) ? data : [])),
+            { forceOpen: identificationChangeDrafts.length > 0 },
+        );
+        const {
+            entries: changeLogEntries,
+            setEntries: setChangeLogEntries,
+            setError: setChangeLogError,
+            refresh: refreshChangeLog,
+        } = identificationLog;
 
         // The backend only reverts the newest identification entry of the version, whatever its field.
         const revertibleChangeLogIds = useMemo(
@@ -463,7 +465,7 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                 // The backend restores the previous value of the field, so the FUN and the log are reloaded.
                 await FUNService.deleteIdentificationChangeLog(id);
                 setChangeLogEntries(current => current.filter(entry => entry.id !== id));
-                setChangeLogReloadToken(token => token + 1);
+                refreshChangeLog();
                 awaitingRevertedItemRef.current = true;
                 requestUpdate(currentItem.id);
             } catch (error) {
@@ -472,7 +474,7 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                 revertInFlightRef.current = false;
                 setDeletingChangeLogEntryId(null);
             }
-        }, [currentItem.id, requestUpdate]);
+        }, [currentItem.id, refreshChangeLog, requestUpdate, setChangeLogEntries, setChangeLogError]);
 
         let _DILIGENCIADO_POR = (key, visible = true) => {
             if (!visible) return null;
@@ -1351,7 +1353,7 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                     .then(response => {
                         if (response.data === 'OK') {
                             swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
-                            setChangeLogReloadToken(token => token + 1);
+                            refreshChangeLog();
                             requestUpdate(currentItem.id)
                         } else {
                             swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -1384,13 +1386,18 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                 <IdentificationChangeLogTable
                     entries={changeLogEntries}
                     drafts={identificationChangeDrafts}
-                    loading={changeLogLoading}
-                    error={changeLogError}
+                    loading={identificationLog.loading}
+                    error={identificationLog.error}
+                    unavailable={identificationLog.unavailable}
                     requestResponsibleName={requestResponsibleName}
                     deletingEntryId={deletingChangeLogEntryId}
                     formatChangeValue={formatChangeLogValue}
                     isEntryDeletable={isChangeLogEntryRevertible}
                     keepVisible={!isInitialRadicacion}
+                    collapsible
+                    expanded={identificationLog.isOpen}
+                    onToggle={identificationLog.toggle}
+                    entryCount={identificationLog.hasLoaded ? changeLogEntries.length : undefined}
                     onDraftChange={handleDraftChange}
                     onPersistedInputChange={handlePersistedInputChange}
                     onPersistedChange={handlePersistedChange}

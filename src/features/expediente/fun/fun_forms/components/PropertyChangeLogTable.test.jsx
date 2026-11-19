@@ -155,3 +155,56 @@ describe('IdentificationChangeLogTable', () => {
     expect(screen.getByText('label:D')).toBeInTheDocument();
   });
 });
+
+describe('collapsible change log', () => {
+  const props = {
+    entries: [{ id: 12, targetId: '2.1 Dirección actual', previousValue: 'Calle 0', nextValue: 'Calle 1' }],
+    drafts: [],
+    loading: false,
+    error: '',
+    deletingEntryId: null,
+    onDraftChange: vi.fn(),
+    onPersistedInputChange: vi.fn(),
+    onPersistedChange: vi.fn(),
+    onDelete: vi.fn(),
+  };
+
+  it('starts closed with the count and toggles its rows', () => {
+    render(<PropertyChangeLogTable {...props} collapsible entryCount={1} />);
+
+    const toggle = screen.getByRole('button', { name: 'MOSTRAR BITÁCORA (1)' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Calle 0')).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(screen.getByText('Calle 0')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'OCULTAR BITÁCORA (1)' }));
+    expect(screen.queryByText('Calle 0')).toBeNull();
+  });
+
+  it('stays open with a pending badge and a disabled toggle while there are drafts', () => {
+    const { rerender } = render(<PropertyChangeLogTable
+      {...props}
+      collapsible
+      drafts={[{ targetKey: 'direccion', targetId: '2.1 Dirección actual' }, { targetKey: 'matricula', targetId: '2.2 Matrícula actual' }]}
+    />);
+
+    const toggle = screen.getByRole('button', { name: 'OCULTAR BITÁCORA' });
+    expect(toggle).toBeDisabled();
+    expect(screen.getByText('2 cambios pendientes')).toBeInTheDocument();
+    expect(screen.getByLabelText('category de cambio 2.2 Matrícula actual')).toBeInTheDocument();
+
+    rerender(<PropertyChangeLogTable {...props} collapsible drafts={[]} />);
+    expect(screen.getByRole('button', { name: 'OCULTAR BITÁCORA' })).not.toBeDisabled();
+    expect(screen.queryByText(/pendiente/)).toBeNull();
+  });
+
+  it('defers to a controlled open state', () => {
+    const onToggle = vi.fn();
+    render(<PropertyChangeLogTable {...props} collapsible expanded={false} onToggle={onToggle} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'MOSTRAR BITÁCORA' }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Calle 0')).toBeNull();
+  });
+});

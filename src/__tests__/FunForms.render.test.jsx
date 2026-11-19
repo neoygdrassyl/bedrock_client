@@ -273,6 +273,7 @@ describe('FunForms — Render (fun_n_1 through fun_n_4)', () => {
     await act(async () => {
       render(<MemoryRouter><FUNN2 {...props} /></MemoryRouter>);
     });
+    fireEvent.click(await screen.findByRole('button', { name: 'MOSTRAR BITÁCORA (1)' }));
 
     expect(await screen.findByText('María Pérez')).toBeInTheDocument();
     expect(screen.queryByText('Usuario que guardó el cambio')).not.toBeInTheDocument();
