@@ -129,12 +129,19 @@ describe('PartyChangeLogTable', () => {
 
   it('shows a local error in the opened panel when the request fails', async () => {
     const user = userEvent.setup();
-    getPartyChangeLog.mockRejectedValue({ response: { data: { message: 'No autorizado' } } });
+    let rejectRequest;
+    const request = new Promise((resolve, reject) => { rejectRequest = reject; });
+    getPartyChangeLog.mockReturnValue(request);
 
     renderChangeLog();
     await user.click(screen.getByRole('button', { name: /mostrar/i }));
+    await waitFor(() => expect(getPartyChangeLog).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      rejectRequest({ response: { data: { message: 'No autorizado' } } });
+      await request.catch(() => {});
+    });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No autorizado');
+    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('No autorizado');
   });
 
   it('degrades quietly when an older backend has no party change log route', async () => {

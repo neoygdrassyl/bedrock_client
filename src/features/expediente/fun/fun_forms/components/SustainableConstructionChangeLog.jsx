@@ -1,48 +1,36 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import FUNService from '../../../api/fun.service';
+import { Button } from '@/shared/ui/button';
+import { Icon } from '@/shared/components/icon';
 import { swalConfirm } from '@/shared/utils/swalAdapter';
 import SustainableConstructionChangeLogTable from './SustainableConstructionChangeLogTable.jsx';
 import { getLatestEntryIdsByStream } from './changeLogColumns.js';
-
-// An older backend without the route answers a bare 404 (no server message): the log simply stays hidden.
-const isMissingRoute = error => error?.response?.status === 404 && !error?.response?.data?.message;
+import useLazyChangeLog from './useLazyChangeLog.js';
 
 /**
- * Saved change log of the sustainable construction annex for one FUN version: loads it, lets the user edit the
- * category/support of an entry and revert the newest entry (the backend restores the previous value).
- * The annex form of this release does not send the R/A comparison, so it does not create new entries itself; the log
- * only shows when entries exist. `refreshToken` reloads it after the annex is saved.
+ * Saved change log of the sustainable construction annex for one FUN version, behind a toggle and loaded on first
+ * open. It lets the user edit the category/support of an entry and revert the newest entry (the backend restores the
+ * previous value). The annex form of this release does not send the R/A comparison, so it does not create new entries
+ * itself. A change of `refreshToken` (the annex was saved) reloads an open log or marks a closed one stale.
  */
 export default function SustainableConstructionChangeLog({ fun0Id, version, enabled, refreshToken, requestResponsibleName, requestUpdate }) {
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const contentId = useId();
+  const requestKey = enabled && fun0Id && version ? `${fun0Id}:${version}` : null;
+  const log = useLazyChangeLog(
+    requestKey,
+    () => FUNService.getSustainableConstructionChangeLog(fun0Id, version).then(({ data }) => data?.entries),
+  );
+  const { entries, setEntries, setError, refresh } = log;
   const [deletingEntryId, setDeletingEntryId] = useState(null);
-  const [reloadToken, setReloadToken] = useState(0);
+  // One revert DELETE at a time for this table.
+  const revertInFlightRef = useRef(false);
 
+  const previousRefreshToken = useRef(refreshToken);
   useEffect(() => {
-    if (!enabled || !fun0Id || !version) {
-      setEntries([]);
-      setError('');
-      return undefined;
-    }
-    let cancelled = false;
-    setLoading(true);
-    setError('');
-    FUNService.getSustainableConstructionChangeLog(fun0Id, version)
-      .then(({ data }) => {
-        if (!cancelled) setEntries(Array.isArray(data?.entries) ? data.entries : []);
-      })
-      .catch((requestError) => {
-        if (cancelled) return;
-        setEntries([]);
-        if (!isMissingRoute(requestError)) setError('No fue posible cargar la bitácora de cambios.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [enabled, fun0Id, version, refreshToken, reloadToken]);
+    if (previousRefreshToken.current === refreshToken) return;
+    previousRefreshToken.current = refreshToken;
+    refresh();
+  }, [refresh, refreshToken]);
 
   // The backend only reverts the newest sustainable construction entry of the version.
   const revertibleIds = useMemo(() => getLatestEntryIdsByStream(entries, () => 'sustainable'), [entries]);
@@ -50,49 +38,63 @@ export default function SustainableConstructionChangeLog({ fun0Id, version, enab
 
   const handlePersistedInputChange = useCallback((id, field, value) => {
     setEntries(current => current.map(entry => (entry.id === id ? { ...entry, [field]: value } : entry)));
-  }, []);
+  }, [setEntries]);
 
   const handlePersistedChange = useCallback((id, field, value) => {
     setError('');
     FUNService.updateSustainableConstructionChangeLog(fun0Id, id, { [field]: value })
       .then(({ data }) => setEntries(current => current.map(entry => (entry.id === id ? data : entry))))
       .catch(() => setError('No fue posible guardar el campo de la bitácora.'));
-  }, [fun0Id]);
+  }, [fun0Id, setEntries, setError]);
 
   const handleDelete = useCallback(async (id) => {
-    const confirmation = await swalConfirm({
-      title: '¿Revertir cambio?',
-      text: 'El anexo volverá al valor anterior y este registro de bitácora se consumirá.',
-      confirmButtonText: 'Revertir cambio',
-    });
-    if (!confirmation.isConfirmed) return;
-    setDeletingEntryId(id);
-    setError('');
+    if (revertInFlightRef.current) return;
+    revertInFlightRef.current = true;
     try {
+      const confirmation = await swalConfirm({
+        title: '¿Revertir cambio?',
+        text: 'El anexo volverá al valor anterior y este registro de bitácora se consumirá.',
+        confirmButtonText: 'Revertir cambio',
+      });
+      if (!confirmation.isConfirmed) return;
+      setDeletingEntryId(id);
+      setError('');
       await FUNService.deleteSustainableConstructionChangeLog(fun0Id, id);
       setEntries(current => current.filter(entry => entry.id !== id));
-      setReloadToken(token => token + 1);
+      refresh();
       requestUpdate?.(fun0Id);
     } catch (requestError) {
       setError(requestError?.response?.data?.message || 'No fue posible revertir el cambio de la bitácora.');
     } finally {
+      revertInFlightRef.current = false;
       setDeletingEntryId(null);
     }
-  }, [fun0Id, requestUpdate]);
+  }, [fun0Id, refresh, requestUpdate, setEntries, setError]);
 
-  if (!enabled) return null;
+  if (!requestKey) return null;
 
-  return <SustainableConstructionChangeLogTable
-    entries={entries}
-    drafts={[]}
-    loading={loading}
-    error={error}
-    requestResponsibleName={requestResponsibleName}
-    deletingEntryId={deletingEntryId}
-    isEntryDeletable={isEntryDeletable}
-    onDraftChange={() => {}}
-    onPersistedInputChange={handlePersistedInputChange}
-    onPersistedChange={handlePersistedChange}
-    onDelete={handleDelete}
-  />;
+  return <section className="mt-4" aria-label="Bitácora de construcción sostenible">
+    <Button type="button" variant="outline" size="sm" data-correction-history-toggle aria-expanded={log.isOpen} aria-controls={contentId} onClick={log.toggle}>
+      <Icon name="history" size={16} /> {log.isOpen ? 'Ocultar bitácora de construcción sostenible' : 'Bitácora de construcción sostenible'}
+    </Button>
+    <div id={contentId} hidden={!log.isOpen}>
+      {log.isOpen && log.unavailable
+        ? <p className="mt-3 px-3 py-2 text-xs text-muted-foreground" role="status">La bitácora de cambios no está disponible en este servidor.</p>
+        : null}
+      {log.isOpen && !log.unavailable ? <SustainableConstructionChangeLogTable
+        entries={entries}
+        drafts={[]}
+        loading={log.loading}
+        error={log.error}
+        requestResponsibleName={requestResponsibleName}
+        deletingEntryId={deletingEntryId}
+        isEntryDeletable={isEntryDeletable}
+        keepVisible
+        onDraftChange={() => {}}
+        onPersistedInputChange={handlePersistedInputChange}
+        onPersistedChange={handlePersistedChange}
+        onDelete={handleDelete}
+      /> : null}
+    </div>
+  </section>;
 }

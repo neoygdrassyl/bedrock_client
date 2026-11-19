@@ -260,6 +260,17 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
     const [changeLogError, setChangeLogError] = useState('');
     const [deletingChangeLogEntryId, setDeletingChangeLogEntryId] = useState(null);
     const [changeLogReloadToken, setChangeLogReloadToken] = useState(0);
+    // One revert DELETE at a time for this table.
+    const revertInFlightRef = useRef(false);
+    // The option inputs are uncontrolled (defaultChecked/defaultValue), so a reverted value only shows after the card
+    // grid remounts. The remount waits for the refreshed FUN that requestUpdate delivers after the revert.
+    const awaitingRevertedItemRef = useRef(false);
+    const [revertRemountKey, setRevertRemountKey] = useState(0);
+    useEffect(() => {
+        if (!awaitingRevertedItemRef.current) return;
+        awaitingRevertedItemRef.current = false;
+        setRevertRemountKey(key => key + 1);
+    }, [currentItem]);
     const requestResponsibleName = useMemo(() => {
         const responsibles = Array.isArray(currentItem.fun_53s) ? currentItem.fun_53s : [];
         const responsible = responsibles.find(item => Number(item.version) === Number(currentVersion));
@@ -437,24 +448,28 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
         }, []);
 
         const handleDeleteChangeLogEntry = useCallback(async (id) => {
-            const confirmation = await swalConfirm({
-                title: '¿Revertir cambio?',
-                text: 'La identificación volverá al valor anterior y este registro de bitácora se consumirá.',
-                confirmButtonText: 'Revertir cambio',
-            });
-            if (!confirmation.isConfirmed) return;
-
-            setDeletingChangeLogEntryId(id);
-            setChangeLogError('');
+            if (revertInFlightRef.current) return;
+            revertInFlightRef.current = true;
             try {
+                const confirmation = await swalConfirm({
+                    title: '¿Revertir cambio?',
+                    text: 'La identificación volverá al valor anterior y este registro de bitácora se consumirá.',
+                    confirmButtonText: 'Revertir cambio',
+                });
+                if (!confirmation.isConfirmed) return;
+
+                setDeletingChangeLogEntryId(id);
+                setChangeLogError('');
                 // The backend restores the previous value of the field, so the FUN and the log are reloaded.
                 await FUNService.deleteIdentificationChangeLog(id);
                 setChangeLogEntries(current => current.filter(entry => entry.id !== id));
                 setChangeLogReloadToken(token => token + 1);
+                awaitingRevertedItemRef.current = true;
                 requestUpdate(currentItem.id);
             } catch (error) {
                 setChangeLogError(error?.response?.data?.message || 'No fue posible revertir el cambio de la bitácora.');
             } finally {
+                revertInFlightRef.current = false;
                 setDeletingChangeLogEntryId(null);
             }
         }, [currentItem.id, requestUpdate]);
@@ -1353,7 +1368,7 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
         return (<>
             <fieldset ref={previewScopeRef} onChange={handlePreviewFormChange} className="p-3 funn1-form">
                 <FunUpdateSectionLegend id="funn_1" step="1">Identificación de la Solicitud</FunUpdateSectionLegend>
-                <div className="funn1-card-grid">
+                <div key={revertRemountKey} className="funn1-card-grid">
                     {_CARD('tipo')}
                     {_CARD('tramite')}
                     {_CARD('m_urb')}

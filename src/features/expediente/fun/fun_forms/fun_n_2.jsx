@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import FUNService from '../../api/fun.service'
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/components/icon';
@@ -135,6 +135,8 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
          const [changeLogError, setChangeLogError] = useState('');
          const [deletingChangeLogEntryId, setDeletingChangeLogEntryId] = useState(null);
          const [changeLogReloadToken, setChangeLogReloadToken] = useState(0);
+         // One revert DELETE at a time for this table.
+         const revertInFlightRef = useRef(false);
          const requestResponsibleName = useMemo(() => {
              const responsibles = Array.isArray(currentItem.fun_53s) ? currentItem.fun_53s : [];
              const responsible = responsibles.find(item => Number(item.version) === Number(currentVersion));
@@ -260,16 +262,18 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
         ), [changeLogEntries]);
         const isChangeLogEntryRevertible = useCallback(entry => revertibleChangeLogIds.has(entry.id), [revertibleChangeLogIds]);
         const handleDeleteChangeLogEntry = useCallback(async (id) => {
-            const confirmation = await swalConfirm({
-                title: '¿Revertir cambio?',
-                text: 'El predio volverá al valor anterior y este registro de bitácora se consumirá.',
-                confirmButtonText: 'Revertir cambio',
-            });
-            if (!confirmation.isConfirmed) return;
-
-            setDeletingChangeLogEntryId(id);
-            setChangeLogError('');
+            if (revertInFlightRef.current) return;
+            revertInFlightRef.current = true;
             try {
+                const confirmation = await swalConfirm({
+                    title: '¿Revertir cambio?',
+                    text: 'El predio volverá al valor anterior y este registro de bitácora se consumirá.',
+                    confirmButtonText: 'Revertir cambio',
+                });
+                if (!confirmation.isConfirmed) return;
+
+                setDeletingChangeLogEntryId(id);
+                setChangeLogError('');
                 // The backend restores the previous property value, so the FUN and the log are reloaded.
                 await FUNService.deletePropertyChangeLog(id);
                 setChangeLogEntries(current => current.filter(entry => entry.id !== id));
@@ -278,6 +282,7 @@ const FUNN2 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
             } catch (error) {
                 setChangeLogError(error?.response?.data?.message || 'No fue posible revertir el cambio de la bitácora.');
             } finally {
+                revertInFlightRef.current = false;
                 setDeletingChangeLogEntryId(null);
             }
         }, [currentItem.id, requestUpdate]);

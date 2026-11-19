@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import FUNService from '../../api/fun.service'
 import { Button } from '@/shared/ui/button';
 import DataTable from '@/shared/components/data-table-bridge';
@@ -6,6 +6,7 @@ import { Icon } from '@/shared/components/icon';
 import { swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 import FunUpdateSectionLegend from './components/FunUpdateSectionLegend.jsx';
 import TraditionalBoundaryHistory from './components/TraditionalBoundaryHistory.jsx';
+import useLazyChangeLog from './components/useLazyChangeLog.js';
 
 const BOUNDARY_TYPES = [
   { value: 'TRADICIONAL', title: 'Linderos Tradicionales', internal: false },
@@ -14,46 +15,53 @@ const BOUNDARY_TYPES = [
 const DIRECTIONS = ['NORTE', 'SUR', 'ORIENTE', 'OCCIDENTE'];
 const POINT_LABEL_PATTERN = /^[A-Za-z0-9]+$/;
 
-// An older backend without the history route answers a bare 404 (no server message).
-const isMissingRoute = error => error?.response?.status === 404 && !error?.response?.data?.message;
+const TECHNICAL_INPUT_IDS = ['lindero', 'puntoInicialEtiqueta', 'puntoInicialX', 'puntoInicialY', 'puntoFinalEtiqueta', 'puntoFinalX', 'puntoFinalY', 'distancia', 'rumbo', 'colindante']
+  .map(field => `f_4t_${field}`);
+
+// The boundary inputs are uncontrolled and are no longer remounted on every render, so a successful create clears
+// them explicitly (the direction goes back to its default).
+function clearBoundaryInputs(ids) {
+  ids.forEach(id => {
+    const input = document.getElementById(id);
+    if (input) input.value = input.tagName === 'SELECT' ? 'NORTE' : '';
+  });
+}
 
 const FUNN4 = ({ swaMsg, currentItem, currentVersion, requestUpdate }) => {
-  const [boundaryHistory, setBoundaryHistory] = useState([]);
-  const [isBoundaryHistoryOpen, setIsBoundaryHistoryOpen] = useState(false);
-  const [isBoundaryHistoryLoading, setIsBoundaryHistoryLoading] = useState(false);
-  const [boundaryHistoryError, setBoundaryHistoryError] = useState('');
-  const [isBoundaryHistoryUnavailable, setIsBoundaryHistoryUnavailable] = useState(false);
-  const [historyReloadKey, setHistoryReloadKey] = useState(0);
+  const boundaryHistory = useLazyChangeLog(
+    currentItem.id || null,
+    () => FUNService.getTraditionalBoundaryChangeLog(currentItem.id).then(response => response.data),
+    { errorMessage: 'No fue posible cargar el historial de linderos.' },
+  );
+  // One create at a time: a second click while saving would create a duplicate boundary.
+  const createInFlightRef = useRef(false);
+  const [isCreating, setIsCreating] = useState(false);
 
-  useEffect(() => {
-    setBoundaryHistory([]);
-    setBoundaryHistoryError('');
-    setIsBoundaryHistoryUnavailable(false);
-    setIsBoundaryHistoryOpen(false);
-  }, [currentItem.id]);
-
-  useEffect(() => {
-    if (!currentItem.id) return undefined;
-    let cancelled = false;
-    setIsBoundaryHistoryLoading(true);
-    setBoundaryHistoryError('');
-    FUNService.getTraditionalBoundaryChangeLog(currentItem.id)
+  const submitCreate = (request, inputIds, afterSuccess) => {
+    if (createInFlightRef.current) return;
+    createInFlightRef.current = true;
+    setIsCreating(true);
+    swalLoading({ title: swaMsg.title_wait, text: swaMsg.text_wait });
+    Promise.resolve()
+      .then(request)
       .then(response => {
-        if (cancelled) return;
-        setBoundaryHistory(Array.isArray(response.data) ? response.data : []);
-        setIsBoundaryHistoryUnavailable(false);
+        if (response.data === 'OK') {
+          swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
+          clearBoundaryInputs(inputIds);
+          afterSuccess?.();
+          requestUpdate(currentItem.id);
+        } else {
+          swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
+        }
       })
-      .catch(error => {
-        if (cancelled) return;
-        setBoundaryHistory([]);
-        if (isMissingRoute(error)) setIsBoundaryHistoryUnavailable(true);
-        else setBoundaryHistoryError(error?.response?.data?.message || 'No fue posible cargar el historial de linderos.');
+      .catch(() => {
+        swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
       })
       .finally(() => {
-        if (!cancelled) setIsBoundaryHistoryLoading(false);
+        createInFlightRef.current = false;
+        setIsCreating(false);
       });
-    return () => { cancelled = true; };
-  }, [currentItem.id, historyReloadKey]);
+  };
 
   const requestResponsibleName = useMemo(() => {
     const responsible = Array.isArray(currentItem.fun_53s)
@@ -86,21 +94,11 @@ const FUNN4 = ({ swaMsg, currentItem, currentVersion, requestUpdate }) => {
     formData.set('longitud', longitud);
     formData.set('colinda', colinda);
 
-    swalLoading({ title: swaMsg.title_wait, text: swaMsg.text_wait });
-    const request = tipo === 'TECNICO'
-      ? FUNService.create_fun4Technical(formData)
-      : FUNService.create_fun4(formData);
-    request.then(response => {
-      if (response.data === 'OK') {
-        swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
-        if (tipo !== 'TECNICO') setHistoryReloadKey(key => key + 1);
-        requestUpdate(currentItem.id);
-      } else {
-        swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
-      }
-    }).catch(() => {
-      swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
-    });
+    submitCreate(
+      () => (tipo === 'TECNICO' ? FUNService.create_fun4Technical(formData) : FUNService.create_fun4(formData)),
+      [`f_41_${suffix}`, `f_42_${suffix}`, `f_43_${suffix}`],
+      tipo === 'TECNICO' ? undefined : boundaryHistory.refresh,
+    );
   };
 
   const createTechnicalBoundary = () => {
@@ -119,17 +117,7 @@ const FUNN4 = ({ swaMsg, currentItem, currentVersion, requestUpdate }) => {
     formData.set('fun0Id', currentItem.id);
     Object.entries(values).forEach(([field, value]) => formData.set(field, value));
 
-    swalLoading({ title: swaMsg.title_wait, text: swaMsg.text_wait });
-    FUNService.create_fun4Technical(formData).then(response => {
-      if (response.data === 'OK') {
-        swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
-        requestUpdate(currentItem.id);
-      } else {
-        swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
-      }
-    }).catch(() => {
-      swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
-    });
+    submitCreate(() => FUNService.create_fun4Technical(formData), TECHNICAL_INPUT_IDS);
   };
 
   const deleteBoundary = (id, tipo) => {
@@ -145,7 +133,7 @@ const FUNN4 = ({ swaMsg, currentItem, currentVersion, requestUpdate }) => {
       request.then(response => {
         if (response.data === 'OK') {
           swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
-          if (tipo !== 'TECNICO') setHistoryReloadKey(key => key + 1);
+          if (tipo !== 'TECNICO') boundaryHistory.refresh();
           requestUpdate(currentItem.id);
         } else {
           swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -249,7 +237,7 @@ const FUNN4 = ({ swaMsg, currentItem, currentVersion, requestUpdate }) => {
         </div>
       </div>}
       <div className="mt-3 text-right">
-        <Button size="sm" onClick={internal ? createTechnicalBoundary : () => createBoundary(value)}><Icon name="file-alt" size={16} /> AÑADIR ITEM</Button>
+        <Button size="sm" disabled={isCreating} onClick={internal ? createTechnicalBoundary : () => createBoundary(value)}><Icon name="file-alt" size={16} /> AÑADIR ITEM</Button>
       </div>
     </section>;
   };
@@ -276,13 +264,14 @@ const FUNN4 = ({ swaMsg, currentItem, currentVersion, requestUpdate }) => {
       />
     </div>
     <TraditionalBoundaryHistory
-      entries={boundaryHistory}
-      error={boundaryHistoryError}
-      loading={isBoundaryHistoryLoading}
-      unavailable={isBoundaryHistoryUnavailable}
+      entries={boundaryHistory.entries}
+      error={boundaryHistory.error}
+      loading={boundaryHistory.loading}
+      unavailable={boundaryHistory.unavailable}
+      hasLoaded={boundaryHistory.hasLoaded}
       requestResponsibleName={requestResponsibleName}
-      expanded={isBoundaryHistoryOpen}
-      onToggle={() => setIsBoundaryHistoryOpen(open => !open)}
+      expanded={boundaryHistory.isOpen}
+      onToggle={boundaryHistory.toggle}
     />
     <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
       {renderBoundaryBox(BOUNDARY_TYPES[1])}
