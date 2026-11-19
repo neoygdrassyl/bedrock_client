@@ -1,8 +1,7 @@
-import { Button } from '@/shared/ui/button';
-import { Icon } from '@/shared/components/icon';
 import { getRequiredExperienceYears } from './professionalResponsibility.constants';
 import { registryCertificateFor } from './registryValidityAutofill';
 import { SOURCE, ownPostgraduateApplies } from './registryPostgraduateAutofill';
+import { MISSING, MISSING_CELL_HINT, missingDataOf } from './professionalMissingData';
 
 const baseColumns = [
   'Actúa en calidad de', 'Nombre', 'CC/NIT', 'Teléfono', 'Correo', 'Matrícula', 'Exp. matrícula',
@@ -17,6 +16,10 @@ const compactColumnClasses = {
 const text = value => value === undefined || value === null || value === '' ? 'Sin registro' : String(value);
 const isTrue = value => value === true || value === 1 || value === '1' || value === 'true';
 const years = value => `${Math.trunc(Number(value || 0) / 12)} año(s)`;
+// A missing value the legal module cannot fill: a muted warning tone and a tooltip saying where it is entered.
+const MISSING_CELL = 'text-amber-700 dark:text-amber-400';
+const missingProps = missing => (missing ? { className: MISSING_CELL, title: MISSING_CELL_HINT, 'data-missing': 'true' } : {});
+const Cell = ({ missing, children }) => <span {...missingProps(missing)}>{children}</span>;
 const postgraduateApplies = ownPostgraduateApplies;
 // Without a state function (a caller that does not know the expediente) the cell shows the stored value.
 const storedPostgraduateState = professional => ({ applies: postgraduateApplies(professional), source: SOURCE.STORED, hint: '', reason: 'REGISTRADO' });
@@ -93,13 +96,11 @@ function valueOrRenderer(renderer, professional, fallback) {
 export default function ProfessionalVerificationGrid({
   professionals = [],
   legalFilingDate,
-  onEdit,
   renderCertificateStatus,
   renderPostgraduate,
   renderSignatureOriginal,
   renderSignaturePlans,
   renderSignatureMatches,
-  readOnly = false,
   registryCertificates = null,
   postgraduateStateFor = storedPostgraduateState,
 }) {
@@ -115,8 +116,7 @@ export default function ProfessionalVerificationGrid({
           <th rowSpan="2" aria-label="Se reconoce la calidad" className="w-16 whitespace-normal border-b border-r border-slate-400 px-1 py-1 text-center text-[10px] font-semibold uppercase leading-tight dark:border-slate-600">Se reconoce<br />calidad</th>
           <th colSpan="3" className="border-b border-r border-slate-400 px-1 py-1 text-center text-[10px] font-semibold uppercase dark:border-slate-600">Firmas</th>
           <th rowSpan="2" aria-label="Se reconoce para la actuación" className="w-16 whitespace-normal border-b border-r border-slate-400 px-1 py-1 text-center text-[10px] font-semibold uppercase leading-tight dark:border-slate-600">Se reconoce<br />actuación</th>
-          <th rowSpan="2" className="border-b border-r border-slate-400 px-1 py-1 text-center text-[10px] font-semibold uppercase dark:border-slate-600">Estado</th>
-          <th rowSpan="2" className="border-b border-slate-400 px-1 py-1 text-center text-[10px] font-semibold uppercase dark:border-slate-600">Acción</th>
+          <th rowSpan="2" className="border-b border-slate-400 px-1 py-1 text-center text-[10px] font-semibold uppercase dark:border-slate-600">Estado</th>
         </tr>
         <tr>
           {[...certificateColumns, ...experienceColumns, ...signatureColumns].map((column, index) => <th key={`${column}-${index}`} className={`border-b border-r border-slate-400 px-1 py-1 text-center text-[10px] font-semibold uppercase dark:border-slate-600 ${compactColumnClasses[column] || ''}`}>{column}</th>)}
@@ -141,23 +141,25 @@ export default function ProfessionalVerificationGrid({
           const professionalActionRecognitionStatus = getProfessionalActionRecognitionStatus(judged);
           const signatureOriginal = isTrue(professional.signature_original_fun) ? 'Sí' : 'No';
           const signatureMatches = isTrue(professional.signature_matches_plans) ? 'Sí' : 'No';
+          const missing = missingDataOf(professional, { certificate: { id: certificateId, date: certificateDate }, postgraduateApplies: postgraduateState.applies });
+          const lacks = item => missing.includes(item);
           return <tr key={professional.id || `${professional.role}-${fullName}`} className="group hover:bg-slate-50 dark:hover:bg-slate-800/40">
             <td className="sticky left-0 z-10 border-b border-r border-border bg-white px-2 py-1 font-semibold dark:bg-slate-900">{text(professional.role)}</td>
             <td className="border-b border-r border-border px-2 py-1">{fullName}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{text(professional.id_number)}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{text(professional.number)}</td>
             <td className="border-b border-r border-border px-2 py-1">{text(professional.email)}</td>
-            <td className="border-b border-r border-border px-2 py-1 text-center">{text(professional.registration)}</td>
-            <td className="border-b border-r border-border px-2 py-1 text-center">{text(professional.registration_date)}</td>
+            <td className="border-b border-r border-border px-2 py-1 text-center"><Cell missing={lacks(MISSING.REGISTRATION)}>{text(professional.registration)}</Cell></td>
+            <td className="border-b border-r border-border px-2 py-1 text-center"><Cell missing={lacks(MISSING.REGISTRATION_DATE)}>{text(professional.registration_date)}</Cell></td>
             <td className="border-b border-r border-border px-2 py-1 text-center" title={registryCertificate ? 'Tomado del certificado más reciente en BD PROFESIONALES. Se guarda en el expediente al actualizar el profesional.' : undefined}>
-              {text(certificateId)}
+              <Cell missing={lacks(MISSING.CERTIFICATE) && !String(certificateId ?? '').trim()}>{text(certificateId)}</Cell>
               {registryCertificate ? <span className="block text-[9px] font-semibold uppercase leading-tight text-sky-700 dark:text-sky-400" data-registry-certificate>BD PROFESIONALES</span> : null}
             </td>
-            <td className="w-16 break-words border-b border-r border-border px-2 py-1 text-center">{text(certificateDate)}</td>
+            <td className="w-16 break-words border-b border-r border-border px-2 py-1 text-center"><Cell missing={lacks(MISSING.CERTIFICATE) && !String(certificateDate ?? '').trim()}>{text(certificateDate)}</Cell></td>
             <td className={`w-16 border-b border-r border-border px-2 py-1 text-center font-semibold ${registrationValidity === 'yes' ? 'text-emerald-700' : registrationValidity === 'no' ? 'text-destructive' : 'text-muted-foreground'}`}>{registrationValidity === 'yes' ? 'Sí' : registrationValidity === 'no' ? 'No' : 'Pendiente'}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center text-muted-foreground">{valueOrRenderer(renderCertificateStatus, professional, certificateStatus)}</td>
             <td className="w-24 whitespace-normal border-b border-r border-border px-2 py-1 text-center leading-tight">{requiredExperienceLabel(professional.role)}</td>
-            <td className="w-20 border-b border-r border-border px-2 py-1 text-center">{years(professional.expirience)}</td>
+            <td className="w-20 border-b border-r border-border px-2 py-1 text-center">{lacks(MISSING.EXPERIENCE) ? <Cell missing>Sin registro</Cell> : years(professional.expirience)}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{renderPostgraduate ? renderPostgraduate(professional) : <PostgraduateBadge state={postgraduateState} />}</td>
             <td className={`w-20 border-b border-r border-border px-2 py-1 text-center font-semibold ${experienceStatus === 'ACEPTADO' ? 'text-emerald-700' : 'text-destructive'}`}>{experienceStatus}</td>
             <td className={`border-b border-r border-border px-2 py-1 text-center font-semibold ${professionalQualityStatus === 'SI' ? 'text-emerald-700' : 'text-destructive'}`}>{professionalQualityStatus}</td>
@@ -165,10 +167,9 @@ export default function ProfessionalVerificationGrid({
             <td className="border-b border-r border-border px-2 py-1 text-center">{valueOrRenderer(renderSignaturePlans, professional, isTrue(professional.signature_original_plans) ? 'Sí' : 'No')}</td>
             <td className="border-b border-r border-border px-2 py-1 text-center">{valueOrRenderer(renderSignatureMatches, professional, signatureMatches)}</td>
             <td className={`border-b border-r border-border px-2 py-1 text-center font-semibold ${professionalActionRecognitionStatus === 'SI' ? 'text-emerald-700' : 'text-destructive'}`}>{professionalActionRecognitionStatus}</td>
-            <td className={`border-b border-r border-border px-2 py-1 text-center font-semibold ${professionalActiveStatus === 'ACTIVO' ? 'text-emerald-700' : 'text-destructive'}`}>{professionalActiveStatus}</td>
-            <td className="border-b border-border px-2 py-1 text-center">{readOnly ? <span className="text-muted-foreground">Solo lectura</span> : onEdit ? <Button type="button" variant="ghost" size="sm" className="h-6 w-6 p-0" aria-label={`Editar ${fullName}`} onClick={() => onEdit(professional)}><Icon name="edit" size={13} /></Button> : null}</td>
+            <td className={`border-b border-border px-2 py-1 text-center font-semibold ${professionalActiveStatus === 'ACTIVO' ? 'text-emerald-700' : 'text-destructive'}`}>{professionalActiveStatus}</td>
           </tr>;
-        }) : <tr><td colSpan="22" className="h-24 px-4 text-center text-sm text-muted-foreground">No hay profesionales registrados. Añada un profesional para comenzar.</td></tr>}
+        }) : <tr><td colSpan="21" className="h-24 px-4 text-center text-sm text-muted-foreground">No hay profesionales registrados. Añada un profesional para comenzar.</td></tr>}
       </tbody>
     </table>
   </div>;

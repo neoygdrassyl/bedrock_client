@@ -157,12 +157,4 @@ describe('ProfessionalDataGrid BD PROFESIONALES validity autofill', () => {
     expect(data.get('registration_certificate_id')).toBe('');
     expect(data.get('registration_certificate_date')).toBe('');
   });
-
-  test('the edit form opens with the shown registry certificate', async () => {
-    renderGrid(NEW_FILING);
-    await waitFor(() => expect(certificateCells().id).toHaveTextContent('CVAD-2026-1'));
-    fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-    expect(screen.getByLabelText('ID certificado vigencia')).toHaveValue('CVAD-2026-1');
-    expect(screen.getByLabelText('Fecha certificado vigencia')).toHaveValue('2026-10-01');
-  });
 });

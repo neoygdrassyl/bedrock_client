@@ -57,13 +57,11 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     expect(getExperienceStatus({ ...professional, postgraduate_applicable: true })).toBe('ACEPTADO');
   });
 
-  test('POSTGRADO is never an editable control, in the grid or in the edit form', async () => {
+  test('POSTGRADO is never an editable control', async () => {
     renderGrid(NEW_FILING);
     await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'APLICA'));
     expect(within(experienceCells().postgraduate).queryByRole('combobox')).toBeNull();
     expect(screen.queryByRole('combobox', { name: /Postgrado/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-    expect(screen.queryByLabelText('Estudios de postgrado')).toBeNull();
   });
 
   test('a new radication shows the registry APLICA with its marker and degrees, and ESTADO follows it', async () => {
@@ -129,18 +127,13 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
     expect(badge().getAttribute('title')).toMatch(/vínculo confiable/);
   });
 
-  test('inline saves and the edit form never send postgraduate_applicable', async () => {
+  test('inline saves never send postgraduate_applicable', async () => {
     FUNService.update_52.mockResolvedValue({ data: 'OK' });
     renderGrid(NEW_FILING);
     await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'APLICA'));
     fireEvent.change(screen.getByRole('combobox', { name: 'FUN — JUAN' }), { target: { value: '1' } });
     await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(1));
     expect(FUNService.update_52.mock.calls[0][1].has('postgraduate_applicable')).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-    fireEvent.change(screen.getByLabelText('Años'), { target: { value: '9' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
-    await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(2));
-    expect(FUNService.update_52.mock.calls[1][1].has('postgraduate_applicable')).toBe(false);
   });
 
   test('state rules: loading keeps the stored value; a role without postgraduate says so', () => {
@@ -165,32 +158,22 @@ describe('ProfessionalDataGrid automatic POSTGRADO from BD PROFESIONALES', () =>
       expect(FUNService.update_52.mock.calls[0][1].get('postgraduate_applicable')).toBe('1');
     });
 
-    test('other inline saves send the stored value as before; the edit form never sends it', async () => {
+    test('other inline saves send the stored value as before', async () => {
       FUNService.update_52.mockResolvedValue({ data: 'OK' });
       renderGrid(HISTORIC_FILING, [{ ...professional, postgraduate_applicable: true }]);
       await screen.findByRole('combobox', { name: 'Postgrado — JUAN' });
       fireEvent.change(screen.getByRole('combobox', { name: 'FUN — JUAN' }), { target: { value: '1' } });
       await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(1));
       expect(FUNService.update_52.mock.calls[0][1].get('postgraduate_applicable')).toBe('1');
-      fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-      fireEvent.change(screen.getByLabelText('Años'), { target: { value: '9' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
-      await waitFor(() => expect(FUNService.update_52).toHaveBeenCalledTimes(2));
-      expect(FUNService.update_52.mock.calls[1][1].has('postgraduate_applicable')).toBe(false);
     });
   });
 
-  test('the registry is asked again after the edit form saves and when the window regains focus', async () => {
-    FUNService.update_52.mockResolvedValue({ data: 'OK' });
+  test('the registry is asked again when the window regains focus', async () => {
     renderGrid(NEW_FILING);
     await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole('button', { name: 'Editar JUAN PEREZ' }));
-    fireEvent.change(screen.getByLabelText('Años'), { target: { value: '9' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar profesional' }));
-    await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(2));
     fetchPostgraduateEligibility.mockResolvedValue(judged());
     fireEvent.focus(window);
-    await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(fetchPostgraduateEligibility).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(badge()).toHaveAttribute('data-postgraduate-state', 'NO_APLICA'));
   });
 
