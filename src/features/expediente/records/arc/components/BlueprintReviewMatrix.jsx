@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/components/icon';
 import { LegacyModal as Modal } from '@/shared/components/legacy-modal';
-import { swalConfirm, swalFormDialog, swalInfo } from '@/shared/utils/swalAdapter';
+import { swalConfirm, swalInfo } from '@/shared/utils/swalAdapter';
 
 const BANDS = [
     { title: 'Rótulo', criteria: ['Dirección', 'Firmas', 'Matrículas', 'Escala', 'Modalidad de licencia'] },
@@ -115,13 +115,10 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
     const gridId = useId().replaceAll(':', '');
     const [review, setReview] = useState(() => normalizeReview(savedReview));
     const [filter, setFilter] = useState('all');
-    const [activeObservationId, setActiveObservationId] = useState(null);
-    const [draftObservation, setDraftObservation] = useState('');
-    const [draftCriterionId, setDraftCriterionId] = useState('');
+    const [observationsPanelOpen, setObservationsPanelOpen] = useState(false);
     const [validationError, setValidationError] = useState('');
     const [bulkActionActive, setBulkActionActive] = useState(false);
     const [bulkActionApplying, setBulkActionApplying] = useState(false);
-    const [activeVerificationObservation, setActiveVerificationObservation] = useState(null);
     const [generalObservationsOpen, setGeneralObservationsOpen] = useState(false);
     const [professionalsOpen, setProfessionalsOpen] = useState(false);
     const [draftGeneralObservation, setDraftGeneralObservation] = useState('');
@@ -193,38 +190,13 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
     function showBulkActionInfo() {
         swalInfo({
             title: 'Actuación masiva',
-            html: '<p>Active esta opción para aplicar un estado a todos los planos de un mismo criterio.</p><p>Cada cambio requiere confirmación y afecta todos los planos cargados, aunque haya filtros activos.</p><p>Para guardar <strong>No cumple</strong>, agregue al menos una observación asociada al criterio en cualquier plano.</p>',
+            html: '<p>Active esta opción para aplicar un estado a todos los planos de un mismo criterio.</p><p>Cada cambio requiere confirmación y afecta todos los planos cargados, aunque haya filtros activos.</p><p>Para guardar, cada ítem marcado como <strong>No cumple</strong> debe tener su observación en OBSERVACIONES.</p>',
         });
     }
 
     function updateVerification(id, state) {
         if (readOnly) return;
         setReview(current => ({ ...current, verifications: { ...current.verifications, [id]: current.verifications[id] === state ? 'pending' : state } }));
-    }
-
-    async function addVerificationObservation(item) {
-        if (readOnly) return;
-        try {
-            const result = await swalFormDialog({
-                title: 'Añadir observación',
-                input: 'textarea',
-                inputLabel: item.label,
-                inputPlaceholder: 'Escriba la observación',
-                inputValidator: value => value?.trim() ? undefined : 'Escriba una observación antes de guardar.',
-            });
-            const text = result.value?.trim();
-            if (!result.isConfirmed || !text) return;
-            setReview(current => ({
-                ...current,
-                verificationObservations: {
-                    ...(current.verificationObservations || {}),
-                    [item.id]: [...(current.verificationObservations?.[item.id] || []), text],
-                },
-            }));
-            setActiveVerificationObservation(item.id);
-        } catch {
-            setValidationError('No fue posible agregar la observación. Inténtelo nuevamente.');
-        }
     }
 
     function removeVerificationObservation(itemId, noteIndex) {
@@ -243,28 +215,60 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
         return filter === 'all' || states.some(state => state === filter);
     }
 
-    function openObservationPanel(blueprintId) {
-        setActiveObservationId(blueprintId);
-        setDraftObservation('');
-        setDraftCriterionId('');
+    // One box per item marked "No cumple"; each box edits the first observation linked to it.
+    const observationBoxes = [
+        ...blueprints.flatMap(blueprint => CRITERIA
+            .filter(criterion => review.cells[blueprint.id]?.[criterion.id] === 'no_cumple')
+            .map(criterion => ({
+                key: `${blueprint.id}|${criterion.id}`,
+                title: `Plano ${blueprint.id_public} / ${criterion.band}: ${criterion.label}`,
+                text: (review.observations[blueprint.id] || []).find(note => note.criterionId === criterion.id)?.text || '',
+                blueprintId: blueprint.id,
+                criterionId: criterion.id,
+            }))),
+        ...VERIFICATIONS
+            .filter(item => review.verifications[item.id] === 'no_cumple')
+            .map(item => ({ key: item.id, title: item.label, text: review.verificationObservations?.[item.id]?.[0] || '', verificationId: item.id })),
+    ];
+    const missingObservationCount = readOnly ? 0 : observationBoxes.filter(box => !box.text.trim()).length;
+    const missingObservationMessage = `Añada la observación de cada ítem marcado como No cumple (faltan ${missingObservationCount})`;
+    const boxKeys = new Set(observationBoxes.map(box => box.key));
+    const otherObservations = [
+        ...blueprints.flatMap(blueprint => (review.observations[blueprint.id] || [])
+            .filter(note => !boxKeys.has(`${blueprint.id}|${note.criterionId}`) || (review.observations[blueprint.id] || []).find(item => item.criterionId === note.criterionId) !== note)
+            .map(note => ({ key: note.id, text: `${blueprint.id_public}: ${note.text}`, remove: () => removeObservation(blueprint.id, note.id) }))),
+        ...VERIFICATIONS.flatMap(item => (review.verificationObservations?.[item.id] || [])
+            .map((note, index) => ({ note, index }))
+            .filter(({ index }) => !boxKeys.has(item.id) || index > 0)
+            .map(({ note, index }) => ({ key: `${item.id}-${index}`, text: `${item.label}: ${note}`, remove: () => removeVerificationObservation(item.id, index) }))),
+    ];
+
+    function updateBoxObservation(box, text) {
+        if (readOnly) return;
+        setReview(current => {
+            if (box.verificationId) {
+                const notes = [...(current.verificationObservations?.[box.verificationId] || [])];
+                if (notes.length) notes[0] = text; else notes.push(text);
+                const verificationObservations = { ...(current.verificationObservations || {}) };
+                if (text || notes.length > 1) verificationObservations[box.verificationId] = text ? notes : notes.slice(1);
+                else delete verificationObservations[box.verificationId];
+                return { ...current, verificationObservations };
+            }
+            const notes = current.observations[box.blueprintId] || [];
+            const index = notes.findIndex(note => note.criterionId === box.criterionId);
+            const nextNotes = index < 0
+                ? (text ? [...notes, { id: createNoteId(), text, criterionId: box.criterionId }] : notes)
+                : (text ? notes.map((note, noteIndex) => noteIndex === index ? { ...note, text } : note) : notes.filter((_, noteIndex) => noteIndex !== index));
+            return { ...current, observations: { ...current.observations, [box.blueprintId]: nextNotes } };
+        });
+        setValidationError('');
     }
 
-    function addObservation() {
-        if (readOnly || !draftObservation.trim() || !activeObservationId) return;
-        const note = { id: createNoteId(), text: draftObservation.trim(), criterionId: draftCriterionId };
-        setReview(current => ({
-            ...current,
-            observations: { ...current.observations, [activeObservationId]: [...(current.observations[activeObservationId] || []), note] },
-        }));
-        setDraftObservation('');
-        setDraftCriterionId('');
-    }
-
-    function removeObservation(noteId) {
+    function removeObservation(blueprintId, noteId) {
         if (readOnly) return;
         setReview(current => ({
             ...current,
-            observations: { ...current.observations, [activeObservationId]: (current.observations[activeObservationId] || []).filter(note => note.id !== noteId) },
+            observations: { ...current.observations, [blueprintId]: (current.observations[blueprintId] || []).filter(note => note.id !== noteId) },
         }));
     }
 
@@ -287,27 +291,17 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
         ...VERIFICATIONS.flatMap(item => (review.verificationObservations?.[item.id] || []).map(note => `${item.label}: ${note}`)),
     ].join('\n');
 
-    function getMissingObservations() {
-        return CRITERIA.flatMap(criterion => {
-            const blueprint = blueprints.find(item => review.cells[item.id]?.[criterion.id] === 'no_cumple');
-            const hasObservation = blueprints.some(item => (review.observations[item.id] || []).some(note => note.criterionId === criterion.id && note.text.trim()))
-                || (review.generalObservations || []).some(note => note.criterionId === criterion.id && note.text.trim());
-            return blueprint && !hasObservation ? [{ blueprint, criterion }] : [];
-        });
-    }
-
-    function showMissingObservationError({ blueprint, criterion }) {
-        setValidationError(`“${criterion.label}”: agregue al menos una observación asociada a este criterio marcado como No cumple en alguno de los planos.`);
-        setFilter('all');
-        setTimeout(() => cellRefs.current[`${blueprint.id}-${CRITERIA.findIndex(item => item.id === criterion.id)}`]?.focus(), 0);
+    function showMissingObservationError() {
+        setValidationError(missingObservationMessage);
+        setGeneralObservationsOpen(false);
+        setObservationsPanelOpen(true);
     }
 
     async function save(event) {
         event.preventDefault();
         if (readOnly) return;
-        const missingObservations = getMissingObservations();
-        if (missingObservations.length) {
-            showMissingObservationError(missingObservations[0]);
+        if (missingObservationCount) {
+            showMissingObservationError();
             return;
         }
         await onSave(review);
@@ -316,9 +310,8 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
 
     async function finalizeReview() {
         if (readOnly || !onFinalize) return;
-        const missingObservations = getMissingObservations();
-        if (missingObservations.length) {
-            showMissingObservationError(missingObservations[0]);
+        if (missingObservationCount) {
+            showMissingObservationError();
             return;
         }
         await onFinalize(review);
@@ -337,9 +330,8 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
             cancelButtonText: 'NO, SALIR',
         });
         if (result.isConfirmed) {
-            const missingObservations = getMissingObservations();
-            if (missingObservations.length) {
-                showMissingObservationError(missingObservations[0]);
+            if (missingObservationCount) {
+                showMissingObservationError();
                 return;
             }
             await onSave(review);
@@ -366,19 +358,12 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
 
     if (!blueprints.length) return <p className="mb-0 text-sm text-muted-foreground">No hay planos cargados. Añádalas en 3.3.2 Planos antes de iniciar la evaluación.</p>;
 
-    const activeBlueprint = blueprints.find(blueprint => blueprint.id === activeObservationId);
     const visibleBlueprints = blueprints.filter(isVisible);
     const projectProfessionals = Array.isArray(professionals) ? professionals : [];
     const isComplete = blueprints.every(blueprint => CRITERIA.every(criterion => review.cells[blueprint.id]?.[criterion.id] && review.cells[blueprint.id][criterion.id] !== 'pending'))
         && VERIFICATIONS.every(item => review.verifications[item.id] && review.verifications[item.id] !== 'pending');
     const noCumpleCount = counts.no_cumple + VERIFICATIONS.filter(item => review.verifications[item.id] === 'no_cumple').length;
     const evaluationStatus = noCumpleCount ? 'NO APROBADO' : 'APROBADO';
-
-    function focusObservationCriterion(criterionId) {
-        setFilter('all');
-        setActiveObservationId(null);
-        setTimeout(() => cellRefs.current[`${activeBlueprint.id}-${CRITERIA.findIndex(criterion => criterion.id === criterionId)}`]?.focus(), 0);
-    }
 
     return <form onSubmit={save} className="space-y-3 [&_*]:text-[11px]" aria-readonly={readOnly}>
         {readOnly ? <p className={`mb-0 rounded-md border px-3 py-2 text-sm font-semibold ${noCumpleCount ? 'border-destructive bg-destructive/10 text-destructive' : 'border-success bg-success/10 text-success'}`} role="status">{evaluationStatus}</p> : null}
@@ -398,6 +383,7 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
         </section>
         <div className="flex flex-wrap gap-2" aria-label="Filtrar planos">
             {[['all', 'Todos los planos'], ['pending', 'Pendientes'], ['no_cumple', 'No cumple']].map(([value, label]) => <Button key={value} type="button" size="sm" variant={filter === value ? 'default' : 'outline'} onClick={() => setFilter(value)}>{label}</Button>)}
+            <Button type="button" size="sm" variant={observationsPanelOpen ? 'default' : 'outline'} onClick={() => { setGeneralObservationsOpen(false); setObservationsPanelOpen(true); }}>{missingObservationCount ? `OBSERVACIONES (${missingObservationCount})` : 'OBSERVACIONES'}</Button>
         </div>
         <div className="max-h-[52dvh] overflow-auto rounded-md border border-border" role="region" aria-label="Matriz de evaluación de planos" tabIndex="0">
             <table id={gridId} className="min-w-[1080px] w-full table-fixed border-collapse text-xs">
@@ -425,10 +411,9 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
                         })}
                     </tr>
                     {visibleBlueprints.map((blueprint, blueprintIndex) => {
-                    const notes = review.observations[blueprint.id] || [];
                     return <tr key={blueprint.id}>
                         <th scope="row" className="sticky left-0 z-20 w-60 min-w-60 border-b border-r border-border bg-background px-2 py-1 text-left font-normal">
-                            <div className="flex items-center justify-between gap-2"><div className="min-w-0"><strong>{blueprint.id_public}</strong><p className="mb-0 truncate text-[10px] leading-tight text-muted-foreground">{blueprint.use || ''}</p></div><Button type="button" size="sm" variant="outline" className={`h-7 shrink-0 px-2 text-xs ${notes.length ? 'border-destructive text-destructive' : 'text-muted-foreground'}`} onClick={() => openObservationPanel(blueprint.id)}><Icon name="comment" size={13} className="me-1" />{notes.length ? `${notes.length} observación${notes.length === 1 ? '' : 'es'}` : 'Añadir observación'}</Button></div>
+                            <div className="min-w-0"><strong>{blueprint.id_public}</strong><p className="mb-0 truncate text-[10px] leading-tight text-muted-foreground">{blueprint.use || ''}</p></div>
                         </th>
                         {CRITERIA.map((criterion, criterionIndex) => {
                             const state = review.cells[blueprint.id]?.[criterion.id] || 'pending';
@@ -443,13 +428,13 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
         <section className="divide-y divide-border rounded-md border border-border">
             {VERIFICATIONS.map(item => {
                 const currentState = review.verifications[item.id] || 'pending';
-                const notes = review.verificationObservations?.[item.id] || [];
-                return <div key={item.id} className="grid gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><span className="text-sm">{item.label}</span><div className="grid grid-cols-[92px_92px_92px_146px] gap-1">{CONTROL_META.map(option => <button key={option.state} type="button" aria-pressed={currentState === option.state} className={`w-full rounded border bg-background px-2 py-1 text-xs font-medium transition-[border-color,color,background-color] duration-[140ms] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 ${option.focusClassName} ${option.pressedClassName} ${currentState === option.state ? option.selectedClassName : 'border-border text-foreground [&_svg]:text-muted-foreground'}`} onClick={() => updateVerification(item.id, option.state)}><Icon name={option.icon} size={13} className="me-1" />{option.label}</button>)}<Button type="button" size="sm" variant="outline" className={`h-auto w-full px-2 text-xs ${notes.length ? 'border-destructive text-destructive' : 'text-muted-foreground'}`} onClick={() => setActiveVerificationObservation(item.id)}><Icon name="comment" size={13} className="me-1" />{notes.length ? `${notes.length} observación${notes.length === 1 ? '' : 'es'}` : 'Añadir observación'}</Button></div></div>;
+                return <div key={item.id} className="grid gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><span className="text-sm">{item.label}</span><div className="grid grid-cols-[92px_92px_92px] gap-1">{CONTROL_META.map(option => <button key={option.state} type="button" aria-pressed={currentState === option.state} className={`w-full rounded border bg-background px-2 py-1 text-xs font-medium transition-[border-color,color,background-color] duration-[140ms] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 ${option.focusClassName} ${option.pressedClassName} ${currentState === option.state ? option.selectedClassName : 'border-border text-foreground [&_svg]:text-muted-foreground'}`} onClick={() => updateVerification(item.id, option.state)}><Icon name={option.icon} size={13} className="me-1" />{option.label}</button>)}</div></div>;
             })}
         </section>
-        <div className="rounded-md border border-border p-3"><div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">Observaciones</strong><Button type="button" size="sm" variant="outline" onClick={() => { setActiveObservationId(null); setActiveVerificationObservation(null); setGeneralObservationsOpen(true); }}><Icon name="comment" size={13} className="me-1" />OBSERVACIONES GENERALES</Button></div><textarea className="form-control form-control-sm" rows="4" readOnly value={observationText} placeholder="Las observaciones de planos, criterios y verificaciones aparecerán aquí." /></div>
+        <div className="rounded-md border border-border p-3"><div className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">Observaciones</strong><Button type="button" size="sm" variant="outline" onClick={() => { setObservationsPanelOpen(false); setGeneralObservationsOpen(true); }}><Icon name="comment" size={13} className="me-1" />OBSERVACIONES GENERALES</Button></div><textarea className="form-control form-control-sm" rows="4" readOnly value={observationText} placeholder="Las observaciones de planos, criterios y verificaciones aparecerán aquí." /></div>
         {validationError ? <p className="mb-0 text-sm text-destructive" role="alert">{validationError}</p> : null}
-        <div className="flex justify-end gap-2"><Button type="button" variant="outline" size="sm" disabled={saving || finalizing} onClick={closeReview}><Icon name="times-circle" size={16} className="me-1" />CERRAR</Button>{!readOnly ? <><Button type="submit" size="sm" disabled={saving || finalizing}><Icon name="save" size={16} className="me-1" />{saving ? 'GUARDANDO...' : 'Guardar'}</Button><Button type="button" size="sm" variant="outline" disabled={saving || finalizing || !isComplete} title={isComplete ? 'Finalizar revisión' : 'Complete todos los criterios y verificaciones para finalizar'} onClick={finalizeReview}><Icon name="check-circle" size={16} className="me-1" />{finalizing ? 'FINALIZANDO...' : 'FINALIZAR REVISIÓN'}</Button></> : null}</div>
+        {missingObservationCount > 0 && !validationError ? <p className="mb-0 text-end text-sm text-destructive">{missingObservationMessage}</p> : null}
+        <div className="flex justify-end gap-2"><Button type="button" variant="outline" size="sm" disabled={saving || finalizing} onClick={closeReview}><Icon name="times-circle" size={16} className="me-1" />CERRAR</Button>{!readOnly ? <><Button type="submit" size="sm" disabled={saving || finalizing || missingObservationCount > 0} title={missingObservationCount ? missingObservationMessage : undefined}><Icon name="save" size={16} className="me-1" />{saving ? 'GUARDANDO...' : 'Guardar'}</Button><Button type="button" size="sm" variant="outline" disabled={saving || finalizing || !isComplete || missingObservationCount > 0} title={missingObservationCount ? missingObservationMessage : isComplete ? 'Finalizar revisión' : 'Complete todos los criterios y verificaciones para finalizar'} onClick={finalizeReview}><Icon name="check-circle" size={16} className="me-1" />{finalizing ? 'FINALIZANDO...' : 'FINALIZAR REVISIÓN'}</Button></> : null}</div>
         <Modal
             contentLabel="Profesionales que deben firmar los planos"
             isOpen={professionalsOpen}
@@ -474,14 +459,8 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
                 <div className="flex justify-end"><Button type="button" size="sm" variant="outline" onClick={() => setProfessionalsOpen(false)}>Cerrar</Button></div>
             </div>
         </Modal>
-        {activeVerificationObservation ? (() => {
-            const item = VERIFICATIONS.find(verification => verification.id === activeVerificationObservation);
-            const notes = review.verificationObservations?.[activeVerificationObservation] || [];
-            if (!item) return null;
-            return <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-background p-4 shadow-lg" aria-label={`Observaciones de ${item.label}`}><div className="mb-3 flex items-center justify-between gap-2"><strong>Observaciones</strong><Button type="button" variant="outline" size="sm" onClick={() => setActiveVerificationObservation(null)}><Icon name="times-circle" size={14} /></Button></div><p className="mb-3 text-sm text-muted-foreground">{item.label}</p><div className="flex-1 space-y-2 overflow-auto">{notes.map((note, index) => <div key={`${item.id}-${index}`} className="rounded border border-border p-2 text-sm"><div className="flex justify-between gap-2"><span>{note}</span><button type="button" className="text-destructive" aria-label="Eliminar observación" onClick={() => removeVerificationObservation(item.id, index)}><Icon name="trash-alt" size={14} /></button></div></div>)}</div><div className="mt-3 border-t border-border pt-3"><Button type="button" size="sm" onClick={() => addVerificationObservation(item)}>Añadir observación</Button></div></aside>;
-        })() : null}
         {generalObservationsOpen ? <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-background p-4 shadow-lg" aria-label="Observaciones generales"><div className="mb-3 flex items-center justify-between gap-2"><strong>Observaciones generales</strong><Button type="button" variant="outline" size="sm" onClick={() => setGeneralObservationsOpen(false)}><Icon name="times-circle" size={14} /></Button></div><p className="mb-3 text-sm text-muted-foreground">Asocie cada observación a un criterio de evaluación.</p><div className="flex-1 space-y-2 overflow-auto">{(review.generalObservations || []).map(note => <div key={note.id} className="rounded border border-border p-2 text-sm"><div className="flex justify-between gap-2"><div><strong>{CRITERIA.find(criterion => criterion.id === note.criterionId)?.label}</strong><p className="mb-0">{note.text}</p></div><button type="button" className="text-destructive" aria-label="Eliminar observación general" onClick={() => removeGeneralObservation(note.id)}><Icon name="trash-alt" size={14} /></button></div></div>)}</div><div className="mt-3 space-y-2 border-t border-border pt-3"><textarea className="form-control form-control-sm" value={draftGeneralObservation} onChange={event => setDraftGeneralObservation(event.target.value)} placeholder="Nueva observación general" /><select className="form-select form-select-sm" value={draftGeneralCriterionId} onChange={event => setDraftGeneralCriterionId(event.target.value)}><option value="">Seleccione un criterio</option>{CRITERIA.map(criterion => <option key={criterion.id} value={criterion.id}>{criterion.band}: {criterion.label}</option>)}</select><Button type="button" size="sm" onClick={addGeneralObservation} disabled={!draftGeneralObservation.trim() || !draftGeneralCriterionId}>Agregar observación</Button></div></aside> : null}
-        {activeBlueprint ? <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-background p-4 shadow-lg" aria-label={`Observaciones de ${activeBlueprint.id_public}`}><div className="mb-3 flex items-center justify-between"><strong>Observaciones: {activeBlueprint.id_public}</strong><Button type="button" variant="outline" size="sm" onClick={() => setActiveObservationId(null)}><Icon name="times-circle" size={14} /></Button></div><div className="flex-1 overflow-auto space-y-2">{(review.observations[activeBlueprint.id] || []).map(note => <div key={note.id} className="rounded border border-border p-2 text-sm"><div className="flex justify-between gap-2"><span>{note.text}</span><button type="button" className="text-destructive" aria-label="Eliminar observación" onClick={() => removeObservation(note.id)}><Icon name="trash-alt" size={14} /></button></div>{note.criterionId && CRITERIA.some(criterion => criterion.id === note.criterionId) ? <button type="button" className="mt-1 text-xs text-primary underline" onClick={() => focusObservationCriterion(note.criterionId)}>Ir a {CRITERIA.find(criterion => criterion.id === note.criterionId)?.label}</button> : null}</div>)}</div><div className="mt-3 space-y-2 border-t border-border pt-3"><textarea className="form-control form-control-sm" value={draftObservation} onChange={event => setDraftObservation(event.target.value)} placeholder="Nueva observación" /><select className="form-select form-select-sm" value={draftCriterionId} onChange={event => setDraftCriterionId(event.target.value)}><option value="">Sin asociar a criterio</option>{CRITERIA.map(criterion => <option key={criterion.id} value={criterion.id}>{criterion.band}: {criterion.label}</option>)}</select><Button type="button" size="sm" onClick={addObservation} disabled={!draftObservation.trim()}>Agregar observación</Button></div></aside> : null}
+        {observationsPanelOpen ? <aside className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-border bg-background p-4 shadow-lg" aria-label="Observaciones de ítems No cumple"><div className="mb-3 flex items-center justify-between"><strong>Observaciones</strong><Button type="button" variant="outline" size="sm" aria-label="Cerrar observaciones" onClick={() => setObservationsPanelOpen(false)}><Icon name="times-circle" size={14} /></Button></div><div className="flex-1 overflow-auto space-y-2">{observationBoxes.length ? observationBoxes.map(box => <div key={box.key} className={`rounded border p-2 text-sm ${!readOnly && !box.text.trim() ? 'border-destructive' : 'border-border'}`}><strong className="mb-1 block">{box.title}</strong><textarea className="form-control form-control-sm" rows="2" aria-label={`Observación: ${box.title}`} placeholder="Añadir observación" value={box.text} readOnly={readOnly} onChange={event => updateBoxObservation(box, event.target.value)} /></div>) : <p className="mb-0 text-sm text-muted-foreground" role="status">No hay ítems marcados como No cumple.</p>}{otherObservations.length ? <div className="space-y-2 border-t border-border pt-2"><strong className="block">Otras observaciones</strong>{otherObservations.map(note => <div key={note.key} className="flex justify-between gap-2 rounded border border-border p-2 text-sm"><span>{note.text}</span>{!readOnly ? <button type="button" className="text-destructive" aria-label="Eliminar observación" onClick={note.remove}><Icon name="trash-alt" size={14} /></button> : null}</div>)}</div> : null}</div></aside> : null}
     </form>;
 }
 
