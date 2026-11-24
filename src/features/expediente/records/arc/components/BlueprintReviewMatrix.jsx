@@ -44,6 +44,16 @@ const CONTROL_META = [
     { state: 'no_aplica', label: 'No aplica', icon: 'minus-circle', selectedClassName: 'border-warning text-warning', focusClassName: 'focus-visible:ring-warning', pressedClassName: 'active:bg-warning/10' },
 ];
 
+// Un plano cumple cuando todos sus criterios están evaluados (ninguno pendiente)
+// y ninguno está marcado como "no_cumple". "no_aplica" no penaliza.
+export function blueprintReviewPassed(review, blueprintId) {
+    const row = review?.cells?.[blueprintId] || {};
+    return CRITERIA.every(criterion => {
+        const state = row[criterion.id];
+        return state === 'cumple' || state === 'no_aplica';
+    });
+}
+
 function normalizeReview(saved) {
     const review = saved && typeof saved === 'object' ? saved : {};
     const cells = { ...(review.cells || {}) };

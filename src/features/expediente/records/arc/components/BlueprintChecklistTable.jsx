@@ -1,6 +1,6 @@
 import DataTable from '@/shared/components/data-table-bridge';
 
-function BlueprintChecklistTable({ items, values, checks, getSelectClassName, onSave }) {
+function BlueprintChecklistTable({ items, values, checks, getSelectClassName, onSave, automatic = false }) {
     const checklistItems = items.filter(item => !item.open);
     const observationItem = items.find(item => item.open);
     const columns = [
@@ -12,7 +12,9 @@ function BlueprintChecklistTable({ items, values, checks, getSelectClassName, on
             name: 'CANT.',
             center: true,
             maxWidth: '180px',
-            cell: item => <>
+            cell: item => automatic
+                ? <span>{item.count}</span>
+                : <>
                 <label className="visually-hidden" htmlFor={`blue_prints_values_${item.v}`}>Cantidad de {item.name}</label>
                 <input type="number" step={1} min="0" onBlur={onSave} className="form-control form-control-sm"
                     name="blue_prints_values" id={`blue_prints_values_${item.v}`} defaultValue={values[item.v] ?? 0} />
@@ -22,7 +24,9 @@ function BlueprintChecklistTable({ items, values, checks, getSelectClassName, on
             name: 'EVA.',
             center: true,
             maxWidth: '200px',
-            cell: item => <>
+            cell: item => automatic
+                ? <span className={item.passed ? 'text-success' : 'text-danger'}>{item.passed ? 'CUMPLE' : 'NO CUMPLE'}</span>
+                : <>
                 <label className="visually-hidden" htmlFor={`blue_prints_checks_${item.c}`}>Evaluación de {item.name}</label>
                 <select className={getSelectClassName(checks[item.c])} name="blue_prints_checks"
                     id={`blue_prints_checks_${item.c}`} defaultValue={checks[item.c] || 2} onChange={onSave}>
@@ -45,7 +49,7 @@ function BlueprintChecklistTable({ items, values, checks, getSelectClassName, on
             noHeader
             dense
         />
-        {observationItem ? <div className="mt-2">
+        {!automatic && observationItem ? <div className="mt-2">
             <label className="visually-hidden" htmlFor={`blue_prints_values_${observationItem.v}`}>{observationItem.name}</label>
             <input type="text" onBlur={onSave} className="form-control form-control-sm"
                 name="blue_prints_values" id={`blue_prints_values_${observationItem.v}`} defaultValue={values[observationItem.v] ?? ''}

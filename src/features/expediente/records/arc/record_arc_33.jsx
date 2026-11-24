@@ -17,8 +17,9 @@ import { sanitizeRichTextForLegacyJoin } from '@/shared/utils/richTextBlockNote'
 import { splitValue } from '../../documental/shared/expediente-documental.utils';
 import ObservationPanel from '../../../../shared/components/ObservationPanel';
 import BlueprintTable from './components/BlueprintTable';
-import BlueprintReviewMatrix from './components/BlueprintReviewMatrix';
+import BlueprintReviewMatrix, { blueprintReviewPassed } from './components/BlueprintReviewMatrix';
 import BlueprintChecklistTable from './components/BlueprintChecklistTable';
+import ExpandableTableSection from './components/ExpandableTableSection';
 import { LegacyModal as Modal } from '@/shared/components/legacy-modal';
 import {
     BLUEPRINT_DOCUMENT_OPTIONS,
@@ -182,27 +183,29 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                 ? selectedCategory
                 : '';
 
+            // In the edit modal the fields wrap in responsive columns; the inline create form keeps its single row.
+            const col = (inline, modal) => (edit ? modal : inline);
             return <>
-                <div className="row">
-                    <div className="col-1">
+                <div className={edit ? 'row g-3' : 'row'}>
+                    <div className={col('col-1', 'col-4 col-md-2')}>
                         <div className="form-group">
                             <label>ID</label>
                             <input type="text" className="form-control form-control-sm" id={"r_a_33_blueprint_1" + edit} placeholder="ID" />
                         </div>
                     </div>
-                    <div className="col-1">
+                    <div className={col('col-1', 'col-4 col-md-2')}>
                         <div className="form-group">
                             <label>Escala</label>
                             <input type="text" className="form-control form-control-sm" id={"r_a_33_blueprint_3" + edit} placeholder="Escala" />
                         </div>
                     </div>
-                    <div className="col-2">
+                    <div className={col('col-2', 'col-4 col-md-3')}>
                         <div className="form-group">
                             <label>Fecha</label>
                             <input type="date" className="form-control form-control-sm" id={"r_a_33_blueprint_6" + edit} />
                         </div>
                     </div>
-                    <div className="col">
+                    <div className={col('col', 'col-12 col-md-5')}>
                         <div className="form-group">
                             <label>Categoría</label>
                             <select className="form-select form-select-sm" id={"r_a_33_blueprint_4" + edit} defaultValue="">
@@ -214,13 +217,13 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                             </select>
                         </div>
                     </div>
-                    <div className="col">
+                    <div className={col('col', 'col-12 col-md-7')}>
                         <div className="form-group">
                             <label>Contenido documento</label>
                             <input type="text" className="form-control form-control-sm" id={"r_a_33_blueprint_2" + edit} placeholder="Descripcion" />
                         </div>
                     </div>
-                    <div className="col">
+                    <div className={edit ? 'col-12 col-md-5' : 'col'}>
                         <div className="form-group">
                             <label>Relacionar documento</label>
                             <select className="form-select form-select-sm" id={"r_a_33_blueprint_5" + edit} >
@@ -447,29 +450,57 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                     onBlur={() => manage_ra_33(false, 'coord')} /> </div>
             </div>
         }
+        let _GET_UNCATEGORIZED_BLUEPRINTS = () => _GET_CHILD_33_AREAS_BLUEPRINTS()
+            .filter(blueprint => !normalizeBlueprintCategory(blueprint.category));
+        let _REQUEST_BLUEPRINT_CATEGORY = (blueprint) => {
+            setEditBlueprint(blueprint);
+            setTimeout(() => document.getElementById('form_ra_33_blueprint_edit')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+        }
+        let _OPEN_BLUEPRINT_REVIEW = () => {
+            const uncategorized = _GET_UNCATEGORIZED_BLUEPRINTS();
+            if (uncategorized.length) {
+                swalError({
+                    icon: 'warning',
+                    title: 'PLANOS SIN CATEGORÍA',
+                    text: `Antes de evaluar debe asignar la categoría a ${uncategorized.length === 1 ? 'el plano' : 'los planos'}: ${uncategorized.map(blueprint => blueprint.id_public || 'sin ID').join(', ')}.`,
+                });
+                _REQUEST_BLUEPRINT_CATEGORY(uncategorized[0]);
+                return;
+            }
+            setBlueprintReviewOpen(true);
+        }
+        let _COMPONENT_BLUEPRINTS_UNCATEGORIZED = () => {
+            const uncategorized = _GET_UNCATEGORIZED_BLUEPRINTS();
+            if (!uncategorized.length) return null;
+            return <div className="alert alert-warning py-2 mb-2" role="alert">
+                <p className="mb-1 fw-bold">
+                    <Icon name="AlertTriangle" size={14} className="me-1" />
+                    {uncategorized.length === 1 ? 'Hay 1 plano sin categoría' : `Hay ${uncategorized.length} planos sin categoría`} (expediente histórico). Asigne la categoría para incluirlos en esta tabla y habilitar la evaluación.
+                </p>
+                <div className="d-flex flex-wrap gap-2">
+                    {uncategorized.map(blueprint => <Button key={blueprint.id} type="button" size="sm" variant="outline" onClick={() => _REQUEST_BLUEPRINT_CATEGORY(blueprint)}>
+                        <Icon name="Pencil" size={13} className="me-1" />Asignar categoría · {blueprint.id_public || 'sin ID'}
+                    </Button>)}
+                </div>
+            </div>
+        }
         let _COMPONENT_BLUEPRINTS = () => {
-            const _CHECK_ARRAY = _GET_STEP_TYPE('blue_prints', 'check');
-            const _VALUE_ARRAY = _GET_STEP_TYPE('blue_prints', 'value');
-            const LIST = [
-                { name: 'Arquitectónicos', v: 0, c: 0 },
-                { name: 'Georreferenciado', v: 1, c: 1 },
-                { name: 'Reloteo', v: 2, c: 2 },
-                { name: 'Parcelación', v: 3, c: 3 },
-                { name: 'Seguridad Humana (J y K)', v: 4, c: 4 },
-                { name: 'Subdivisión', v: 5, c: 5 },
-                { name: 'Topográficos', v: 6, c: 6 },
-                { name: 'Urbanístico General', v: 7, c: 7 },
-                { name: 'Urbanísticos', v: 8, c: 8 },
-                { name: 'Movimiento de tierras', v: 10, c: 9 },
-                { name: 'Observaciones adicionales', v: 9, c: false, open: true },
-            ]
+            const review = _GET_BLUEPRINT_REVIEW();
+            const categories = _GET_CHILD_33_AREAS_BLUEPRINTS().reduce((groups, blueprint) => {
+                const category = normalizeBlueprintCategory(blueprint.category);
+                if (!category) return groups;
+                (groups[category] || (groups[category] = [])).push(blueprint);
+                return groups;
+            }, {});
+            const list = Object.entries(categories).map(([name, blueprints]) => ({
+                name,
+                count: blueprints.length,
+                passed: blueprints.every(blueprint => blueprintReviewPassed(review, blueprint.id)),
+            }));
 
             return <BlueprintChecklistTable
-                items={LIST}
-                values={_VALUE_ARRAY}
-                checks={_CHECK_ARRAY}
-                getSelectClassName={_GET_SELECT_COLOR_VALUE}
-                onSave={() => manage_ra_33(false)}
+                items={list}
+                automatic
             />
         }
         let _COMPONENT_CONTROL = () => {
@@ -1051,9 +1082,16 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                             </div>
                         </form>
                         : ""}
-                    {_COMPONENT_3_LIST()}
+                    <ExpandableTableSection
+                        id="record-arc-33-blueprints-table"
+                        title="Planos"
+                        itemCount={_GET_CHILD_33_AREAS_BLUEPRINTS().length}
+                        openWhenPopulated={false}
+                    >
+                        {_COMPONENT_3_LIST()}
+                    </ExpandableTableSection>
                     <div className="my-3 text-center">
-                        <Button type="button" size="sm" onClick={() => setBlueprintReviewOpen(true)}><Icon name="clipboard-list" size={16} className="me-1" />EVALUACIÓN</Button>
+                        <Button type="button" size="sm" onClick={_OPEN_BLUEPRINT_REVIEW}><Icon name="clipboard-list" size={16} className="me-1" />EVALUACIÓN</Button>
                         <Button type="button" size="sm" variant="outline" className="ms-2" onClick={() => { setBlueprintHistorySnapshot(null); setBlueprintHistoryOpen(true); }}><Icon name="history" size={16} className="me-1" />HISTÓRICO</Button>
                     </div>
                     <Modal
@@ -1079,19 +1117,26 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                     <Modal contentLabel="Histórico de revisiones de planos" isOpen={blueprintHistoryOpen} onRequestClose={() => setBlueprintHistoryOpen(false)} ariaHideApp={false} className="!left-1/2 !top-1/2 !w-[calc(100vw-2rem)] !max-w-3xl !-translate-x-1/2 !-translate-y-1/2" style={{ content: { top: '50%', left: '50%', right: 'auto', bottom: 'auto', width: 'calc(100vw - 2rem)', maxWidth: '48rem', maxHeight: 'calc(100dvh - 2rem)' } }}>
                         {blueprintHistorySnapshot ? <div className="space-y-3"><Button type="button" size="sm" variant="outline" onClick={() => setBlueprintHistorySnapshot(null)}><Icon name="arrow-left" size={14} className="me-1" />VOLVER AL HISTÓRICO</Button><BlueprintReviewMatrix blueprints={blueprintHistorySnapshot.blueprints || []} professionals={currentItem.fun_52s} savedReview={blueprintHistorySnapshot.review || {}} readOnly onClose={() => setBlueprintHistoryOpen(false)} /></div> : <div className="space-y-3"><div className="flex items-center justify-between gap-3"><div><h3 className="mb-1 text-base font-semibold">Histórico de revisiones</h3><p className="mb-0 text-sm text-muted-foreground">Las versiones finalizadas no pueden modificarse.</p></div><Button type="button" size="sm" variant="outline" onClick={() => setBlueprintHistoryOpen(false)}><Icon name="times-circle" size={14} /></Button></div>{_GET_BLUEPRINT_REVIEW_DOCUMENT().snapshots.length ? _GET_BLUEPRINT_REVIEW_DOCUMENT().snapshots.map(snapshot => <div key={snapshot.number} className="flex items-center justify-between gap-3 rounded-md border border-border p-3"><div><strong>Versión {snapshot.number}</strong><p className="mb-0 text-xs text-muted-foreground">Finalizada: {new Date(snapshot.finalizedAt).toLocaleString()}</p></div><Button type="button" size="sm" variant="outline" onClick={() => setBlueprintHistorySnapshot(snapshot)}>VER RESULTADO</Button></div>) : <p className="mb-0 rounded-md border border-border p-3 text-sm text-muted-foreground">Aún no hay versiones finalizadas.</p>}<div className="flex justify-end"><Button type="button" size="sm" variant="outline" onClick={() => setBlueprintHistoryOpen(false)}>Cerrar</Button></div></div>}
                     </Modal>
-                    {edit_blueprint
-                        ? <form id="form_ra_33_blueprint_edit" onSubmit={edit_ra_33_blueprint}>
-                            <h3 className="my-3 text-center">Actualizar Plano</h3>
-                            {_COMPONENT_3('_edit')}
-                            <div className="text-center">
-                                <Button size="sm" className="my-3">
-                                    <Icon name="share-square" size={16} /> GUARDAR CAMBIOS
-                                </Button>
+                    {/* Editing a plano opens over the page (same layout as the history modal) instead of below the table. */}
+                    <Modal contentLabel="Actualizar plano" isOpen={Boolean(edit_blueprint)} onRequestClose={() => setEditBlueprint(false)} ariaHideApp={false} className="!left-1/2 !top-1/2 !w-[calc(100vw-2rem)] !max-w-4xl !-translate-x-1/2 !-translate-y-1/2" style={{ content: { top: '50%', left: '50%', right: 'auto', bottom: 'auto', width: 'calc(100vw - 2rem)', maxWidth: '56rem', maxHeight: 'calc(100dvh - 2rem)' } }}>
+                        {edit_blueprint ? <form id="form_ra_33_blueprint_edit" onSubmit={edit_ra_33_blueprint} className="space-y-3">
+                            <div className="flex items-center justify-between gap-3 border-b border-border pb-2">
+                                <div>
+                                    <h3 className="mb-0 text-base font-semibold">Actualizar plano</h3>
+                                    <p className="mb-0 text-xs text-muted-foreground">Plano {edit_blueprint.id_public || edit_blueprint.code || ''}</p>
+                                </div>
+                                <Button type="button" size="sm" variant="ghost" onClick={() => setEditBlueprint(false)} aria-label="Cerrar"><Icon name="times-circle" size={16} /></Button>
                             </div>
-                        </form>
-                        : ""}
+                            {_COMPONENT_3('_edit')}
+                            <div className="flex justify-end gap-2 border-t border-border pt-3">
+                                <Button type="button" size="sm" variant="outline" onClick={() => setEditBlueprint(false)}>Cancelar</Button>
+                                <Button type="submit" size="sm"><Icon name="share-square" size={16} className="me-1" />GUARDAR CAMBIOS</Button>
+                            </div>
+                        </form> : null}
+                    </Modal>
 
                     <h3 className="my-3">3.3.3 Planos aportados</h3>
+                    {_COMPONENT_BLUEPRINTS_UNCATEGORIZED()}
                     {_COMPONENT_BLUEPRINTS()}
 
                     <h3 className="my-3">3.3.4 Información de Areas</h3>
