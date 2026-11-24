@@ -383,7 +383,7 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
         </section>
         <div className="flex flex-wrap gap-2" aria-label="Filtrar planos">
             {[['all', 'Todos los planos'], ['pending', 'Pendientes'], ['no_cumple', 'No cumple']].map(([value, label]) => <Button key={value} type="button" size="sm" variant={filter === value ? 'default' : 'outline'} onClick={() => setFilter(value)}>{label}</Button>)}
-            <Button type="button" size="sm" variant={observationsPanelOpen ? 'default' : 'outline'} onClick={() => { setGeneralObservationsOpen(false); setObservationsPanelOpen(true); }}>{missingObservationCount ? `OBSERVACIONES (${missingObservationCount})` : 'OBSERVACIONES'}</Button>
+            <Button type="button" size="sm" variant={observationsPanelOpen ? 'default' : 'outline'} onClick={() => { setGeneralObservationsOpen(false); setObservationsPanelOpen(true); }}>{missingObservationCount ? `Observaciones (${missingObservationCount})` : 'Observaciones'}</Button>
         </div>
         <div className="max-h-[52dvh] overflow-auto rounded-md border border-border" role="region" aria-label="Matriz de evaluación de planos" tabIndex="0">
             <table id={gridId} className="min-w-[1080px] w-full table-fixed border-collapse text-xs">

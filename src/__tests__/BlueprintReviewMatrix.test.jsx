@@ -47,9 +47,9 @@ describe('BlueprintReviewMatrix observations', () => {
     expect(screen.queryByRole('button', { name: /Añadir observación/i })).toBeNull();
   });
 
-  test('OBSERVACIONES opens the panel with one box per No cumple item', () => {
+  test('Observaciones opens the panel with one box per No cumple item', () => {
     renderMatrix();
-    fireEvent.click(screen.getByRole('button', { name: 'OBSERVACIONES (2)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Observaciones (2)' }));
     const panel = screen.getByRole('complementary', { name: 'Observaciones de ítems No cumple' });
     expect(panel).toHaveTextContent('Plano A01 / Rótulo: Dirección');
     expect(panel).toHaveTextContent('Plantas, cortes y fachadas a la misma escala');
@@ -63,7 +63,7 @@ describe('BlueprintReviewMatrix observations', () => {
         observations: { 1: [{ id: 'n1', text: 'Falta dirección', criterionId: DIRECCION }] },
       },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'OBSERVACIONES' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Observaciones' }));
     expect(screen.getByLabelText('Observación: Plano A01 / Rótulo: Dirección')).toHaveValue('Falta dirección');
   });
 
@@ -74,7 +74,7 @@ describe('BlueprintReviewMatrix observations', () => {
     expect(screen.getByText('Añada la observación de cada ítem marcado como No cumple (faltan 2)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /FINALIZAR REVISIÓN/ })).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'OBSERVACIONES (2)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Observaciones (2)' }));
     fireEvent.change(screen.getByLabelText('Observación: Plano A01 / Rótulo: Dirección'), { target: { value: 'Corregir dirección' } });
     expect(saveButton).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Observación: Plantas, cortes y fachadas a la misma escala'), { target: { value: 'Escalas distintas' } });
@@ -95,7 +95,7 @@ describe('BlueprintReviewMatrix observations', () => {
       },
     });
     fireEvent.click(screen.getByRole('button', { name: 'A01, Dirección: No cumple' }));
-    fireEvent.click(screen.getByRole('button', { name: 'OBSERVACIONES' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Observaciones' }));
     expect(screen.queryByLabelText('Observación: Plano A01 / Rótulo: Dirección')).toBeNull();
     const panel = screen.getByRole('complementary', { name: 'Observaciones de ítems No cumple' });
     expect(panel).toHaveTextContent('Otras observaciones');
@@ -106,7 +106,7 @@ describe('BlueprintReviewMatrix observations', () => {
     renderMatrix({ readOnly: true });
     expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull();
     expect(screen.queryByText(/Añada la observación/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'OBSERVACIONES' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Observaciones' }));
     const box = screen.getByLabelText('Observación: Plano A01 / Rótulo: Dirección');
     expect(box).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Eliminar observación' })).toBeNull();
