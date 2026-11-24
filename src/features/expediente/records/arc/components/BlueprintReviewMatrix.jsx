@@ -190,7 +190,7 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
     function showBulkActionInfo() {
         swalInfo({
             title: 'Actuación masiva',
-            html: '<p>Active esta opción para aplicar un estado a todos los planos de un mismo criterio.</p><p>Cada cambio requiere confirmación y afecta todos los planos cargados, aunque haya filtros activos.</p><p>Para guardar, cada ítem marcado como <strong>No cumple</strong> debe tener su observación en OBSERVACIONES.</p>',
+            html: '<p>Active esta opción para aplicar un estado a todos los planos de un mismo criterio.</p><p>Cada cambio requiere confirmación y afecta todos los planos cargados, aunque haya filtros activos.</p><p>Para guardar, cada ítem marcado como <strong>No cumple</strong> debe tener su observación en <strong>Observaciones</strong>.</p>',
         });
     }
 
