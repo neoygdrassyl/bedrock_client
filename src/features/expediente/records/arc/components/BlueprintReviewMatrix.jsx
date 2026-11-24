@@ -54,6 +54,16 @@ export function blueprintReviewPassed(review, blueprintId) {
     });
 }
 
+// One plano's evaluation: NO_CUMPLE if any criterion is No cumple; else PENDIENTE while any criterion is unmarked; else
+// CUMPLE (every criterion Cumple or No aplica).
+export function blueprintReviewStatus(review, blueprintId) {
+    const row = review?.cells?.[blueprintId] || {};
+    const states = CRITERIA.map(criterion => row[criterion.id]);
+    if (states.includes('no_cumple')) return 'NO_CUMPLE';
+    if (states.some(state => state !== 'cumple' && state !== 'no_aplica')) return 'PENDIENTE';
+    return 'CUMPLE';
+}
+
 function normalizeReview(saved) {
     const review = saved && typeof saved === 'object' ? saved : {};
     const cells = { ...(review.cells || {}) };

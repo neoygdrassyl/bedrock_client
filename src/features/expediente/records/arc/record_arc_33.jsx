@@ -17,7 +17,7 @@ import { sanitizeRichTextForLegacyJoin } from '@/shared/utils/richTextBlockNote'
 import { splitValue } from '../../documental/shared/expediente-documental.utils';
 import ObservationPanel from '../../../../shared/components/ObservationPanel';
 import BlueprintTable from './components/BlueprintTable';
-import BlueprintReviewMatrix, { blueprintReviewPassed } from './components/BlueprintReviewMatrix';
+import BlueprintReviewMatrix, { blueprintReviewPassed, blueprintReviewStatus } from './components/BlueprintReviewMatrix';
 import BlueprintChecklistTable from './components/BlueprintChecklistTable';
 import ExpandableTableSection from './components/ExpandableTableSection';
 import { LegacyModal as Modal } from '@/shared/components/legacy-modal';
@@ -256,6 +256,11 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
             return <BlueprintTable
                 rows={rows}
                 renderDocument={row => getBlueprintDocumentLabel(row.id6_blueprint)}
+                renderStatus={row => {
+                    const status = blueprintReviewStatus(_GET_BLUEPRINT_REVIEW(), row.id);
+                    const tone = { CUMPLE: 'text-success', NO_CUMPLE: 'text-danger', PENDIENTE: 'text-warning' }[status];
+                    return <span className={`fw-bold ${tone}`}>{status.replace('_', ' ')}</span>;
+                }}
                 onEdit={setEditBlueprint}
                 onDelete={row => delete_33_area(row.id, 'blueprint')}
             />

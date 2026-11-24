@@ -12,7 +12,7 @@ function formatCategory(value) {
     return value === 'cortes' ? '' : value || '';
 }
 
-function BlueprintTable({ rows, renderDocument, onEdit, onDelete }) {
+function BlueprintTable({ rows, renderDocument, renderStatus, onEdit, onDelete }) {
     const columns = [
         {
             name: 'ID',
@@ -48,6 +48,11 @@ function BlueprintTable({ rows, renderDocument, onEdit, onDelete }) {
             center: true,
             cell: renderDocument,
         },
+        ...(renderStatus ? [{
+            name: 'Estado',
+            center: true,
+            cell: renderStatus,
+        }] : []),
         {
             name: 'ACCIÓN',
             button: true,

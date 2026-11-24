@@ -11,7 +11,7 @@ vi.mock('@/shared/components/legacy-modal', () => ({
   LegacyModal: ({ isOpen, children }) => (isOpen ? <div>{children}</div> : null),
 }));
 
-import BlueprintReviewMatrix from '../features/expediente/records/arc/components/BlueprintReviewMatrix';
+import BlueprintReviewMatrix, { blueprintReviewStatus } from '../features/expediente/records/arc/components/BlueprintReviewMatrix';
 
 const blueprints = [
   { id: 1, id_public: 'A01', use: 'Planta' },
@@ -110,5 +110,23 @@ describe('BlueprintReviewMatrix observations', () => {
     const box = screen.getByLabelText('Observación: Plano A01 / Rótulo: Dirección');
     expect(box).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Eliminar observación' })).toBeNull();
+  });
+});
+
+describe('blueprintReviewStatus', () => {
+  // Same ids as the component: band-{band}-criterion-{index}, bands of 5/5/1/7/5/3 criteria.
+  const CRITERIA = [5, 5, 1, 7, 5, 3].flatMap((size, band) => Array.from({ length: size }, (_, index) => ({ id: `band-${band}-criterion-${index}` })));
+  const all = (state) => Object.fromEntries(CRITERIA.map((criterion) => [criterion.id, state]));
+  test('CUMPLE when every criterion is Cumple or No aplica', () => {
+    const cells = { ...all('cumple'), [CRITERIA[0].id]: 'no_aplica' };
+    expect(blueprintReviewStatus({ cells: { 7: cells } }, 7)).toBe('CUMPLE');
+  });
+  test('NO_CUMPLE when any criterion is No cumple, even with others pending', () => {
+    expect(blueprintReviewStatus({ cells: { 7: { [CRITERIA[3].id]: 'no_cumple' } } }, 7)).toBe('NO_CUMPLE');
+  });
+  test('PENDIENTE while any criterion is unmarked', () => {
+    const cells = { ...all('cumple'), [CRITERIA[5].id]: undefined };
+    expect(blueprintReviewStatus({ cells: { 7: cells } }, 7)).toBe('PENDIENTE');
+    expect(blueprintReviewStatus({}, 7)).toBe('PENDIENTE');
   });
 });
