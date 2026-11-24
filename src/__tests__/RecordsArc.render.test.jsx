@@ -228,6 +228,47 @@ describe('RecordsArc — Render', () => {
     expect(container.firstChild).toBeTruthy();
   });
 
+  describe('record_arc_33 3.3.7 blueprint review observations', () => {
+    const blueprint = { id: 7, id_public: 'A01', type: 'blueprint', category: 'arquitectonico' };
+    const review = {
+      cells: {},
+      observations: { 7: [{ id: 'n1', text: 'Direccion erronea', criterionId: 'band-0-criterion-0' }] },
+      generalObservations: [{ id: 'g1', text: 'Revisar firmas', criterionId: 'band-0-criterion-1' }],
+    };
+    const recordWith = (steps) => ({
+      ...baseRecord,
+      record_arc_33_areas: [blueprint],
+      record_arc_steps: steps,
+    });
+    const reviewStep = (draft) => ({
+      id: 91, version: 1, id_public: 's33_blueprint_review',
+      json: JSON.stringify({ schemaVersion: 2, draft, snapshots: [], finalizedVersion: null }),
+    });
+    const editorStep = { id: 92, version: 1, id_public: 's33', value: ';;Texto del usuario' };
+
+    test('shows the evaluation observations read-only above the editor', { timeout: 60000 }, () => {
+      const { getByRole } = renderInRouter(RECORD_ARC_33, { currentRecord: recordWith([reviewStep(review), editorStep]) });
+      const block = getByRole('region', { name: 'Observaciones de la evaluación de planos' });
+      expect(block).toHaveTextContent('Observaciones de la evaluación de planos');
+      expect(block.querySelector('div').textContent).toBe('A01: Direccion erronea\nGeneral · Firmas: Revisar firmas');
+      expect(block.querySelector('input, textarea, [contenteditable="true"]')).toBeNull();
+    });
+
+    test('hides the block when the review has no observations', { timeout: 60000 }, () => {
+      const { queryByRole } = renderInRouter(RECORD_ARC_33, { currentRecord: recordWith([reviewStep({ cells: {} }), editorStep]) });
+      expect(queryByRole('region', { name: 'Observaciones de la evaluación de planos' })).toBeNull();
+    });
+
+    test('keeps the editor value limited to the user text', { timeout: 60000 }, () => {
+      const { container } = renderInRouter(RECORD_ARC_33, { currentRecord: recordWith([reviewStep(review), editorStep]) });
+      const hidden = container.querySelector('input[name="s_33_values"]');
+      const saved = Buffer.from(hidden.value.replace('__DOVELA_BLOCKNOTE_V1__:', ''), 'base64').toString('utf8');
+      expect(saved).toContain('Texto del usuario');
+      expect(saved).not.toContain('Direccion erronea');
+      expect(saved).not.toContain('Revisar firmas');
+    });
+  });
+
   test('record_arc_34 renders without crashing (stub — uses vars JSX not in mockExternals)', { timeout: 60000 }, async () => {
     const { container } = renderInRouter(RECORD_ARC_34);
     expect(container).toBeTruthy();

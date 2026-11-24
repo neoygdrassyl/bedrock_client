@@ -64,6 +64,16 @@ export function blueprintReviewStatus(review, blueprintId) {
     return 'CUMPLE';
 }
 
+// Lines of the aggregated "Observaciones" box, in display order. Shared with the 3.3.7 card so both stay in sync.
+export function blueprintReviewObservationLines(savedReview, blueprints = []) {
+    const review = normalizeReview(savedReview);
+    return [
+        ...blueprints.flatMap(blueprint => (review.observations[blueprint.id] || []).map(note => `${blueprint.id_public}: ${note.text}`)),
+        ...review.generalObservations.map(note => `General · ${CRITERIA.find(criterion => criterion.id === note.criterionId)?.label || 'Criterio'}: ${note.text}`),
+        ...VERIFICATIONS.flatMap(item => (review.verificationObservations[item.id] || []).map(note => `${item.label}: ${note}`)),
+    ];
+}
+
 function normalizeReview(saved) {
     const review = saved && typeof saved === 'object' ? saved : {};
     const cells = { ...(review.cells || {}) };
@@ -295,11 +305,7 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
         setReview(current => ({ ...current, generalObservations: (current.generalObservations || []).filter(note => note.id !== noteId) }));
     }
 
-    const observationText = [
-        ...blueprints.flatMap(blueprint => (review.observations[blueprint.id] || []).map(note => `${blueprint.id_public}: ${note.text}`)),
-        ...(review.generalObservations || []).map(note => `General · ${CRITERIA.find(criterion => criterion.id === note.criterionId)?.label || 'Criterio'}: ${note.text}`),
-        ...VERIFICATIONS.flatMap(item => (review.verificationObservations?.[item.id] || []).map(note => `${item.label}: ${note}`)),
-    ].join('\n');
+    const observationText = blueprintReviewObservationLines(review, blueprints).join('\n');
 
     function showMissingObservationError() {
         setValidationError(missingObservationMessage);

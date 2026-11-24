@@ -11,7 +11,7 @@ vi.mock('@/shared/components/legacy-modal', () => ({
   LegacyModal: ({ isOpen, children }) => (isOpen ? <div>{children}</div> : null),
 }));
 
-import BlueprintReviewMatrix, { blueprintReviewStatus } from '../features/expediente/records/arc/components/BlueprintReviewMatrix';
+import BlueprintReviewMatrix, { blueprintReviewObservationLines, blueprintReviewStatus } from '../features/expediente/records/arc/components/BlueprintReviewMatrix';
 
 const blueprints = [
   { id: 1, id_public: 'A01', use: 'Planta' },
@@ -128,5 +128,19 @@ describe('blueprintReviewStatus', () => {
     const cells = { ...all('cumple'), [CRITERIA[5].id]: undefined };
     expect(blueprintReviewStatus({ cells: { 7: cells } }, 7)).toBe('PENDIENTE');
     expect(blueprintReviewStatus({}, 7)).toBe('PENDIENTE');
+  });
+});
+
+describe('blueprintReviewObservationLines', () => {
+  test('builds the Observaciones box lines in display order', () => {
+    const lines = blueprintReviewObservationLines({
+      observations: { 1: [{ id: 'n1', text: 'Direccion erronea', criterionId: DIRECCION }] },
+      generalObservations: [{ id: 'g1', text: 'Revisar firmas', criterionId: 'band-0-criterion-1' }],
+    }, [{ id: 1, id_public: 'A01' }]);
+    expect(lines).toEqual(['A01: Direccion erronea', 'General · Firmas: Revisar firmas']);
+  });
+
+  test('returns no lines for an empty review', () => {
+    expect(blueprintReviewObservationLines(null, [{ id: 1, id_public: 'A01' }])).toEqual([]);
   });
 });

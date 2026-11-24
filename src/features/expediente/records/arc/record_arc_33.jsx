@@ -17,7 +17,7 @@ import { sanitizeRichTextForLegacyJoin } from '@/shared/utils/richTextBlockNote'
 import { splitValue } from '../../documental/shared/expediente-documental.utils';
 import ObservationPanel from '../../../../shared/components/ObservationPanel';
 import BlueprintTable from './components/BlueprintTable';
-import BlueprintReviewMatrix, { blueprintReviewPassed, blueprintReviewStatus } from './components/BlueprintReviewMatrix';
+import BlueprintReviewMatrix, { blueprintReviewObservationLines, blueprintReviewPassed, blueprintReviewStatus } from './components/BlueprintReviewMatrix';
 import BlueprintChecklistTable from './components/BlueprintChecklistTable';
 import ExpandableTableSection from './components/ExpandableTableSection';
 import { LegacyModal as Modal } from '@/shared/components/legacy-modal';
@@ -426,8 +426,13 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
         }
         let _COMPONENT_CORRECTIONS = () => {
             let values = _GET_STEP_TYPE('s33', 'value');
+            const reviewObservationLines = blueprintReviewObservationLines(_GET_BLUEPRINT_REVIEW(), _GET_CHILD_33_AREAS_BLUEPRINTS());
             return <div className="row">
                 <div className="col-12">
+                    {reviewObservationLines.length ? <section className="mb-3 rounded-md border border-border p-3" aria-label="Observaciones de la evaluación de planos">
+                        <strong className="mb-2 block text-sm">Observaciones de la evaluación de planos</strong>
+                        <div className="whitespace-pre-line text-sm">{reviewObservationLines.join('\n')}</div>
+                    </section> : null}
                     <ObservationPanel title="Observaciones generales" collapsible={false}>
                         <RichTextEditor
                             value={values[2]}
