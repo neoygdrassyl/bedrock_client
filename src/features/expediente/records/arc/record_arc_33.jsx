@@ -279,97 +279,6 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
             </>
         }
 
-        let _COMPONENT_4 = () => {
-            const _CHECK_ARRAY = _GET_STEP_TYPE('s33', 'check');
-            const LIST = [
-                { title: 'Planos arquitectónicos', items: [] },
-                {
-                    title: false, items: [
-                        { desc: 'Anteproyecto de intervención en BIENES DE INTERÉS CULTURAL (BIC) o en inmuebles colindantes o localizados dentro de su área de influencia', i: 27 },
-                    ]
-                },
-                {
-                    title: 'Rótulo', items: [
-                        { desc: 'Dirección', i: 0 },
-                        { desc: 'Firma del arquitecto responsable (indispensable validez)', i: 1 },
-                        { desc: 'Número de matricula del arquitecto', i: 2 },
-                        { desc: 'Escala', i: 3 },
-                        { desc: 'Modalidad de licencia', i: 28 },
-                    ]
-                },
-                {
-                    title: 'Características del predio', items: [
-                        { desc: 'Plano de localización e identificación (georreferenciado art 365 POT)', i: 4 },
-                        { desc: 'Sección vial', i: 5 },
-                        { desc: 'Nomenclatura vial', i: 6 },
-                        { desc: 'Linderos del predio', i: 7 },
-                        { desc: 'Norte', i: 8 },
-                    ]
-                },
-                {
-                    title: 'Cuadro de áreas', items: [
-                        { desc: 'Cuadro general de las áreas del proyecto arquitectónico', i: 9 },
-                    ]
-                },
-                {
-                    title: 'Plantas arquitectónicas por piso, sótano o semisótano  cubiertas', items: [
-                        { desc: 'Primera planta relacionada con el espacio público', i: 10 },
-                        { desc: 'Cotas totales y parciales del proyecto', i: 11 },
-                        { desc: 'Ejes y elementos estructurales proyectados (Sistema estructural)', i: 12 },
-                        { desc: 'Niveles', i: 13 },
-                        { desc: 'Usos', i: 14 },
-                        { desc: 'Indicación cortes (longitudinal, transversal relacionad con E.Público)', i: 15 },
-                        { desc: 'Planta de cubierta', i: 26 },
-                    ]
-                },
-                {
-                    title: 'Cortes', items: [
-                        { desc: 'Relación con el espacio público y privado', i: 16 },
-                        { desc: 'Indicación de la pendiente del terreno', i: 17 },
-                        { desc: 'Niveles por piso', i: 18 },
-                        { desc: 'Cotas totales y parciales', i: 19 },
-                        { desc: 'Ejes estructurales', i: 20 },
-                    ]
-                },
-                {
-                    title: 'Fachadas', items: [
-                        { desc: 'Indicación de la pendiente el terreno', i: 21 },
-                        { desc: 'Niveles por piso', i: 22 },
-                        { desc: 'Cotas totales y parciales', i: 23 },
-                    ]
-                },
-                {
-                    title: false, items: [
-                        { desc: 'Plantas, cortes y fachas a la misma escala', i: 24 },
-                    ]
-                },
-                {
-                    title: false, items: [
-                        { desc: 'Planos arquitectónicos para el reconocimiento de la existencia de edificaciones', i: 25 },
-                    ]
-                },
-            ]
-
-            return LIST.map((list, i) => {
-                return <div key={`s33-main-${i}`} className="row border">
-                    {list.title ? <div className='col-3 text-center '><label className='fw-bold'>{list.title}</label></div> : ''}
-                    <div className='col'>
-                        {list.items.map((item, j) => {
-                            return <div key={`s33-item-${i}-${j}`} className='row border'>
-                                <div className='col'><label>{item.desc}</label></div>
-                                <div className='col-2'><select className={_GET_SELECT_COLOR_VALUE(_CHECK_ARRAY[item.i])}
-                                    name="s_33_checks" id={"s_33_checks_" + item.i}
-                                    defaultValue={_CHECK_ARRAY[item.i]} onChange={() => manage_ra_33(false)} >
-                                    <option value="0" className="text-danger">NO</option>
-                                    <option value="1" className="text-success">SI</option>
-                                    <option value="2" className="text-warning">NA</option>
-                                </select></div>
-                            </div>
-                        })}
-                    </div>
-                </div>
-            })
-        }
         let _COMPONENT_4_EXTRA = () => {
             let fun_r = splitValue(_FUN_R?.code, ',');
             let fun_rc = _FUN_R ? _FUN_R.review ?? "" : "";
@@ -793,12 +702,9 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
 
             formData = new FormData();
 
-            var checks_html = document.getElementsByName('s_33_checks');
-            for (var i = 0; i < checks_html.length; i++) {
-                let value = document.getElementById('s_33_checks_' + i).value
-                checks.push(value)
-            }
-            formData.set('check', checks.join(';'));
+            // The legacy 3.3.5 SI/NO/NA table was replaced by the blueprint review (3.3.2);
+            // re-send the stored values so saving observations never wipes them for old records.
+            formData.set('check', _GET_STEP_TYPE('s33', 'check').join(';'));
 
             var values_html = document.getElementsByName('s_33_values');
             for (var i = 0; i < values_html.length; i++) {
@@ -849,16 +755,13 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
             checks = [];
             values = [];
 
-            checks_html = [];
-            values_html = [];
-
             values_html = document.getElementsByName('blue_prints_values');
             for (var i = 0; i < values_html.length; i++) {
                 values.push(document.getElementById('blue_prints_values_' + i).value)
             }
             formData.set('value', values.join(';'));
 
-            checks_html = document.getElementsByName('blue_prints_checks');
+            var checks_html = document.getElementsByName('blue_prints_checks');
             for (var i = 0; i < checks_html.length; i++) {
                 checks.push(document.getElementById('blue_prints_checks_' + i).value)
             }
@@ -1167,8 +1070,6 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                      */}
 
                     <h3 className="my-3">3.3.5 Observaciones a la planimetria revisada. Formato de revisión e información de proyectos</h3>
-                    {_COMPONENT_4()}
-                    <hr className='my-2' />
                     {_COMPONENT_4_EXTRA_2()}
 
                     <h3 className="my-3">3.3.6 Información Geográfica de Coordenadas  {_SAVING_STATE(dynamicState.coord)}</h3>

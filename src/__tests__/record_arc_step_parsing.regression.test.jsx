@@ -155,6 +155,20 @@ describe('ARC step parsing regressions', () => {
     expect(screen.getByText('3.3.1 Antecedentes y Descripción del Proyecto a licencias')).toBeInTheDocument();
   });
 
+  it('3.3.5 keeps its heading but no longer renders the legacy SI/NO/NA planimetry table', () => {
+    const currentRecord = {
+      ...baseProps.currentRecord,
+      record_arc_steps: [{ id: 3, version: 1, id_public: 's33', check: ['1', '0', '2'] }],
+    };
+
+    const { container } = render(<RECORD_ARC_33 {...baseProps} currentRecord={currentRecord} />);
+    expect(screen.getByText(/3\.3\.5 Observaciones a la planimetria revisada/)).toBeInTheDocument();
+    expect(container.querySelectorAll('select[name="s_33_checks"]')).toHaveLength(0);
+    expect(screen.queryByText('Firma del arquitecto responsable (indispensable validez)')).not.toBeInTheDocument();
+    expect(screen.queryByText('Planos arquitectónicos para el reconocimiento de la existencia de edificaciones')).not.toBeInTheDocument();
+    expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(4);
+  });
+
   it('renders RECORD_ARC_31 when professional step values already come as arrays', () => {
     const currentRecord = {
       ...baseProps.currentRecord,
