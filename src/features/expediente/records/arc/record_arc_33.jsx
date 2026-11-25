@@ -1023,8 +1023,7 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                     />
                      */}
 
-                    <h3 className="my-3">3.3.5 Observaciones a la planimetria revisada. Formato de revisión e información de proyectos</h3>
-                    <p className="mb-0 text-sm text-muted-foreground">Se completa automáticamente con la evaluación de planos (3.3.2).</p>
+                    {/* 3.3.5 is no longer shown: the report fills it from the blueprint review (3.3.2). */}
 
                     <h3 className="my-3">3.3.6 Información Geográfica de Coordenadas  {_SAVING_STATE(dynamicState.coord)}</h3>
                     {_COMPONENT_5_GEO()}

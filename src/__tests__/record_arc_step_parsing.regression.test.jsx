@@ -162,12 +162,12 @@ describe('ARC step parsing regressions', () => {
     };
 
     const { container } = render(<RECORD_ARC_33 {...baseProps} currentRecord={currentRecord} />);
-    expect(screen.getByText(/3\.3\.5 Observaciones a la planimetria revisada/)).toBeInTheDocument();
+    expect(screen.queryByText(/3\.3\.5 Observaciones a la planimetria revisada/)).not.toBeInTheDocument();
     expect(container.querySelectorAll('select[name="s_33_checks"]')).toHaveLength(0);
     expect(screen.queryByText('Firma del arquitecto responsable (indispensable validez)')).not.toBeInTheDocument();
     expect(screen.queryByText('Planos arquitectónicos para el reconocimiento de la existencia de edificaciones')).not.toBeInTheDocument();
     expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(0);
-    expect(screen.getByText('Se completa automáticamente con la evaluación de planos (3.3.2).')).toBeInTheDocument();
+    expect(screen.queryByText('Se completa automáticamente con la evaluación de planos (3.3.2).')).not.toBeInTheDocument();
   });
 
   it('3.3.5 renders no s33_2 rows and saving 3.3.x never rewrites the stored s33_2.check', async () => {
@@ -187,7 +187,7 @@ describe('ARC step parsing regressions', () => {
       'La solicitud señalada es el FUN y la valla corresponder con lo revisado',
     ]) expect(screen.queryByText(label)).not.toBeInTheDocument();
     expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(0);
-    expect(screen.getByText('Se completa automáticamente con la evaluación de planos (3.3.2).')).toBeInTheDocument();
+    expect(screen.queryByText('Se completa automáticamente con la evaluación de planos (3.3.2).')).not.toBeInTheDocument();
 
     fireEvent.blur(container.querySelector('input[name="ra_s_geo"]'));
     await waitFor(() => expect(hoisted.recordArcService.update_step).toHaveBeenCalledWith(5, expect.any(FormData)));
