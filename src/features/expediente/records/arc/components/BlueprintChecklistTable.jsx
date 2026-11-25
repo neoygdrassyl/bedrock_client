@@ -25,7 +25,9 @@ function BlueprintChecklistTable({ items, values, checks, getSelectClassName, on
             center: true,
             maxWidth: '200px',
             cell: item => automatic
-                ? <span className={item.passed ? 'text-success' : 'text-danger'}>{item.passed ? 'CUMPLE' : 'NO CUMPLE'}</span>
+                ? (item.pending
+                    ? <span className="text-warning">PENDIENTE EVALUAR</span>
+                    : <span className={item.passed ? 'text-success' : 'text-danger'}>{item.passed ? 'CUMPLE' : 'NO CUMPLE'}</span>)
                 : <>
                 <label className="visually-hidden" htmlFor={`blue_prints_checks_${item.c}`}>Evaluación de {item.name}</label>
                 <select className={getSelectClassName(checks[item.c])} name="blue_prints_checks"

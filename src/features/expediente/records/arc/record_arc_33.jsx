@@ -506,6 +506,10 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                 name,
                 count: blueprints.length,
                 passed: blueprints.every(blueprint => blueprintReviewPassed(review, blueprint.id)),
+                // A confirmed No cumple wins; otherwise any plano still unevaluated shows PENDIENTE EVALUAR here
+                // (the report keeps two states and prints it as NO CUMPLE).
+                pending: !blueprints.some(blueprint => blueprintReviewStatus(review, blueprint.id) === 'NO_CUMPLE')
+                    && blueprints.some(blueprint => blueprintReviewStatus(review, blueprint.id) === 'PENDIENTE'),
             }));
 
             return <BlueprintChecklistTable
