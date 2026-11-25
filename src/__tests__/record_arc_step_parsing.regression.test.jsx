@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import './helpers/mockExternals';
 
@@ -166,7 +166,28 @@ describe('ARC step parsing regressions', () => {
     expect(container.querySelectorAll('select[name="s_33_checks"]')).toHaveLength(0);
     expect(screen.queryByText('Firma del arquitecto responsable (indispensable validez)')).not.toBeInTheDocument();
     expect(screen.queryByText('Planos arquitectónicos para el reconocimiento de la existencia de edificaciones')).not.toBeInTheDocument();
-    expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(4);
+    expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(3);
+  });
+
+  it('3.3.5 hides "espacio público" (s33_2 index 1) and saving keeps every stored position', async () => {
+    const currentRecord = {
+      ...baseProps.currentRecord,
+      record_arc_steps: [{ id: 4, version: 1, id_public: 's33_2', check: '1;0;2;1' }],
+    };
+
+    const { container } = render(<RECORD_ARC_33 {...baseProps} currentRecord={currentRecord} />);
+    expect(screen.queryByText('El proyecto tiene diseñado el espacio público')).not.toBeInTheDocument();
+    const selects = [...container.querySelectorAll('select[name="s_33_2_checks"]')];
+    expect(selects.map((select) => [select.id, select.value])).toEqual([
+      ['s_33_2_checks_0', '1'],
+      ['s_33_2_checks_2', '2'],
+      ['s_33_2_checks_3', '1'],
+    ]);
+
+    fireEvent.change(selects[1], { target: { value: '0' } });
+    await waitFor(() => expect(hoisted.recordArcService.update_step).toHaveBeenCalledWith(4, expect.any(FormData)));
+    const formData = hoisted.recordArcService.update_step.mock.calls.find(([id]) => id === 4)[1];
+    expect(formData.get('check')).toBe('1;0;0;1');
   });
 
   it('renders RECORD_ARC_31 when professional step values already come as arrays', () => {

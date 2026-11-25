@@ -19,16 +19,21 @@ const CRITERIA = BANDS.flatMap((band, bandIndex) => band.criteria.map((label, cr
     band: band.title,
 })));
 
-const VERIFICATIONS = [
-    'Anteproyecto de intervención en bienes de interés cultural (BIC) o en inmuebles colindantes o localizados dentro de su área de influencia',
-    'Plantas, cortes y fachadas a la misma escala',
-    'Planos arquitectónicos para el reconocimiento de la existencia de edificaciones',
-    'Los planos permiten entender el proyecto y por tanto su construcción',
-    'El proyecto tiene diseñado el espacio público',
-    'La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada',
-    'La solicitud señalada en el FUN y la valla corresponden con lo revisado',
-    'Las firmas de todos los profesionales coinciden en sus respectivos planos',
-].map((label, index) => ({ id: `verification-${index}`, label }));
+// Stored reviews key each verification by its position (`verification-N`). Never delete or reorder an entry: retire it
+// with `removed: true` so the ids of the others stay put. Removed items are skipped everywhere (render, counts,
+// observations, completeness); their stored answers are kept untouched in the saved review.
+const VERIFICATION_DEFINITIONS = [
+    { label: 'Anteproyecto de intervención en bienes de interés cultural (BIC) o en inmuebles colindantes o localizados dentro de su área de influencia' },
+    { label: 'Plantas, cortes y fachadas a la misma escala' },
+    { label: 'Planos arquitectónicos para el reconocimiento de la existencia de edificaciones' },
+    { label: 'Los planos permiten entender el proyecto y por tanto su construcción' },
+    { label: 'El proyecto tiene diseñado el espacio público', removed: true },
+    { label: 'La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada' },
+    { label: 'La solicitud señalada en el FUN y la valla corresponden con lo revisado' },
+    { label: 'Las firmas de todos los profesionales coinciden en sus respectivos planos' },
+].map((item, index) => ({ ...item, id: `verification-${index}` }));
+
+const VERIFICATIONS = VERIFICATION_DEFINITIONS.filter(item => !item.removed);
 
 const CELL_STATES = ['pending', 'cumple', 'no_cumple', 'no_aplica'];
 const BULK_CELL_STATES = ['pending', 'cumple', 'no_cumple', 'no_aplica'];

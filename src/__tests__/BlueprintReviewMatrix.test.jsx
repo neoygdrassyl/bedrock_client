@@ -113,6 +113,63 @@ describe('BlueprintReviewMatrix observations', () => {
   });
 });
 
+describe('BlueprintReviewMatrix retired verification (verification-4, espacio público)', () => {
+  const ESPACIO_PUBLICO = 'El proyecto tiene diseñado el espacio público';
+  const allCells = Object.fromEntries([5, 5, 1, 7, 5, 3].flatMap((size, band) => Array.from({ length: size }, (_, index) => [`band-${band}-criterion-${index}`, 'cumple'])));
+  const activeIds = [0, 1, 2, 3, 5, 6, 7].map((index) => `verification-${index}`);
+
+  test('is not rendered and the remaining items keep their ids', () => {
+    renderMatrix({ savedReview: { verifications: { 'verification-5': 'cumple' } } });
+    expect(screen.queryByText(ESPACIO_PUBLICO)).toBeNull();
+    // verification-5 is still the "suma del cuadro de áreas" item: its stored answer shows as pressed.
+    const row = screen.getByText('La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada').parentElement;
+    expect(row.querySelector('button[aria-pressed="true"]')).toHaveTextContent('Cumple');
+    expect(screen.getAllByRole('button', { name: 'No aplica' })).toHaveLength(7);
+  });
+
+  test('a stored No cumple on the removed item does not block save or finalize, and round-trips untouched', async () => {
+    const onFinalize = vi.fn(() => Promise.resolve());
+    const { onSave } = renderMatrix({
+      onFinalize,
+      savedReview: {
+        cells: { 1: allCells, 2: allCells },
+        verifications: { ...Object.fromEntries(activeIds.map((id) => [id, 'cumple'])), 'verification-4': 'no_cumple' },
+        verificationObservations: { 'verification-4': ['Nota antigua'], 'verification-5': ['Nota vigente'] },
+      },
+    });
+    expect(screen.queryByText(/Añada la observación/)).toBeNull();
+    const finalize = screen.getByRole('button', { name: /FINALIZAR REVISIÓN/ });
+    expect(finalize).toBeEnabled();
+    expect(screen.getByPlaceholderText(/aparecerán aquí/).value).not.toContain('Nota antigua');
+
+    fireEvent.click(finalize);
+    await vi.waitFor(() => expect(onFinalize).toHaveBeenCalledTimes(1));
+    fireEvent.submit(screen.getByRole('button', { name: /Guardar/ }).closest('form'));
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    const saved = onSave.mock.calls[0][0];
+    expect(saved.verifications['verification-4']).toBe('no_cumple');
+    expect(saved.verifications['verification-5']).toBe('cumple');
+    expect(saved.verificationObservations).toEqual({ 'verification-4': ['Nota antigua'], 'verification-5': ['Nota vigente'] });
+  });
+
+  test('finalize stays disabled while an active verification is pending', () => {
+    renderMatrix({
+      savedReview: {
+        cells: { 1: allCells, 2: allCells },
+        verifications: Object.fromEntries(activeIds.filter((id) => id !== 'verification-5').map((id) => [id, 'cumple'])),
+      },
+    });
+    expect(screen.getByRole('button', { name: /FINALIZAR REVISIÓN/ })).toBeDisabled();
+  });
+
+  test('observation lines skip notes stored on the removed item', () => {
+    const lines = blueprintReviewObservationLines({
+      verificationObservations: { 'verification-4': ['Nota antigua'], 'verification-5': ['Nota vigente'] },
+    }, []);
+    expect(lines).toEqual(['La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada: Nota vigente']);
+  });
+});
+
 describe('blueprintReviewStatus', () => {
   // Same ids as the component: band-{band}-criterion-{index}, bands of 5/5/1/7/5/3 criteria.
   const CRITERIA = [5, 5, 1, 7, 5, 3].flatMap((size, band) => Array.from({ length: size }, (_, index) => ({ id: `band-${band}-criterion-${index}` })));

@@ -27,6 +27,15 @@ import {
     normalizeBlueprintDocumentState,
 } from './components/blueprintDocumentStatus';
 
+// 3.3.5 legacy SI/NO/NA rows. `i` is the fixed position in the stored `s33_2.check` list: never renumber or delete an
+// entry; retire it with `removed: true` (hidden, its stored value re-sent on save).
+const S33_2_ITEMS = [
+    { i: 0, desc: 'Los planos permiten entender el proyecto y por tanto su construcción', },
+    { i: 1, desc: 'El proyecto tiene diseñado el espacio público', removed: true, },
+    { i: 2, desc: 'La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada', },
+    { i: 3, desc: 'La solicitud señalada es el FUN y la valla corresponder con lo revisado', },
+];
+
 const BLUEPRINT_CATEGORIES = [
     'Arquitectónicos',
     'Georreferenciado',
@@ -304,12 +313,7 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
             const _CHECK_ARRAY = _GET_STEP_TYPE('s33_2', 'check');
             const LIST = [
                 {
-                    title: false, items: [
-                        { i: 0, desc: 'Los planos permiten entender el proyecto y por tanto su construcción', },
-                        { i: 1, desc: 'El proyecto tiene diseñado el espacio público', },
-                        { i: 2, desc: 'La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada', },
-                        { i: 3, desc: 'La solicitud señalada es el FUN y la valla corresponder con lo revisado', },
-                    ]
+                    title: false, items: S33_2_ITEMS.filter(item => !item.removed),
                 },
             ]
 
@@ -739,10 +743,12 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
             checks = [];
             values = [];
 
-            values = document.getElementsByName('s_33_2_checks');
-            for (var i = 0; i < values.length; i++) {
-                checks.push(values[i].value)
-            }
+            // s33_2.check is positional: read each select by its fixed index and re-send the stored value of
+            // retired rows so the other positions never shift.
+            const storedS33_2 = _GET_STEP_TYPE('s33_2', 'check');
+            checks = S33_2_ITEMS.map(item => item.removed
+                ? (storedS33_2[item.i] ?? '')
+                : (document.getElementById('s_33_2_checks_' + item.i)?.value ?? storedS33_2[item.i] ?? ''));
             formData.set('check', checks.join(';'));
 
             formData.set('version', currentVersionR);
