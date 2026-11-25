@@ -166,28 +166,29 @@ describe('ARC step parsing regressions', () => {
     expect(container.querySelectorAll('select[name="s_33_checks"]')).toHaveLength(0);
     expect(screen.queryByText('Firma del arquitecto responsable (indispensable validez)')).not.toBeInTheDocument();
     expect(screen.queryByText('Planos arquitectónicos para el reconocimiento de la existencia de edificaciones')).not.toBeInTheDocument();
-    expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(3);
+    expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(1);
   });
 
-  it('3.3.5 hides "espacio público" (s33_2 index 1) and saving keeps every stored position', async () => {
+  it('3.3.5 keeps only the manual FUN/valla row (s33_2 index 3) and saving keeps every stored position', async () => {
     const currentRecord = {
       ...baseProps.currentRecord,
       record_arc_steps: [{ id: 4, version: 1, id_public: 's33_2', check: '1;0;2;1' }],
     };
 
     const { container } = render(<RECORD_ARC_33 {...baseProps} currentRecord={currentRecord} />);
-    expect(screen.queryByText('El proyecto tiene diseñado el espacio público')).not.toBeInTheDocument();
+    for (const label of [
+      'Los planos permiten entender el proyecto y por tanto su construcción',
+      'El proyecto tiene diseñado el espacio público',
+      'La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada',
+    ]) expect(screen.queryByText(label)).not.toBeInTheDocument();
+    expect(screen.getByText('La solicitud señalada es el FUN y la valla corresponder con lo revisado')).toBeInTheDocument();
     const selects = [...container.querySelectorAll('select[name="s_33_2_checks"]')];
-    expect(selects.map((select) => [select.id, select.value])).toEqual([
-      ['s_33_2_checks_0', '1'],
-      ['s_33_2_checks_2', '2'],
-      ['s_33_2_checks_3', '1'],
-    ]);
+    expect(selects.map((select) => [select.id, select.value])).toEqual([['s_33_2_checks_3', '1']]);
 
-    fireEvent.change(selects[1], { target: { value: '0' } });
+    fireEvent.change(selects[0], { target: { value: '2' } });
     await waitFor(() => expect(hoisted.recordArcService.update_step).toHaveBeenCalledWith(4, expect.any(FormData)));
     const formData = hoisted.recordArcService.update_step.mock.calls.find(([id]) => id === 4)[1];
-    expect(formData.get('check')).toBe('1;0;0;1');
+    expect(formData.get('check')).toBe('1;0;2;2');
   });
 
   it('renders RECORD_ARC_31 when professional step values already come as arrays', () => {

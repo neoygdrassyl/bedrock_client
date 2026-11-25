@@ -28,12 +28,13 @@ import {
 } from './components/blueprintDocumentStatus';
 
 // 3.3.5 legacy SI/NO/NA rows. `i` is the fixed position in the stored `s33_2.check` list: never renumber or delete an
-// entry; retire it with `removed: true` (hidden, its stored value re-sent on save).
+// entry. Only `manual` rows are shown; the others are retired or derived from the blueprint review in the report, and
+// their stored value is re-sent on save so no position shifts.
 const S33_2_ITEMS = [
     { i: 0, desc: 'Los planos permiten entender el proyecto y por tanto su construcción', },
-    { i: 1, desc: 'El proyecto tiene diseñado el espacio público', removed: true, },
+    { i: 1, desc: 'El proyecto tiene diseñado el espacio público', },
     { i: 2, desc: 'La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada', },
-    { i: 3, desc: 'La solicitud señalada es el FUN y la valla corresponder con lo revisado', },
+    { i: 3, desc: 'La solicitud señalada es el FUN y la valla corresponder con lo revisado', manual: true, },
 ];
 
 const BLUEPRINT_CATEGORIES = [
@@ -311,31 +312,20 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
         }
         let _COMPONENT_4_EXTRA_2 = () => {
             const _CHECK_ARRAY = _GET_STEP_TYPE('s33_2', 'check');
-            const LIST = [
-                {
-                    title: false, items: S33_2_ITEMS.filter(item => !item.removed),
-                },
-            ]
-
-            return LIST.map((list, i) => {
-                return <div key={`s33-extra-${i}`} className="row border">
-                    {list.title ? <div className='col-3 text-center '><label className='fw-bold'>{list.title}</label></div> : ''}
-                    <div className='col'>
-                        {list.items.map((item, j) => {
-                            return <div key={`s33-extra-item-${i}-${j}`} className='row border'>
-                                <div className='col'><label>{item.desc}</label></div>
-                                <div className='col-2'><select className={_GET_SELECT_COLOR_VALUE(_CHECK_ARRAY[item.i])}
-                                    name="s_33_2_checks" id={"s_33_2_checks_" + item.i}
-                                    defaultValue={_CHECK_ARRAY[item.i]} onChange={() => manage_ra_33(false)} >
-                                    <option value="0" className="text-danger">NO</option>
-                                    <option value="1" className="text-success">SI</option>
-                                    <option value="2" className="text-warning">NA</option>
-                                </select></div>
-                            </div>
-                        })}
-                    </div>
+            return <div className="row border">
+                <div className='col'>
+                    {S33_2_ITEMS.filter(item => item.manual).map(item => <div key={`s33-extra-item-${item.i}`} className='row border'>
+                        <div className='col'><label>{item.desc}</label></div>
+                        <div className='col-2'><select className={_GET_SELECT_COLOR_VALUE(_CHECK_ARRAY[item.i])}
+                            name="s_33_2_checks" id={"s_33_2_checks_" + item.i}
+                            defaultValue={_CHECK_ARRAY[item.i]} onChange={() => manage_ra_33(false)} >
+                            <option value="0" className="text-danger">NO</option>
+                            <option value="1" className="text-success">SI</option>
+                            <option value="2" className="text-warning">NA</option>
+                        </select></div>
+                    </div>)}
                 </div>
-            })
+            </div>
         }
         let _COMPONENT_CORRECTIONS = () => {
             let values = _GET_STEP_TYPE('s33', 'value');
@@ -743,12 +733,12 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
             checks = [];
             values = [];
 
-            // s33_2.check is positional: read each select by its fixed index and re-send the stored value of
-            // retired rows so the other positions never shift.
+            // s33_2.check is positional: write the manual select at its fixed index and re-send the stored value of
+            // every other row (retired or derived from the blueprint review) so no position shifts.
             const storedS33_2 = _GET_STEP_TYPE('s33_2', 'check');
-            checks = S33_2_ITEMS.map(item => item.removed
-                ? (storedS33_2[item.i] ?? '')
-                : (document.getElementById('s_33_2_checks_' + item.i)?.value ?? storedS33_2[item.i] ?? ''));
+            checks = S33_2_ITEMS.map(item => item.manual
+                ? (document.getElementById('s_33_2_checks_' + item.i)?.value ?? storedS33_2[item.i] ?? '')
+                : (storedS33_2[item.i] ?? ''));
             formData.set('check', checks.join(';'));
 
             formData.set('version', currentVersionR);
