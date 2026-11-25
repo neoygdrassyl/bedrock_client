@@ -166,13 +166,17 @@ describe('ARC step parsing regressions', () => {
     expect(container.querySelectorAll('select[name="s_33_checks"]')).toHaveLength(0);
     expect(screen.queryByText('Firma del arquitecto responsable (indispensable validez)')).not.toBeInTheDocument();
     expect(screen.queryByText('Planos arquitectónicos para el reconocimiento de la existencia de edificaciones')).not.toBeInTheDocument();
-    expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(1);
+    expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(0);
+    expect(screen.getByText('Se completa automáticamente con la evaluación de planos (3.3.2).')).toBeInTheDocument();
   });
 
-  it('3.3.5 keeps only the manual FUN/valla row (s33_2 index 3) and saving keeps every stored position', async () => {
+  it('3.3.5 renders no s33_2 rows and saving 3.3.x never rewrites the stored s33_2.check', async () => {
     const currentRecord = {
       ...baseProps.currentRecord,
-      record_arc_steps: [{ id: 4, version: 1, id_public: 's33_2', check: '1;0;2;1' }],
+      record_arc_steps: [
+        { id: 4, version: 1, id_public: 's33_2', check: '1;0;2;1' },
+        { id: 5, version: 1, id_public: 'geo', value: '1;2' },
+      ],
     };
 
     const { container } = render(<RECORD_ARC_33 {...baseProps} currentRecord={currentRecord} />);
@@ -180,15 +184,15 @@ describe('ARC step parsing regressions', () => {
       'Los planos permiten entender el proyecto y por tanto su construcción',
       'El proyecto tiene diseñado el espacio público',
       'La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada',
+      'La solicitud señalada es el FUN y la valla corresponder con lo revisado',
     ]) expect(screen.queryByText(label)).not.toBeInTheDocument();
-    expect(screen.getByText('La solicitud señalada es el FUN y la valla corresponder con lo revisado')).toBeInTheDocument();
-    const selects = [...container.querySelectorAll('select[name="s_33_2_checks"]')];
-    expect(selects.map((select) => [select.id, select.value])).toEqual([['s_33_2_checks_3', '1']]);
+    expect(container.querySelectorAll('select[name="s_33_2_checks"]')).toHaveLength(0);
+    expect(screen.getByText('Se completa automáticamente con la evaluación de planos (3.3.2).')).toBeInTheDocument();
 
-    fireEvent.change(selects[0], { target: { value: '2' } });
-    await waitFor(() => expect(hoisted.recordArcService.update_step).toHaveBeenCalledWith(4, expect.any(FormData)));
-    const formData = hoisted.recordArcService.update_step.mock.calls.find(([id]) => id === 4)[1];
-    expect(formData.get('check')).toBe('1;0;2;2');
+    fireEvent.blur(container.querySelector('input[name="ra_s_geo"]'));
+    await waitFor(() => expect(hoisted.recordArcService.update_step).toHaveBeenCalledWith(5, expect.any(FormData)));
+    expect(hoisted.recordArcService.update_step.mock.calls.some(([id]) => id === 4)).toBe(false);
+    expect([...hoisted.recordArcService.create_step.mock.calls].map(([data]) => data.get('id_public'))).not.toContain('s33_2');
   });
 
   it('renders RECORD_ARC_31 when professional step values already come as arrays', () => {

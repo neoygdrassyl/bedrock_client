@@ -113,34 +113,37 @@ describe('BlueprintReviewMatrix observations', () => {
   });
 });
 
-describe('BlueprintReviewMatrix retired verification (verification-4, espacio público)', () => {
+describe('BlueprintReviewMatrix retired verifications (verification-4 espacio público, verification-6 FUN/valla)', () => {
   const ESPACIO_PUBLICO = 'El proyecto tiene diseñado el espacio público';
+  const FUN_VALLA = 'La solicitud señalada en el FUN y la valla corresponden con lo revisado';
   const allCells = Object.fromEntries([5, 5, 1, 7, 5, 3].flatMap((size, band) => Array.from({ length: size }, (_, index) => [`band-${band}-criterion-${index}`, 'cumple'])));
-  const activeIds = [0, 1, 2, 3, 5, 6, 7].map((index) => `verification-${index}`);
+  const activeIds = [0, 1, 2, 3, 5, 7].map((index) => `verification-${index}`);
 
   test('is not rendered and the remaining items keep their ids', () => {
     renderMatrix({ savedReview: { verifications: { 'verification-5': 'cumple' } } });
     expect(screen.queryByText(ESPACIO_PUBLICO)).toBeNull();
+    expect(screen.queryByText(FUN_VALLA)).toBeNull();
     // verification-5 is still the "suma del cuadro de áreas" item: its stored answer shows as pressed.
     const row = screen.getByText('La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada').parentElement;
     expect(row.querySelector('button[aria-pressed="true"]')).toHaveTextContent('Cumple');
-    expect(screen.getAllByRole('button', { name: 'No aplica' })).toHaveLength(7);
+    expect(screen.getAllByRole('button', { name: 'No aplica' })).toHaveLength(6);
   });
 
-  test('a stored No cumple on the removed item does not block save or finalize, and round-trips untouched', async () => {
+  test('a stored No cumple on the removed items does not block save or finalize, and round-trips untouched', async () => {
     const onFinalize = vi.fn(() => Promise.resolve());
     const { onSave } = renderMatrix({
       onFinalize,
       savedReview: {
         cells: { 1: allCells, 2: allCells },
-        verifications: { ...Object.fromEntries(activeIds.map((id) => [id, 'cumple'])), 'verification-4': 'no_cumple' },
-        verificationObservations: { 'verification-4': ['Nota antigua'], 'verification-5': ['Nota vigente'] },
+        verifications: { ...Object.fromEntries(activeIds.map((id) => [id, 'cumple'])), 'verification-4': 'no_cumple', 'verification-6': 'no_cumple' },
+        verificationObservations: { 'verification-4': ['Nota antigua'], 'verification-5': ['Nota vigente'], 'verification-6': ['Nota jurídica'] },
       },
     });
     expect(screen.queryByText(/Añada la observación/)).toBeNull();
     const finalize = screen.getByRole('button', { name: /FINALIZAR REVISIÓN/ });
     expect(finalize).toBeEnabled();
     expect(screen.getByPlaceholderText(/aparecerán aquí/).value).not.toContain('Nota antigua');
+    expect(screen.getByPlaceholderText(/aparecerán aquí/).value).not.toContain('Nota jurídica');
 
     fireEvent.click(finalize);
     await vi.waitFor(() => expect(onFinalize).toHaveBeenCalledTimes(1));
@@ -149,7 +152,9 @@ describe('BlueprintReviewMatrix retired verification (verification-4, espacio p�
     const saved = onSave.mock.calls[0][0];
     expect(saved.verifications['verification-4']).toBe('no_cumple');
     expect(saved.verifications['verification-5']).toBe('cumple');
-    expect(saved.verificationObservations).toEqual({ 'verification-4': ['Nota antigua'], 'verification-5': ['Nota vigente'] });
+    expect(saved.verifications['verification-6']).toBe('no_cumple');
+    expect(saved.verifications['verification-7']).toBe('cumple');
+    expect(saved.verificationObservations).toEqual({ 'verification-4': ['Nota antigua'], 'verification-5': ['Nota vigente'], 'verification-6': ['Nota jurídica'] });
   });
 
   test('finalize stays disabled while an active verification is pending', () => {
@@ -162,9 +167,9 @@ describe('BlueprintReviewMatrix retired verification (verification-4, espacio p�
     expect(screen.getByRole('button', { name: /FINALIZAR REVISIÓN/ })).toBeDisabled();
   });
 
-  test('observation lines skip notes stored on the removed item', () => {
+  test('observation lines skip notes stored on the removed items', () => {
     const lines = blueprintReviewObservationLines({
-      verificationObservations: { 'verification-4': ['Nota antigua'], 'verification-5': ['Nota vigente'] },
+      verificationObservations: { 'verification-4': ['Nota antigua'], 'verification-5': ['Nota vigente'], 'verification-6': ['Nota jurídica'] },
     }, []);
     expect(lines).toEqual(['La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada: Nota vigente']);
   });

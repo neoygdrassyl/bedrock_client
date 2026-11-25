@@ -29,7 +29,7 @@ const VERIFICATION_DEFINITIONS = [
     { label: 'Los planos permiten entender el proyecto y por tanto su construcción' },
     { label: 'El proyecto tiene diseñado el espacio público', removed: true },
     { label: 'La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada' },
-    { label: 'La solicitud señalada en el FUN y la valla corresponden con lo revisado' },
+    { label: 'La solicitud señalada en el FUN y la valla corresponden con lo revisado', removed: true },
     { label: 'Las firmas de todos los profesionales coinciden en sus respectivos planos' },
 ].map((item, index) => ({ ...item, id: `verification-${index}` }));
 

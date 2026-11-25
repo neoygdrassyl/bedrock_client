@@ -27,16 +27,6 @@ import {
     normalizeBlueprintDocumentState,
 } from './components/blueprintDocumentStatus';
 
-// 3.3.5 legacy SI/NO/NA rows. `i` is the fixed position in the stored `s33_2.check` list: never renumber or delete an
-// entry. Only `manual` rows are shown; the others are retired or derived from the blueprint review in the report, and
-// their stored value is re-sent on save so no position shifts.
-const S33_2_ITEMS = [
-    { i: 0, desc: 'Los planos permiten entender el proyecto y por tanto su construcción', },
-    { i: 1, desc: 'El proyecto tiene diseñado el espacio público', },
-    { i: 2, desc: 'La suma del cuadro de áreas es correcta por cada actuación urbanística solicitada', },
-    { i: 3, desc: 'La solicitud señalada es el FUN y la valla corresponder con lo revisado', manual: true, },
-];
-
 const BLUEPRINT_CATEGORIES = [
     'Arquitectónicos',
     'Georreferenciado',
@@ -309,23 +299,6 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                     </select></div>
                 </div>
             </>
-        }
-        let _COMPONENT_4_EXTRA_2 = () => {
-            const _CHECK_ARRAY = _GET_STEP_TYPE('s33_2', 'check');
-            return <div className="row border">
-                <div className='col'>
-                    {S33_2_ITEMS.filter(item => item.manual).map(item => <div key={`s33-extra-item-${item.i}`} className='row border'>
-                        <div className='col'><label>{item.desc}</label></div>
-                        <div className='col-2'><select className={_GET_SELECT_COLOR_VALUE(_CHECK_ARRAY[item.i])}
-                            name="s_33_2_checks" id={"s_33_2_checks_" + item.i}
-                            defaultValue={_CHECK_ARRAY[item.i]} onChange={() => manage_ra_33(false)} >
-                            <option value="0" className="text-danger">NO</option>
-                            <option value="1" className="text-success">SI</option>
-                            <option value="2" className="text-warning">NA</option>
-                        </select></div>
-                    </div>)}
-                </div>
-            </div>
         }
         let _COMPONENT_CORRECTIONS = () => {
             let values = _GET_STEP_TYPE('s33', 'value');
@@ -729,23 +702,8 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
 
             save_step('geo', useSwal, formData, state);
 
-            formData = new FormData();
-            checks = [];
-            values = [];
-
-            // s33_2.check is positional: write the manual select at its fixed index and re-send the stored value of
-            // every other row (retired or derived from the blueprint review) so no position shifts.
-            const storedS33_2 = _GET_STEP_TYPE('s33_2', 'check');
-            checks = S33_2_ITEMS.map(item => item.manual
-                ? (document.getElementById('s_33_2_checks_' + item.i)?.value ?? storedS33_2[item.i] ?? '')
-                : (storedS33_2[item.i] ?? ''));
-            formData.set('check', checks.join(';'));
-
-            formData.set('version', currentVersionR);
-            formData.set('recordArcId', currentRecord.id);
-            formData.set('id_public', 's33_2');
-
-            save_step('s33_2', useSwal, formData, state);
+            // The legacy 3.3.5 s33_2 SI/NO/NA rows are no longer edited here (derived from the blueprint review in the
+            // report, or retired), so s33_2 is not saved and its stored check stays untouched.
 
             formData = new FormData();
             checks = [];
@@ -1066,7 +1024,7 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                      */}
 
                     <h3 className="my-3">3.3.5 Observaciones a la planimetria revisada. Formato de revisión e información de proyectos</h3>
-                    {_COMPONENT_4_EXTRA_2()}
+                    <p className="mb-0 text-sm text-muted-foreground">Se completa automáticamente con la evaluación de planos (3.3.2).</p>
 
                     <h3 className="my-3">3.3.6 Información Geográfica de Coordenadas  {_SAVING_STATE(dynamicState.coord)}</h3>
                     {_COMPONENT_5_GEO()}
