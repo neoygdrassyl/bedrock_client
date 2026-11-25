@@ -1146,8 +1146,9 @@ function RECORD_ARC_33({ translation, swaMsg, globals, currentItem, currentVersi
                     </Modal>
 
                     <h3 className="my-3">3.3.3 Planos aportados</h3>
-                    {_COMPONENT_BLUEPRINTS_UNCATEGORIZED()}
-                    {_COMPONENT_BLUEPRINTS()}
+                    {_GET_CHILD_33_AREAS_BLUEPRINTS().length
+                        ? <>{_COMPONENT_BLUEPRINTS_UNCATEGORIZED()}{_COMPONENT_BLUEPRINTS()}</>
+                        : <p className="mb-0 text-sm text-muted-foreground">Sin planos ingresados.</p>}
 
                     <h3 className="my-3">3.3.4 Información de Areas</h3>
                     {_COMPONENT_AREAS()}
