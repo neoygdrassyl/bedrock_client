@@ -1066,41 +1066,41 @@ export default function RECORD_ARC_AREAS_2(props) {
                             />
                         </div>
                     </div>
-                    <div className='grid grid-cols-1 gap-3 lg:grid-cols-2 mb-2'>
-                        <div className='rounded-lg border border-border bg-card p-3'>
-                            <p className='mb-2 text-sm font-semibold text-foreground'>Usar Áreas Modalidad</p>
-                            <div className='grid grid-cols-3 gap-2'>{type_check.map((val, i) => {
-                                return <label key={val} className="m-0 flex cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-sm transition-colors hover:bg-muted has-[:checked]:border-primary/30 has-[:checked]:bg-primary/10 has-[:checked]:font-semibold">
+                    <div className='grid grid-cols-1 gap-2 lg:grid-cols-2 mb-2'>
+                        <div className='rounded-md border border-border bg-card px-2 py-1.5'>
+                            <p className='mb-1 text-xs font-semibold text-foreground'>Usar Áreas Modalidad</p>
+                            <div className='grid grid-cols-3 gap-x-2 gap-y-0.5'>{type_check.map((val, i) => {
+                                return <label key={val} className="m-0 flex cursor-pointer items-center gap-1.5 rounded border-[1px] border-solid border-transparent px-1.5 py-0.5 text-xs leading-5 transition-colors hover:bg-muted has-[:checked]:border-primary/30 has-[:checked]:bg-primary/10 has-[:checked]:font-semibold">
                                         <input className="form-check-input m-0 shrink-0" type="checkbox" name="type_cb"
                                             defaultChecked={child_1_cb[i]} onChange={() => manage_step(false, 'f1')} />
                                         <span>{val}</span>
                                     </label>
                             })}</div>
                         </div>
-                        <div className='rounded-lg border border-border bg-card p-3'>
-                            <p className='mb-2 text-sm font-semibold text-foreground'>Usar Áreas descontadas</p>
-                            <div className='grid grid-cols-3 gap-2'>{destory_check.map((val, i) => {
-                                return <label key={val} className="m-0 flex cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-sm transition-colors hover:bg-muted has-[:checked]:border-primary/30 has-[:checked]:bg-primary/10 has-[:checked]:font-semibold">
+                        <div className='rounded-md border border-border bg-card px-2 py-1.5'>
+                            <p className='mb-1 text-xs font-semibold text-foreground'>Usar Áreas descontadas</p>
+                            <div className='grid grid-cols-3 gap-x-2 gap-y-0.5'>{destory_check.map((val, i) => {
+                                return <label key={val} className="m-0 flex cursor-pointer items-center gap-1.5 rounded border-[1px] border-solid border-transparent px-1.5 py-0.5 text-xs leading-5 transition-colors hover:bg-muted has-[:checked]:border-primary/30 has-[:checked]:bg-primary/10 has-[:checked]:font-semibold">
                                         <input className="form-check-input m-0 shrink-0" type="checkbox" name="destroy_cb"
                                             defaultChecked={destroy_cb[i] === 'true'} onChange={() => manage_step()} />
                                         <span>{val}</span>
                                     </label>
                             })}</div>
                         </div>
-                        <div className='rounded-lg border border-border bg-card p-3'>
-                            <p className='mb-2 text-sm font-semibold text-foreground'>Usar Unidades nuevas</p>
-                            <div className='grid grid-cols-3 gap-2'>{units_check.map((val, i) => {
-                                return <label key={val} className="m-0 flex cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-sm transition-colors hover:bg-muted has-[:checked]:border-primary/30 has-[:checked]:bg-primary/10 has-[:checked]:font-semibold">
+                        <div className='rounded-md border border-border bg-card px-2 py-1.5'>
+                            <p className='mb-1 text-xs font-semibold text-foreground'>Usar Unidades nuevas</p>
+                            <div className='grid grid-cols-3 gap-x-2 gap-y-0.5'>{units_check.map((val, i) => {
+                                return <label key={val} className="m-0 flex cursor-pointer items-center gap-1.5 rounded border-[1px] border-solid border-transparent px-1.5 py-0.5 text-xs leading-5 transition-colors hover:bg-muted has-[:checked]:border-primary/30 has-[:checked]:bg-primary/10 has-[:checked]:font-semibold">
                                         <input className="form-check-input m-0 shrink-0" type="checkbox" name="units_cb"
                                             defaultChecked={units_cb[i] === 'true'} onChange={() => manage_step()} />
                                         <span>{val}</span>
                                     </label>
                             })}</div>
                         </div>
-                        <div className='rounded-lg border border-border bg-card p-3'>
-                            <p className='mb-2 text-sm font-semibold text-foreground'>Usar Áreas nuevas</p>
-                            <div className='grid grid-cols-3 gap-2'>{units_a_check.map((val, i) => {
-                                return <label key={val} className="m-0 flex cursor-pointer items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-sm transition-colors hover:bg-muted has-[:checked]:border-primary/30 has-[:checked]:bg-primary/10 has-[:checked]:font-semibold">
+                        <div className='rounded-md border border-border bg-card px-2 py-1.5'>
+                            <p className='mb-1 text-xs font-semibold text-foreground'>Usar Áreas nuevas</p>
+                            <div className='grid grid-cols-3 gap-x-2 gap-y-0.5'>{units_a_check.map((val, i) => {
+                                return <label key={val} className="m-0 flex cursor-pointer items-center gap-1.5 rounded border-[1px] border-solid border-transparent px-1.5 py-0.5 text-xs leading-5 transition-colors hover:bg-muted has-[:checked]:border-primary/30 has-[:checked]:bg-primary/10 has-[:checked]:font-semibold">
                                         <input className="form-check-input m-0 shrink-0" type="checkbox" name="units_a_cb"
                                             defaultChecked={units_a_cb[i] === 'true'} onChange={() => manage_step()} />
                                         <span>{val}</span>
