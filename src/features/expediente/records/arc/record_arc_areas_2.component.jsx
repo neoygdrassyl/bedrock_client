@@ -1069,7 +1069,7 @@ export default function RECORD_ARC_AREAS_2(props) {
                     <div className='row'>
                         <div className='col-6 mb-1'>
                             <label className='mx-2 fw-bold d-block'>Usar Áreas Modalidad:</label>
-                            <div className='grid grid-cols-3 gap-x-3 gap-y-1 px-2'>{type_check.map((val, i) => {
+                            <div className='grid grid-cols-3 gap-x-4 gap-y-1 mt-1 mb-2 ps-4 pe-2'>{type_check.map((val, i) => {
                                 return <div key={val} className="form-check mb-0">
                                         <input className="form-check-input my-0" type="checkbox" name="type_cb"
                                             defaultChecked={child_1_cb[i]} onChange={() => manage_step(false, 'f1')} />
@@ -1079,7 +1079,7 @@ export default function RECORD_ARC_AREAS_2(props) {
                         </div>
                         <div className='col-6 mb-1'>
                             <label className='mx-2 fw-bold d-block'>Usar Áreas descontadas:</label>
-                            <div className='grid grid-cols-3 gap-x-3 gap-y-1 px-2'>{destory_check.map((val, i) => {
+                            <div className='grid grid-cols-3 gap-x-4 gap-y-1 mt-1 mb-2 ps-4 pe-2'>{destory_check.map((val, i) => {
                                 return <div key={val} className="form-check mb-0">
                                         <input className="form-check-input my-0" type="checkbox" name="destroy_cb"
                                             defaultChecked={destroy_cb[i] === 'true'} onChange={() => manage_step()} />
@@ -1089,7 +1089,7 @@ export default function RECORD_ARC_AREAS_2(props) {
                         </div>
                         <div className='col-6'>
                             <label className='mx-2 fw-bold d-block'>Usar Unidades nuevas:</label>
-                            <div className='grid grid-cols-3 gap-x-3 gap-y-1 px-2'>{units_check.map((val, i) => {
+                            <div className='grid grid-cols-3 gap-x-4 gap-y-1 mt-1 mb-2 ps-4 pe-2'>{units_check.map((val, i) => {
                                 return <div key={val} className="form-check mb-0">
                                         <input className="form-check-input my-0" type="checkbox" name="units_cb"
                                             defaultChecked={units_cb[i] === 'true'} onChange={() => manage_step()} />
@@ -1099,7 +1099,7 @@ export default function RECORD_ARC_AREAS_2(props) {
                         </div>
                         <div className='col-6'>
                             <label className='mx-2 fw-bold d-block'>Usar Áreas nuevas:</label>
-                            <div className='grid grid-cols-3 gap-x-3 gap-y-1 px-2'>{units_a_check.map((val, i) => {
+                            <div className='grid grid-cols-3 gap-x-4 gap-y-1 mt-1 mb-2 ps-4 pe-2'>{units_a_check.map((val, i) => {
                                 return <div key={val} className="form-check mb-0">
                                         <input className="form-check-input my-0" type="checkbox" name="units_a_cb"
                                             defaultChecked={units_a_cb[i] === 'true'} onChange={() => manage_step()} />
