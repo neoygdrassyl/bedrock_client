@@ -11,6 +11,7 @@ import submitService from '../../../ventanilla/api/submit.service';
 import RECORD_DOCUMENT_VERSION from '../record_docVersion.component';
 import { Icon } from '@/shared/components/icon';
 import ObservationPanel from '../../../../shared/components/ObservationPanel';
+import { ModuleDescriptionsCard, invalidateModuleDescriptions } from '@/features/module-descriptions';
 import { swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 function RECORD_LAW_EVALUATION(props) {
     const { translation, swaMsg, globals, currentItem, currentVersion, currentRecord, currentVersionR, requestUpdate, requestUpdateRecord } = props;
@@ -420,6 +421,7 @@ function RECORD_LAW_EVALUATION(props) {
                                 swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                             }
                             requestUpdateRecord(currentItem.id);
+                            invalidateModuleDescriptions(currentItem.id);
                             setDynState(prev => ({ ...prev, ['REW0']: false }))
                         } else {
                             if (useMySwal) {
@@ -442,6 +444,7 @@ function RECORD_LAW_EVALUATION(props) {
                                 swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                             }
                             requestUpdateRecord(currentItem.id);
+                            invalidateModuleDescriptions(currentItem.id);
                             setDynState(prev => ({ ...prev, ['REW0']: false }))
                         } else {
                             if (useMySwal) {
@@ -559,6 +562,7 @@ function RECORD_LAW_EVALUATION(props) {
         <div className="record_lar_evaluation container">
             <h3 className="py-3" >3.1. Observaciones</h3>
             {_COMPOENTN_CORRECTIONS_HISTORIC()}
+            <ModuleDescriptionsCard expedienteId={currentItem.id} moduloActual="law" />
             {_COMPONENT_CORRECTIONS()}
             <div className="row text-center">
                 <label className='fw-bold my-2'>GENERAR PDFS</label>

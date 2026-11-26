@@ -13,6 +13,7 @@ import { uploadRecordArcRichTextImage } from './recordArcRichTextUpload';
 import { sanitizeRichTextForLegacyJoin } from '@/shared/utils/richTextBlockNote';
 import { splitValue } from '../../documental/shared/expediente-documental.utils';
 import ObservationPanel from '../../../../shared/components/ObservationPanel';
+import { ModuleDescriptionsCard, invalidateModuleDescriptions } from '@/features/module-descriptions';
 
 function RECORD_ARC_DESC({ translation, swaMsg, globals, currentItem, currentVersion, currentRecord, currentVersionR, _FUN_R, requestUpdateRecord, requestUpdate }) {
     const [editBlueprint, setEditBlueprint] = useState(false);
@@ -92,6 +93,8 @@ function RECORD_ARC_DESC({ translation, swaMsg, globals, currentItem, currentVer
                     }}
                 />
 
+                <ModuleDescriptionsCard expedienteId={currentItem.id} moduloActual="arc" />
+
                 <ObservationPanel title="Descripción del proyecto Arquitectónica" collapsible={false}>
                     <RichTextEditor
                         value={values[1]}
@@ -155,6 +158,7 @@ function RECORD_ARC_DESC({ translation, swaMsg, globals, currentItem, currentVer
                         if (response.data === 'OK') {
                             if (useSwal) swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                             requestUpdateRecord(currentItem.id);
+                            invalidateModuleDescriptions(currentItem.id);
                             setSaveState(prev => ({...prev, [state]: 2}))
                         } else {
                             if (useSwal) swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text, icon: 'warning' });
@@ -173,6 +177,7 @@ function RECORD_ARC_DESC({ translation, swaMsg, globals, currentItem, currentVer
                         if (response.data === 'OK') {
                             if (useSwal) swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                             requestUpdateRecord(currentItem.id);
+                            invalidateModuleDescriptions(currentItem.id);
                             setSaveState(prev => ({...prev, [state]: 2}))
                         } else {
                             if (useSwal) swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text, icon: 'warning' });

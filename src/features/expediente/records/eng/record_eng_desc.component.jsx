@@ -4,6 +4,7 @@ import { swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter'
 import RichTextEditor from '@/shared/components/rich-text-editor';
 import { richTextToPlainText } from '@/shared/utils/richTextBlockNote';
 import ObservationPanel from '../../../../shared/components/ObservationPanel';
+import { ModuleDescriptionsCard, invalidateModuleDescriptions } from '@/features/module-descriptions';
 
 
 function RECORD_ENG_DESC(props) {
@@ -143,6 +144,8 @@ function RECORD_ENG_DESC(props) {
                     />
                 </ObservationPanel>
 
+                <ModuleDescriptionsCard expedienteId={currentItem.id} moduloActual="eng" />
+
                 <ObservationPanel
                     title="Descripción del proyecto estructural"
                     collapsible={false}
@@ -236,6 +239,7 @@ function RECORD_ENG_DESC(props) {
                         if (response.data === 'OK') {
                             if (useSwal) swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                             requestUpdateRecord(currentItem.id);
+                            invalidateModuleDescriptions(currentItem.id);
                         } else {
                             if (useSwal) swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text, icon: 'warning' });
                         }
@@ -250,6 +254,7 @@ function RECORD_ENG_DESC(props) {
                         if (response.data === 'OK') {
                             if (useSwal) swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                             requestUpdateRecord(currentItem.id);
+                            invalidateModuleDescriptions(currentItem.id);
                         } else {
                             if (useSwal) swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text, icon: 'warning' });
                         }
