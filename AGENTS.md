@@ -2,14 +2,7 @@
 
 Bootstrap corto para agentes y modelos que entren a este repo sin contexto previo. Usa este archivo para arrancar y sigue las referencias indicadas; no lo conviertas en una enciclopedia.
 
-## 0. Politica de idioma para agentes
-
-1. **Idioma visible para el usuario: espanol.** Responde, pregunta, resume y explica en espanol salvo instruccion explicita en otro idioma.
-2. **Idioma operativo interno preferido: ingles.** Si el usuario escribe en espanol, reformula mentalmente la peticion en ingles antes de razonar, planear, buscar o implementar.
-3. **Antes de responder, vuelve la salida al espanol.** La respuesta final debe quedar en espanol claro y natural.
-4. **No traduzcas tokens tecnicos.** Manten intactos nombres de archivos, rutas, componentes, props, hooks, servicios, endpoints, comandos, logs, errores literales y bloques de codigo.
-5. **Si una traduccion puede introducir ambiguedad tecnica, conserva el termino original y explicalo en espanol.**
-6. **Esto no reemplaza un hook real del runtime.** Es una regla persistente de comportamiento para este repo.
+> **Harness:** este archivo solo describe el frontend. Las reglas para agentes están en `../AGENTS.md`.
 
 ## 1. Que es este repo
 
@@ -24,7 +17,7 @@ Regla cardinal:
 1. Lee este archivo completo.
 2. Si tu cambio afecta dominio, auth, rutas, contratos o integracion frontend-backend, lee `../backend/AGENTS.md`.
 3. Si tu cambio toca login, sesion, guards o interceptores, revisa `src/shared/api/http-common.js` y `src/shared/api/data.service.js`.
-4. Si tu cambio afecta pruebas, revisa los scripts `test` y `test:e2e` de `package.json`.
+4. Si tu cambio afecta pruebas, revisa el script `test` de `package.json`.
 5. Si trabajas dentro de Clocks, lee primero los hooks de `src/features/expediente/clocks/hooks/`.
 
 ## 3. Stack esencial
@@ -33,7 +26,7 @@ Regla cardinal:
 |---|---|
 | Framework | React 19 |
 | Build | Vite 6 |
-| Tests | Vitest 4 + Testing Library + Playwright |
+| Tests | Vitest 4 + Testing Library; Chrome DevTools MCP en el navegador |
 | Routing | react-router-dom v6 |
 | HTTP | axios via `src/shared/api/http-common.js` |
 | UI | Bootstrap 5 + wrappers locales + shadcn/ui (Radix + Tailwind) |
@@ -46,27 +39,25 @@ Regla cardinal:
 
 Para solicitudes de interfaz, experiencia de usuario, layout, estilos, componentes visuales o accesibilidad:
 
-> **Ruta de skills:** Las skills compartidas del workspace viven en `.agents/skills/`. Las skills de proceso especificas del frontend viven en `frontend/.agents/skills/`.
+> **Ruta de skills:** Todas las skills del proyecto viven en `../.agents/skills/`.
 
-> **Nombres canonicos en este entorno:** `ui-ux-pro-max`, `ckm-design-system`, `ckm-brand`, `ckm-ui-styling`, `ckm-banner-design`, `ckm-slides`, `visual-inspector`. Si algun lockfile o configuracion historica muestra alias con `ckm:` (por ejemplo `ckm:design-system`, `ckm:brand`, `ckm:ui-styling`), tratalos como la misma familia de skills.
+> **Nombres canonicos en este entorno:** `ui-ux-pro-max`, `ckm-design-system`, `ckm-brand`, `ckm-ui-styling`, `ckm-banner-design`, `ckm-slides`. Si algun lockfile o configuracion historica muestra alias con `ckm:` (por ejemplo `ckm:design-system`, `ckm:brand`, `ckm:ui-styling`), tratalos como la misma familia de skills.
 
 1. `ui-ux-pro-max` SIEMPRE es la skill principal de diseno e implementacion UI en este repo. No se reemplaza.
 2. Complementar segun necesidad:
-   - `visual-inspector` para revision visual automatizada con browser y contexto aislado. No reemplaza `ui-ux-pro-max`; la antecede o la complementa.
    - `ckm-design-system` para tokens y sistemas de diseno.
    - `ckm-brand` para decisiones de identidad visual y tono.
    - `ckm-ui-styling` para implementacion de estilos.
    - `ckm-banner-design` y `ckm-slides` solo para piezas visuales de comunicacion, no para refinamiento de la UI runtime.
 3. Mantener skills de proceso (ej. `brainstorming`, `dispatching-parallel-agents`) antes de skills de implementacion, cuando aplique.
 
-## 3.2 Skill de carga/build frontend
+## 3.2 Carga y build del frontend
 
 Para trabajo sobre build pesado, vistas lentas, `modulepreload`, chunks de Vite, carga bajo demanda, polling global o vendors pesados:
 
-1. Usa la skill compartida `dovela-frontend-load-review` desde `.agents/skills/`.
-2. Captura baseline antes de editar: `npm run build:analyze`, `build/index.html`, modulepreloads y tamaños principales.
-3. Prefiere cortes reversibles y locales: `import.meta.env.VITE_*`, `React.lazy`, dynamic imports y montaje condicional.
-4. No cambies backend, auth, lockfiles, versiones de librerías, `manualChunks`, PDF worker ni defaults globales de tabs/collapsibles como primera respuesta.
+1. Captura baseline antes de editar: `npm run build:analyze`, `build/index.html`, modulepreloads y tamaños principales.
+2. Prefiere cortes reversibles y locales: `import.meta.env.VITE_*`, `React.lazy`, dynamic imports y montaje condicional.
+3. No cambies backend, auth, lockfiles, versiones de librerías, `manualChunks`, PDF worker ni defaults globales de tabs/collapsibles como primera respuesta.
 
 ## 4. Donde vive la verdad operativa
 
@@ -145,15 +136,15 @@ Features actuales: `auth`, `dashboard`, `expediente` (`fun/`, `documental/`, `re
 8. No expongas datos sensibles de `src/shared/config/jsons/vars.jsx` en logs.
 9. No des por buena documentacion vieja si contradice el codigo o el runtime.
 10. No cierres cambios de codigo ejecutable sin evidencia directa y proporcional a su alcance. Durante construcción activa, no crear, actualizar ni ejecutar pruebas automatizadas sin instrucción explícita del usuario; reservarlas para un cierre de módulo solicitado expresamente.
-11. **Playwright**: Siempre usa `e2e/config.js` para temp paths. No dejes archivos basura.
+11. **Navegador**: valida con Chrome DevTools MCP. Playwright está retirado.
 12. **NUNCA hagas `git merge` ni `git push` a `main` (o `master`) de forma autónoma.** Antes de cualquier integración de ramas, usa `ask_user` en la sesión activa para solicitar confirmación explícita. Esta regla aplica sin excepción, incluso si la tarea parece completamente exitosa.
 13. **Las preguntas al usuario SIEMPRE se hacen con `ask_user` dentro de la sesión en curso.** Nunca termines una respuesta ni la sesión para "esperar al usuario" — eso fuerza una request extra. Usa siempre `ask_user` con opciones claras antes de tomar decisiones que afecten ramas, merges o arquitectura.
 
 ## 7. Backend y limites de este repo
 
-- Este frontend vive en `/home/diego/dovela/backoffice/frontend/` y consume la API de `/home/diego/dovela/backoffice/backend/`. Son proyectos separados, con configuración, dependencias y despliegues propios. No confundir esta SPA con el portal ciudadano `/home/diego/dovela/frontoffice/`.
+- Este frontend vive en `backoffice/frontend/` y consume la API de `../backend/`. Son proyectos separados, con configuración, dependencias y despliegues propios. No confundir esta SPA con el portal ciudadano `../../frontoffice/`.
 - Runtime local habitual: SPA `http://localhost:3000` y API `http://localhost:3001`; verificar y reutilizar las instancias existentes.
-- El backend es Express 4 + Sequelize 6 + MySQL.
+- El backend es Express 5 + Sequelize 6 + MariaDB 10.4.
 - No todos los services frontend apuntan a ese backend; revisa `../backend/AGENTS.md` antes de tocar integraciones.
 
 ## 8. Observaciones operativas
@@ -170,7 +161,6 @@ nvm use 22
 npm start
 npm run audit:preflight
 npm test
-npm run test:e2e
 npm run build
 ```
 

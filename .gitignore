@@ -24,9 +24,6 @@ build.zip
 
 # testing
 /coverage
-/e2e/test-results/
-/playwright-report/
-/blob-report/
 
 # production
 /build
@@ -51,12 +48,6 @@ yarn-error.log*
 .mcp.json
 opencode.json
 
-# Playwright MCP temporary artifacts (screenshots, snapshots, etc.)
-.playwright-mcp/
-
-# Playwright E2E test artifacts (handled by cleanup in config)
-/playwright-tmp/
-
 # Agent & Debugging Logs
 raw_braces.txt
 result.txt
@@ -71,12 +62,8 @@ test-output-full.log
 ai/
 # Local-only helper scripts (the rest of scripts/ is tracked)
 /scripts/generate-informe.js
-/scripts/playwright-tmp-manager.js
 
 # Local agent and visual-inspection artifacts
-.atl/
-.codegraph/
-.setting/
 /public/__hermes_visual_login.html
 
 .env.development
@@ -87,3 +74,17 @@ ai/
 
 # Local-only agent tooling (not part of the repo)
 /.copilotignore
+
+# BEGIN dovela-harness (same block in every Dovela repo)
+.codegraph/
+graphify-out/
+.graft/
+.engram/
+.atl/
+.setting/
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+*:Zone.Identifier
+*.sql.gz
+/backup_*.sql
+# END dovela-harness
