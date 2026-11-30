@@ -57,7 +57,7 @@ import SUBMIT_MANAGE from '../features/ventanilla/submit_manage';
 
 describe('SUBMIT_MANAGE request selector', () => {
   beforeEach(() => {
-    window.user = { id: 1, name: 'Playwright', surname: 'Test' };
+    window.user = { id: 1, name: 'Dovela', surname: 'Test' };
   });
 
   afterEach(() => {

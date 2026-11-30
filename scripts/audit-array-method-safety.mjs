@@ -13,7 +13,6 @@ const EXCLUDED_DIRS = new Set([
   'build',
   'dist',
   'coverage',
-  'playwright-report',
   'test-results',
   '__tests__',
   '__mocks__'

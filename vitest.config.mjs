@@ -1,10 +1,11 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
 // Custom plugin: mock all CSS/SCSS/LESS imports to empty modules in tests
 function cssNoop() {
-  const styleMockPath = new URL('./src/__mocks__/styleMock.js', import.meta.url).pathname;
+  const styleMockPath = fileURLToPath(new URL('./src/__mocks__/styleMock.js', import.meta.url));
   return {
     name: 'css-noop',
     enforce: 'pre',
@@ -35,10 +36,9 @@ export default defineConfig({
 
     css: false,
 
-    // Exclude Playwright E2E tests — they run via `npx playwright test`
     // 'node_modules/**' only matches the top-level one, so vitest picked up
     // dependency suites nested elsewhere (e.g. .opencode/node_modules/zod).
-    exclude: ['e2e/**', '**/node_modules/**'],
+    exclude: ['**/node_modules/**'],
 
     // Transform ESM packages (same as CRA's transformIgnorePatterns)
     deps: {

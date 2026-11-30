@@ -104,7 +104,7 @@ VITE_API_URL="https://prod.curaduria1bucaramanga.com.co/api"
 
 ## Despliegue
 
-El servidor final solo necesita el contenido de `build/`. No necesita `node_modules`, Vitest, Playwright ni herramientas de desarrollo.
+El servidor final solo necesita el contenido de `build/`. No necesita `node_modules`, Vitest ni herramientas de desarrollo.
 
 Flujo recomendado en la maquina de build o pipeline:
 
@@ -142,14 +142,6 @@ Para ejecutar una prueba especifica:
 
 ```bash
 npm test -- src/__tests__/SmartBuildConfig.unit.test.js
-```
-
-### `npm run test:e2e`
-
-Ejecuta Playwright.
-
-```bash
-npm run test:e2e
 ```
 
 ### `npm run audit:preflight`

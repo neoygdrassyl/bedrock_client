@@ -1,6 +1,6 @@
 # Build y despliegue
 
-Esta app es una SPA de Vite. El servidor final solo necesita los archivos estaticos generados en `build/`; no necesita `node_modules`, Vitest, Playwright ni herramientas de desarrollo.
+Esta app es una SPA de Vite. El servidor final solo necesita los archivos estaticos generados en `build/`; no necesita `node_modules`, Vitest ni herramientas de desarrollo.
 
 ## Build host
 

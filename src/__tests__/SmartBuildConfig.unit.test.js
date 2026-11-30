@@ -30,12 +30,11 @@ describe('smart build configuration', () => {
     expect(packageJson.scripts['build:analyze']).not.toContain('--analyze');
   });
 
-  it('keeps build, test, and e2e tooling in devDependencies only', () => {
+  it('keeps build and test tooling in devDependencies only', () => {
     const devOnlyPackages = [
       'vite',
       '@vitejs/plugin-react',
       'vitest',
-      '@playwright/test',
       '@testing-library/react',
       'jsdom',
     ];

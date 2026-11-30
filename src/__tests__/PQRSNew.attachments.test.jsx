@@ -36,7 +36,7 @@ import PQRSNEW from '../features/pqrs/newpqrs';
 describe('PQRSNEW attachments', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    window.user = { id: 1, name: 'Playwright', surname: 'Test' };
+    window.user = { id: 1, name: 'Dovela', surname: 'Test' };
   });
 
   afterEach(() => {

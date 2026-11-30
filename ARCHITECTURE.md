@@ -171,7 +171,6 @@ src/
     └── assets/            # imágenes y logos
 public/templates/          # plantillas HTML que TemplateEngine carga en tiempo de ejecución (NO mover)
 src/__tests__/             # tests de integración y regresión (vitest)
-e2e/                       # tests end-to-end (Playwright)
 ```
 
 ### Reglas de dependencia
@@ -272,7 +271,7 @@ flowchart LR
 | Desarrollo (puerto 3000, proxy al backend) | `npm run dev` |
 | Build de producción | `npm run build` |
 | Tests unitarios y de integración | `npx vitest run` |
-| Tests end-to-end | `npm run test:e2e` |
+| Validación en navegador | Chrome DevTools MCP |
 | Código sin uso | `npx -y knip@5` |
 | Mapa de dependencias | `npm run deps:map` |
 
