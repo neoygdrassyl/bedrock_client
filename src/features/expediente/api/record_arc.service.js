@@ -40,20 +40,11 @@ class RecordArcService {
   create_arc_36_info(data) {
     return http.post(`/${route}/create36info`, data);
   }
-  create_arc_36_house(data) {
-    return http.post(`/${route}/create36house`, data);
-  }
   create_arc_37(data) {
     return http.post(`/${route}/create37`, data);
   }
   create_arc_38(data) {
     return http.post(`/${route}/create38`, data);
-  }
-  create_arc_extra(data) {
-    return http.post(`/${route}/createextra`, data);
-  }
-  new_record(data) {
-    return http.post(`/${route}/newrecord`, data);
   }
   create_step(data, config) {
     return http.post(`/${route}/create_step`, data, config);
@@ -69,17 +60,8 @@ class RecordArcService {
   update(id, data) {
     return http.put(`/${route}/${id}`, data);
   }
-  update_arc_31(id, data) {
-    return http.put(`/${route}/update31/${id}`, data);
-  }
-  update_arc_33(id, data) {
-    return http.put(`/${route}/update33/${id}`, data);
-  }
   update_arc_33_area(id, data) {
     return http.put(`/${route}/update33area/${id}`, data);
-  }
-  update_arc_34(id, data) {
-    return http.put(`/${route}/update34/${id}`, data);
   }
   update_arc_34_gen(id, data) {
     return http.put(`/${route}/update34gens/${id}`, data);
@@ -87,17 +69,11 @@ class RecordArcService {
   update_arc_34_k(id, data) {
     return http.put(`/${route}/update34k/${id}`, data);
   }
-  update_arc_35(id, data) {
-    return http.put(`/${route}/update35/${id}`, data);
-  }
   update_arc_35_parking(id, data) {
     return http.put(`/${route}/update35parking/${id}`, data);
   }
   update_arc_35_location(id, data) {
     return http.put(`/${route}/update35location/${id}`, data);
-  }
-  update_arc_36(id, data) {
-    return http.put(`/${route}/update36/${id}`, data);
   }
   update_arc_36_info(id, data) {
     return http.put(`/${route}/update36info/${id}`, data);
@@ -105,14 +81,8 @@ class RecordArcService {
   update_arc_37(id, data) {
     return http.put(`/${route}/update37/${id}`, data);
   }
-  update_arc_36_house(id, data) {
-    return http.put(`/${route}/update36house/${id}`, data);
-  }
   update_arc_38(id, data) {
     return http.put(`/${route}/update38/${id}`, data);
-  }
-  update_arc_extra(id, data) {
-    return http.put(`/${route}/updateextra/${id}`, data);
   }
   update_step(id, data, config) {
     return http.put(`/${route}/update_step/${id}`, data, config);
@@ -141,9 +111,6 @@ class RecordArcService {
   }
   delete_36_info(id) {
     return http.delete(`/${route}/delete36info/${id}`);
-  }
-  delete_36_house(id) {
-    return http.delete(`/${route}/delete36house/${id}`);
   }
   delete_37(id) {
     return http.delete(`/${route}/delete37/${id}`);

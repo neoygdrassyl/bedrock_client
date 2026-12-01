@@ -40,9 +40,6 @@ class UserslDataService {
   getSearch(field, string) {
     return http.get(`/${route}/getsearch/${encodeURIComponent(field)}&${encodeURIComponent(string)}`);
   }
-  getclock(id, state) {
-    return http.get(`/${route}/getclock/${id}&${state}`);
-  }
   getclockData(id) {
     return http.get(`/${route}/getclockdata/${id}`);
   }
@@ -95,9 +92,6 @@ class UserslDataService {
   }
   getPendingPhysicalDocuments(fun_id, id_related) {
     return http.get(`/${route}/documents/pending-physical/${fun_id}/${id_related}`);
-  }
-  getFun6Doc(path, name) {
-    return http.get(`/files/${path}/${name}`);
   }
   get_fun1(id_public) {
     return http.get(`/${route}/get/fun1/${id_public}`);
@@ -264,17 +258,11 @@ class UserslDataService {
   create_func(data) {
     return http.post(`/${route}/func`, data);
   }
-  create_funt(data) {
-    return http.post(`/${route}/funt`, data);
-  }
   create_funr(data) {
     return http.post(`/${route}/funr`, data);
   }
   create_law(data) {
     return http.post(`/${route}/law`, data);
-  }
-  create_bundle(data) {
-    return http.post(`/${route}/bundle`, data);
   }
   create_sign(data) {
     return http.post(`/${route}/sign`, data);
@@ -326,9 +314,6 @@ class UserslDataService {
   update_c(id, data) {
     return http.put(`/${route}/funcA/${id}`, data);
   }
-  update_t(id, data) {
-    return http.put(`/${route}/funtA/${id}`, data);
-  }
   update_r(id, data) {
     return http.put(`/${route}/funrA/${id}`, data);
   }
@@ -347,10 +332,6 @@ class UserslDataService {
   perform_review_c(id, data) {
     return http.put(`/${route}/perform_review_c/${id}`, data);
   }
-  perform_review_before_profesional(id, data) {
-    return http.put(`/${route}/perform_review_before_profesional/${id}`, data);
-  }
-
   delete(id) {
     return http.delete(`/${route}/${id}`);
   }

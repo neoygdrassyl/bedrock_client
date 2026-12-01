@@ -7,10 +7,6 @@ class PublishService {
     return http.get(`/${route}`);
   }
 
-  get(id) {
-    return http.get(`/${route}/${id}`);
-  }
-
   get_fun(id) {
     return http.get(`/${route}/get/fun/${id}`);
   }
@@ -44,12 +40,9 @@ class PublishService {
   }
 
   delete_x(idFun, idBox, folder) {
-    return http.delete(`/${route}/x/${idFun}&${idBox}&&${folder}`);
+    return http.delete(`/${route}/x/${idFun}&${idBox}&${encodeURIComponent(folder)}`);
   }
 
-  deleteAll() {
-    return http.delete(`/${route}`);
-  }
 }
 
 export default new PublishService();
