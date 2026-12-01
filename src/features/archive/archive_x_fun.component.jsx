@@ -9,7 +9,7 @@ import SERVICE_ARCHIVE from './api/archive.service';
 import FUN_6_UPLOAD from '../expediente/fun/fun_forms/components/fun_6_upload.component';
 import FUN_6_VIEW from '../expediente/fun/fun_forms/fun_6.view';
 import { Icon } from '@/shared/components/icon';
-import { swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
+import { swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 
 const _GLOBAL_ID = import.meta.env.VITE_GLOBAL_ID;
 const customStylesForModal = {
@@ -225,7 +225,6 @@ export default function ARCHIVE_X_FUN(props) {
             </div> : ''}
             {LIST.map((it, i) => {
                 var id_public = getJSON(it.json, 'id_public');
-                var id = getJSON(it.json, 'id');
                 var licItem = getJSONFull(it.json)
                 return <><div className='row'>
                     <div className='col border'>
@@ -240,7 +239,7 @@ export default function ARCHIVE_X_FUN(props) {
                     <div className='col-2 border text-center'>
                         <span title="Administrar documentos item"><Button size="sm" className="px-1 py-1" onClick={() => { setAnex(licItem); setModal_d(!modal_d) }}><Icon name="cloud-upload-alt" size={16} /></Button></span>
                         <span title="Actualizar item de esta caja"><Button variant="outline" size="sm" className="px-1 py-1" onClick={() => edit[i] ? setEdit({ [i]: null }) : setEdit({ [i]: it })}><Icon name="edit" size={16} /></Button></span>
-                        <span title="Eliminar item de esta caja"><Button variant="destructive" size="sm" className="px-1 py-1" onClick={() => delete_x(id, currentItem.id, currentItem.folder)}><Icon name="trash-alt" size={16} /></Button></span>
+                        <span title="Eliminar item de esta caja"><Button variant="destructive" size="sm" className="px-1 py-1" onClick={() => delete_item(it.id, id_public)}><Icon name="trash-alt" size={16} /></Button></span>
 
                     </div>
                 </div>
@@ -366,13 +365,21 @@ export default function ARCHIVE_X_FUN(props) {
 
     }
 
-    function delete_x(idFun, idArch, folder) {
+    async function delete_item(id, id_public) {
+        const { isConfirmed } = await swalConfirm({
+            title: 'ELIMINAR ESTE ITEM',
+            text: `¿Está seguro de quitar ${id_public || 'este item'} de esta caja? Esta acción es permanente.`,
+            icon: 'question',
+            confirmButtonText: 'ELIMINAR',
+        });
+        if (!isConfirmed) return;
         swalLoading({ title: swaMsg.title_wait, text: swaMsg.text_wait });
-        SERVICE_ARCHIVE.delete_x(idFun, idArch, folder)
+        SERVICE_ARCHIVE.delete_item(id)
             .then(response => {
                 if (response.data === 'OK') {
                     swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
                     loadLists();
+                    props.UPDATE();
                 }
                 else {
                     swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text, icon: 'warning' });

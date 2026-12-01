@@ -39,6 +39,10 @@ class PublishService {
     return http.delete(`/${route}/${id}`);
   }
 
+  delete_item(id) {
+    return http.delete(`/${route}/item/${id}`);
+  }
+
   delete_x(idFun, idBox, folder) {
     return http.delete(`/${route}/x/${idFun}&${idBox}&${encodeURIComponent(folder)}`);
   }
