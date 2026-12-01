@@ -70,6 +70,7 @@ vi.mock('../shared/api/http-common', () => ({
   },
 }));
 
+import Swal from 'sweetalert2';
 import LoginPage from '@/features/auth/LoginPage';
 import CustomsDataService from '@/shared/api/custom.service';
 
@@ -137,5 +138,17 @@ describe('LoginPage (redesigned)', () => {
     await waitFor(() => {
       expect(CustomsDataService.appLoginCompatible).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('shows a connection error without technical details', async () => {
+    CustomsDataService.appLoginCompatible.mockRejectedValueOnce(new Error('Network Error'));
+    renderLogin();
+
+    fireEvent.change(screen.getByLabelText(/correo/i), { target: { value: 'ada@example.com' } });
+    fireEvent.change(screen.getByLabelText(/contraseña/i), { target: { value: 'secret123' } });
+    fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }));
+
+    await waitFor(() => expect(JSON.stringify(Swal.fire.mock.calls)).toContain('No fue posible conectar'));
+    expect(JSON.stringify(Swal.fire.mock.calls)).not.toMatch(/VITE_|backend/);
   });
 });

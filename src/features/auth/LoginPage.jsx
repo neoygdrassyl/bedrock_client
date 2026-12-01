@@ -108,7 +108,7 @@ export default function LoginPage({ signin }) {
           swalError({
             title: 'ERROR DE CONEXION',
             text: 'No fue posible conectar con el servidor',
-            footer: 'Verifique que el backend esté en línea y VITE_API_URL apunte correctamente',
+            footer: 'Revise su conexión e intente nuevamente. Si continúa, contacte al administrador',
             icon: 'error',
           });
           return;
