@@ -102,6 +102,9 @@
   },
   "overrides": {
     "@reduxjs/toolkit": "^2.11.2",
-    "react-redux": "^9.2.0"
+    "react-redux": "^9.2.0",
+    "jsdom": {
+      "canvas": "^3.2.3"
+    }
   }
 }
