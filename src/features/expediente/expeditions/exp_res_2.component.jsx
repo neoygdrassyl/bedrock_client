@@ -16,10 +16,12 @@ const numericOr = (value, fallback) => {
 };
 
 export default function EXP_RES_2(props) {
-  const { data, swaMsg, currentItem, currentModel} = props;
+  // preparedDocument: { html, margins, documentType, filename }. When present, the editor shows
+  // that document as is and no template is built from `data`.
+  const { data, swaMsg, currentItem, currentModel, preparedDocument } = props;
 
   const _DATA = data?._DATA ?? {};
-  data.reso_tipo = _DATA.reso?.tipo || _DATA.reso?.type  || "Modalidad no encontrada...";
+  if (data) data.reso_tipo = _DATA.reso?.tipo || _DATA.reso?.type  || "Modalidad no encontrada...";
 
   const margins = {
     top: numericOr(_DATA.reso?.m_top, 2.5),
@@ -43,6 +45,12 @@ export default function EXP_RES_2(props) {
   const [nameFile, setNameFile] = useState(null);
 
   useEffect(() => {
+    if (preparedDocument) {
+      setContent(preparedDocument.html);
+      setIsTemplateReady(true);
+      return;
+    }
+
     const loadTemplate = async () => {
       setIsTemplateReady(false);
       try {
@@ -74,7 +82,7 @@ export default function EXP_RES_2(props) {
     };
 
     loadTemplate();
-  }, [data, currentModel]);
+  }, [data, currentModel, preparedDocument]);
 
 
   const config = useMemo(() => ({
@@ -123,11 +131,15 @@ export default function EXP_RES_2(props) {
       swalUpdateProgress(15, 'Enviando al servidor...');
 
       swalUpdateProgress(35, 'Generando PDF en el servidor...');
-      const filename = `${nameFile} ${currentItem.id_public}.pdf`;
+      const filename = preparedDocument?.filename || `${nameFile} ${currentItem.id_public}.pdf`;
       await downloadProtectedPdf('/pdf-generate/generate-pdf', filename, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        data: { html: content, margins, documentType: currentModel },
+        data: {
+          html: content,
+          margins: preparedDocument?.margins || margins,
+          documentType: preparedDocument?.documentType || currentModel,
+        },
         onDownloadProgress: ({ loaded, total }) => {
           const progress = total ? 80 + Math.round((loaded / total) * 18) : 82;
           swalUpdateProgress(Math.min(progress, 98), 'Descargando archivo...');

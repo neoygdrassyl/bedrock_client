@@ -1,0 +1,1931 @@
+{
+  "id": "resolucion-general",
+  "version": "1",
+  "name": "Resolución general",
+  "fields": [
+    {
+      "key": "nRes",
+      "label": "N.º de resolución",
+      "type": "text"
+    },
+    {
+      "key": "fRes",
+      "label": "Fecha de la resolución",
+      "type": "date"
+    },
+    {
+      "key": "tipoModalidad",
+      "label": "Tipo y modalidad",
+      "type": "area",
+      "placeholder": "Escriba el tipo de actuación y su modalidad",
+      "help": "Escriba el texto completo. Sale en el encabezado de todas las páginas, en el párrafo inicial («CONCEDE: un…») y en el artículo 1 («Conceder un…»).",
+      "maxLength": 700,
+      "singleLine": true
+    },
+    {
+      "key": "vigencia",
+      "label": "Vigencia (meses)",
+      "type": "term",
+      "defaultText": "veinticuatro (24)",
+      "placeholder": "veinticuatro (24)",
+      "help": "Escríbala en letras y números, por ejemplo: veinticuatro (24). Sale en el artículo 8."
+    },
+    {
+      "key": "fRad",
+      "label": "Fecha de radicación",
+      "type": "date"
+    },
+    {
+      "key": "radicado",
+      "label": "Radicado",
+      "type": "text"
+    },
+    {
+      "key": "titulares",
+      "label": "Titulares de la solicitud",
+      "type": "area",
+      "placeholder": "NOMBRE, identificado(a) con C.C. N° 0000000",
+      "help": "Nombre y documento de cada titular. Sale en el considerando de identificación de la solicitud («habiendo presentado como titular a…»)."
+    },
+    {
+      "key": "calidadTitular",
+      "label": "Calidad del titular",
+      "type": "text",
+      "defaultText": "propietario",
+      "placeholder": "propietario",
+      "help": "Por ejemplo: propietario, poseedor, fideicomitente. Sale después de «en calidad de»."
+    },
+    {
+      "key": "fLegal",
+      "label": "Legal y debida forma",
+      "type": "date"
+    },
+    {
+      "key": "predial",
+      "label": "Número predial",
+      "type": "text"
+    },
+    {
+      "key": "matricula",
+      "label": "Matrícula inmobiliaria",
+      "type": "text"
+    },
+    {
+      "key": "direccion",
+      "label": "Nomenclatura",
+      "type": "text"
+    },
+    {
+      "key": "barrio",
+      "label": "Barrio",
+      "type": "text"
+    },
+    {
+      "key": "fValla",
+      "label": "Fecha de recibo de la valla",
+      "type": "date"
+    },
+    {
+      "key": "rValla",
+      "label": "Radicado de la valla (VR)",
+      "type": "text"
+    },
+    {
+      "key": "cubVec",
+      "label": "Oficios a vecinos (separe con comas)",
+      "type": "list"
+    },
+    {
+      "key": "fVec",
+      "label": "Fecha de los oficios a vecinos",
+      "type": "date"
+    },
+    {
+      "key": "vrTercero",
+      "label": "Radicado de la solicitud del tercero (VR)",
+      "type": "text",
+      "help": "Radicado con el que el tercero pidió ser reconocido como parte."
+    },
+    {
+      "key": "nombreTercero",
+      "label": "Tercero que solicitó ser parte",
+      "type": "text",
+      "placeholder": "la señora NOMBRE APELLIDO",
+      "help": "Escriba el tratamiento y el nombre, por ejemplo: la señora NOMBRE APELLIDO."
+    },
+    {
+      "key": "calidadTercero",
+      "label": "Calidad del tercero",
+      "type": "text",
+      "defaultText": "vecino(a) colindante",
+      "placeholder": "vecino(a) colindante",
+      "help": "Sale después del nombre del tercero."
+    },
+    {
+      "key": "cubTercero",
+      "label": "Oficio que reconoce al tercero como parte (CUB)",
+      "type": "text",
+      "help": "Oficio con el que la curaduría reconoció al tercero como parte."
+    },
+    {
+      "key": "fActa",
+      "label": "Fecha del acta de observaciones",
+      "type": "date"
+    },
+    {
+      "key": "medioNotifActa",
+      "label": "Medio de notificación del acta",
+      "type": "select",
+      "defaultText": "correo",
+      "help": "Sale en el considerando del acta de observaciones: «la cual se notificó mediante…».",
+      "options": [
+        {
+          "value": "correo",
+          "label": "Correo electrónico",
+          "text": "correo electrónico"
+        },
+        {
+          "value": "personal",
+          "label": "Notificación personal",
+          "text": "notificación personal"
+        }
+      ]
+    },
+    {
+      "key": "fNotif",
+      "label": "Fecha de notificación del acta",
+      "type": "date"
+    },
+    {
+      "key": "plazo",
+      "label": "Término para corregir",
+      "type": "select",
+      "options": [
+        {
+          "value": "30",
+          "label": "30 días hábiles",
+          "text": "(30) treinta"
+        },
+        {
+          "value": "45",
+          "label": "45 días hábiles",
+          "text": "(45) cuarenta y cinco"
+        }
+      ]
+    },
+    {
+      "key": "fLim",
+      "label": "Fecha límite de correcciones",
+      "type": "date"
+    },
+    {
+      "key": "vrProrCorr",
+      "label": "Radicado de la solicitud de prórroga de correcciones (VR)",
+      "type": "text",
+      "help": "Radicado con el que el solicitante pidió los quince (15) días hábiles adicionales."
+    },
+    {
+      "key": "fSolProrCorr",
+      "label": "Fecha de la solicitud de prórroga de correcciones",
+      "type": "date",
+      "help": "Fecha en que el solicitante radicó la solicitud de prórroga."
+    },
+    {
+      "key": "cubProrCorr",
+      "label": "Oficio que concede la prórroga de correcciones (CUB)",
+      "type": "text",
+      "help": "Oficio con el que la curaduría concedió los quince (15) días hábiles adicionales."
+    },
+    {
+      "key": "fLimProrCorr",
+      "label": "Nueva fecha límite para radicar las correcciones",
+      "type": "date",
+      "help": "Fecha hasta la que se amplió el término con la prórroga."
+    },
+    {
+      "key": "fCorr",
+      "label": "Fecha de radicación de correcciones",
+      "type": "date"
+    },
+    {
+      "key": "fAuto",
+      "label": "Fecha del auto de trámite",
+      "type": "date"
+    },
+    {
+      "key": "dPror",
+      "label": "Días hábiles de prórroga",
+      "type": "text"
+    },
+    {
+      "key": "fIniP",
+      "label": "Prórroga desde",
+      "type": "date"
+    },
+    {
+      "key": "fFinP",
+      "label": "Prórroga hasta",
+      "type": "date"
+    },
+    {
+      "key": "diasUsados",
+      "label": "Días hábiles empleados para resolver",
+      "type": "text",
+      "placeholder": "quince (15)",
+      "help": "Escríbalos en letras y números, por ejemplo: quince (15). Sale en el considerando del concepto de viabilidad."
+    },
+    {
+      "key": "cubViab",
+      "label": "Radicado del concepto de viabilidad (CUB)",
+      "type": "text"
+    },
+    {
+      "key": "fViab",
+      "label": "Fecha del concepto de viabilidad",
+      "type": "date"
+    },
+    {
+      "key": "medioComViab",
+      "label": "Medio de comunicación de la viabilidad",
+      "type": "select",
+      "defaultText": "correo",
+      "help": "Sale en el considerando del concepto de viabilidad: «comunicado… al solicitante…».",
+      "options": [
+        {
+          "value": "correo",
+          "label": "Correo electrónico",
+          "text": "mediante correo electrónico"
+        },
+        {
+          "value": "personal",
+          "label": "Personalmente",
+          "text": "personalmente"
+        }
+      ]
+    },
+    {
+      "key": "fComViab",
+      "label": "Fecha de comunicación de la viabilidad",
+      "type": "date"
+    },
+    {
+      "key": "factOriginal",
+      "label": "Factura de cargo fijo con la diferencia",
+      "type": "text",
+      "placeholder": "CUR000",
+      "help": "Factura que se liquidó con un estrato distinto al del inmueble."
+    },
+    {
+      "key": "valorDiferencia",
+      "label": "Valor de la diferencia",
+      "type": "text",
+      "placeholder": "DOSCIENTOS MIL PESOS ($200.000)",
+      "help": "Escríbalo en letras y números, por ejemplo: DOSCIENTOS MIL PESOS ($200.000)."
+    },
+    {
+      "key": "estratoLiquidado",
+      "label": "Estrato con el que se liquidó",
+      "type": "text",
+      "placeholder": "dos (2)",
+      "help": "Escríbalo en letras y números, por ejemplo: dos (2)."
+    },
+    {
+      "key": "estratoReal",
+      "label": "Estrato real del inmueble",
+      "type": "text",
+      "placeholder": "tres (3)",
+      "help": "Escríbalo en letras y números, por ejemplo: tres (3)."
+    },
+    {
+      "key": "factDiferencia",
+      "label": "Factura que liquida la diferencia",
+      "type": "text",
+      "placeholder": "CUR000",
+      "help": "Factura con la que se cobró el valor pendiente por la diferencia de estrato."
+    },
+    {
+      "key": "fPagoDiferencia",
+      "label": "Fecha de pago de la diferencia",
+      "type": "date",
+      "help": "Fecha en que el solicitante pagó la diferencia."
+    },
+    {
+      "key": "vrPagos",
+      "label": "Radicados de los pagos (separe con comas)",
+      "type": "list"
+    },
+    {
+      "key": "cubPlan",
+      "label": "Oficio a Planeación (CUB)",
+      "type": "text"
+    },
+    {
+      "key": "fPlan",
+      "label": "Fecha del oficio a Planeación",
+      "type": "date"
+    },
+    {
+      "key": "webPlan",
+      "label": "Radicado en la ventanilla única",
+      "type": "text"
+    },
+    {
+      "key": "fWeb",
+      "label": "Fecha de radicación ante Planeación",
+      "type": "date"
+    },
+    {
+      "key": "gdt",
+      "label": "Oficio de respuesta de Planeación",
+      "type": "text"
+    },
+    {
+      "key": "fGdt",
+      "label": "Fecha de recibo de la respuesta",
+      "type": "date"
+    },
+    {
+      "key": "dRet",
+      "label": "Días hábiles de retardo",
+      "type": "text"
+    },
+    {
+      "key": "cubTras",
+      "label": "Oficio de traslado al solicitante (CUB)",
+      "type": "text"
+    },
+    {
+      "key": "fTras",
+      "label": "Fecha del traslado",
+      "type": "date"
+    },
+    {
+      "key": "cubPart",
+      "label": "Oficio que reconoce a Planeación como parte (CUB)",
+      "type": "text"
+    },
+    {
+      "key": "fPart",
+      "label": "Fecha del oficio que la reconoce como parte",
+      "type": "date"
+    },
+    {
+      "key": "n1b",
+      "label": "Texto del numeral 1b",
+      "type": "area",
+      "defaultText": "Constatar que el levantamiento arquitectónico de la construcción presentado al Curador Urbano coincida con lo construido en sitio."
+    },
+    {
+      "key": "o1b",
+      "label": "Observación SSPM 1b",
+      "type": "area"
+    },
+    {
+      "key": "r1b",
+      "label": "Respuesta SAU 1b",
+      "type": "area"
+    },
+    {
+      "key": "n1c",
+      "label": "Texto del numeral 1c",
+      "type": "area",
+      "defaultText": "Verificar que la construcción a reconocer no ocupe total o parcialmente el espacio público que incluye los bienes de uso público, así como los antejardines y los componentes de los perfiles viales que se adopten en este Plan de Ordenamiento Territorial."
+    },
+    {
+      "key": "o1c",
+      "label": "Observación SSPM 1c",
+      "type": "area"
+    },
+    {
+      "key": "r1c",
+      "label": "Respuesta SAU 1c",
+      "type": "area"
+    },
+    {
+      "key": "n1d",
+      "label": "Texto del numeral 1d",
+      "type": "area",
+      "defaultText": "Verificar que no se hayan desarrollado construcciones en el aislamiento posterior del predio, que para estos efectos será de tres metros (3 m) en construcciones hasta de tres (3) pisos y de cinco metros (5 m) en construcciones que superen dicha altura."
+    },
+    {
+      "key": "o1d",
+      "label": "Observación SSPM 1d",
+      "type": "area"
+    },
+    {
+      "key": "r1d",
+      "label": "Respuesta SAU 1d",
+      "type": "area"
+    },
+    {
+      "key": "n1e",
+      "label": "Texto del numeral 1e",
+      "type": "area",
+      "defaultText": "Verificar el cumplimiento de los requisitos exigidos por el Decreto 1077 de 2015 o las normas que lo modifiquen, adicionen o complementen."
+    },
+    {
+      "key": "o1e",
+      "label": "Observación SSPM 1e",
+      "type": "area"
+    },
+    {
+      "key": "r1e",
+      "label": "Respuesta SAU 1e",
+      "type": "area"
+    },
+    {
+      "key": "antigArg",
+      "label": "Argumento sobre la observación de antigüedad (antes de la cita)",
+      "type": "area",
+      "trimEnd": true,
+      "defaultText": "En relación con la observación que la Subsecretaría de Planeación Municipal hace sobre la antigüedad de la construcción, este despacho encuentra que allí no hay una instrucción o mandato expreso que prohíba la expedición del acto de reconocimiento de edificación existente; tanto que el informe técnico a pesar de las imágenes que aporta como prueba redacta la observación como una probabilidad o una situación hipotética"
+    },
+    {
+      "key": "citaAntig",
+      "label": "Cita del informe sobre la antigüedad (sin comillas)",
+      "type": "area"
+    },
+    {
+      "key": "antigArg2",
+      "label": "Argumento sobre la observación de antigüedad (después de la cita)",
+      "type": "area",
+      "defaultText": "Esta forma es vital en la medida que la Subsecretaría de Planeación Municipal no tacha de falsa la declaración de antigüedad y el despacho del curador urbano no tiene la competencia de ordenar estudios o solicitar documentos adicionales a los establecidos tanto en el Decreto 1077 de 2015 como en las resoluciones del ministerio de vivienda ciudad y territorio 1025 y 1026 de 2021; en particular el numeral 4 del artículo 2.2.6.4.2.2 del Decreto 1077 de 2015 establece que la antigüedad se demuestra con una declaración que se hace bajo la gravedad de juramento y que se entiende prestada con la solicitud."
+    },
+    {
+      "key": "antig",
+      "label": "Revisión de la declaración de antigüedad",
+      "type": "area"
+    },
+    {
+      "key": "literalObl",
+      "label": "Literal del numeral 1 relacionado con las obligaciones",
+      "type": "text"
+    },
+    {
+      "key": "modalidadesLicencia",
+      "label": "Modalidades de la licencia que respalda las obligaciones",
+      "type": "text",
+      "help": "Lista corta que sigue a «licencia de construcción en las modalidades de»."
+    },
+    {
+      "key": "obl1",
+      "label": "Obligación: aislamiento posterior",
+      "type": "area",
+      "trimEnd": true,
+      "defaultText": "Recuperar el aislamiento posterior según la altura de la edificación, siguiendo los planos aprobados en arquitectura y reforzamiento estructural"
+    },
+    {
+      "key": "obl2",
+      "label": "Obligación: espacio público intervenido",
+      "type": "area",
+      "defaultText": "Recuperar el espacio público intervenido; así mismo en los planos arquitectónicos se dejó señalado para futuras intervenciones de ampliación los elementos constitutivos del espacio público y las dimensiones del perfil vial establecidos en POT, los cuales son de obligatorio cumplimiento en ese evento de modificación y demolición parcial."
+    },
+    {
+      "key": "obl3",
+      "label": "Obligación: construcción del espacio público",
+      "type": "area",
+      "defaultText": "Construir el espacio público conforme al diseño aprobado en los planos arquitectónicos; en todo caso debe guiarse por el manual de espacio público del municipio de Bucaramanga MEPB y el plan maestro de espacio público; debe velar por asegurar la accesibilidad universal."
+    },
+    {
+      "key": "obl4",
+      "label": "Obligación: accesibilidad",
+      "type": "area",
+      "defaultText": "Construir conforme al diseño y condiciones que garantizan la accesibilidad y desplazamiento de las personas con movilidad reducida, sea esta temporal o permanente, de conformidad con las normas establecidas en la Ley 361 de 1997, el Decreto 1538 de 2005, el Decreto 1077 de 2015 y Normas Técnicas Colombianas que tratan la accesibilidad a medios físicos emitidas por el ICONTEC. Estas condiciones deben ser respetadas en obra y en todo caso, de ser necesario, la misma debe ajustarse para garantizar la accesibilidad."
+    },
+    {
+      "key": "fact",
+      "label": "Facturas de expensas (separe con comas)",
+      "type": "list"
+    },
+    {
+      "key": "vImp",
+      "label": "Valor del impuesto de delineación",
+      "type": "money"
+    },
+    {
+      "key": "rImp",
+      "label": "Recibo del impuesto de delineación",
+      "type": "text"
+    },
+    {
+      "key": "vComp",
+      "label": "Valor de la compensación",
+      "type": "money"
+    },
+    {
+      "key": "rComp",
+      "label": "Recibo de la compensación",
+      "type": "text"
+    },
+    {
+      "key": "vEst",
+      "label": "Valor de la estampilla Pro-UIS",
+      "type": "money"
+    },
+    {
+      "key": "rEst",
+      "label": "Recibo de la estampilla Pro-UIS",
+      "type": "text"
+    }
+  ],
+  "derived": {
+    "refViabilidad": {
+      "block": "viabilidad",
+      "text": "en virtud de lo establecido en el considerando {{ordinal}} ",
+      "textMissing": ""
+    }
+  },
+  "styles": {
+    "p": {
+      "reset": true
+    },
+    "title": {
+      "reset": true,
+      "size": 12,
+      "bold": true,
+      "underline": true,
+      "align": "center",
+      "keep": true
+    },
+    "officer": {
+      "reset": true,
+      "size": 14,
+      "bold": true,
+      "align": "center"
+    },
+    "call": {
+      "reset": true,
+      "size": 7,
+      "bold": true,
+      "align": "center"
+    },
+    "alpha": {
+      "level": 1,
+      "marker": "{a1}.",
+      "markerAt": 1.61,
+      "textAt": 7.97
+    },
+    "alphaBody": {
+      "textAt": 7.97
+    },
+    "alphaSub": {
+      "level": 2,
+      "inlineMarker": "{a1}.{2} ",
+      "textAt": 7.97
+    },
+    "section": {
+      "level": 1,
+      "marker": "{1}.",
+      "markerAt": 0,
+      "textAt": 6.36,
+      "keep": true
+    },
+    "sectionBold": {
+      "level": 1,
+      "marker": "{1}.",
+      "markerBold": true,
+      "markerAt": 0,
+      "textAt": 6.36,
+      "keep": true
+    },
+    "sectionBody": {
+      "textAt": 6.36
+    },
+    "clause": {
+      "level": 2,
+      "marker": "{1}.{2}",
+      "markerAt": 6.36,
+      "textAt": 12.71
+    },
+    "clauseBold": {
+      "level": 2,
+      "marker": "{1}.{2}",
+      "markerBold": true,
+      "markerAt": 6.36,
+      "textAt": 12.71
+    },
+    "clauseDot": {
+      "level": 2,
+      "marker": "{1}.{2}.",
+      "markerBold": true,
+      "markerAt": 6.36,
+      "textAt": 12.71
+    },
+    "clauseBody": {
+      "textAt": 12.5
+    },
+    "duty": {
+      "level": 3,
+      "marker": "{3}.",
+      "markerAt": 12.5,
+      "textAt": 18.85
+    },
+    "dutyBody": {
+      "textAt": 18.63
+    },
+    "numbered": {
+      "level": 1,
+      "marker": "{1}.",
+      "markerAt": 12.5,
+      "textAt": 18.85
+    },
+    "signature": {
+      "reset": true
+    },
+    "signatureSmall": {
+      "reset": true,
+      "innerSize": 7
+    }
+  },
+  "header": {
+    "type": "Tipo y modalidad de licencia urbanística",
+    "stateLabel": "Estado",
+    "act": "{{tipoModalidad}}",
+    "state": "OTORGADA",
+    "resolution": "RESOLUCIÓN {{nRes|corto}} DEL {{fRes|mayusculas}}",
+    "id": "ID {{radicado}}",
+    "filedLabel": "Radicación",
+    "legalLabel": "Legal y debida forma",
+    "filed": "{{fRad|corta}}",
+    "legal": "{{fLegal|corta}}",
+    "pot": "Conforme al\nPOT {{pot}}",
+    "license": "Licencia.",
+    "numberLabel": "Número único de radicación"
+  },
+  "opening": [
+    {
+      "style": "officer",
+      "text": "{{curador.cargo}}",
+      "after": 0
+    },
+    {
+      "style": "officer",
+      "text": "{{curador.tituloNombre}}",
+      "after": 0
+    },
+    {
+      "style": "call",
+      "text": "{{curador.nombramiento}}",
+      "split": true,
+      "after": 0,
+      "afterLast": 4.26
+    },
+    {
+      "style": "p",
+      "text": "El curador urbano uno de Bucaramanga **{{curador.nombre}}** en uso de sus facultades legales, derivadas de los actos de posesión y nombramiento y de las facultades legales conferidas por las leyes: Ley 9 de 1989; Ley 388 de 1997; Ley 400 de 1997, Ley 810 de 2003, Ley 1796 de 2016; los decretos nacionales: Decreto 1077 de 2015 y sus decretos modificatorios que reglamenta el sector de vivienda, ciudad y territorio y en particular aquellos que establecen las condiciones para el estudio y expedición de las licencias urbanísticas; Decreto 926 de 2010 y sus decretos modificatorios del Reglamento Colombiano de Construcción Sismo resistente NSR-10 y el Acuerdo Municipal 011 de 2014 mediante el cual se adoptó el POT del municipio de Bucaramanga, **CONCEDE**: un **{{tipoModalidad}}**, decisión soportada en los siguientes elementos:",
+      "after": 4.82
+    },
+    {
+      "style": "title",
+      "text": "PARTE CONSIDERATIVA",
+      "after": 4.81
+    }
+  ],
+  "blockLead": "**{{ordinal}}:** ",
+  "considerandos": [
+    {
+      "id": "radicacion",
+      "title": "Radicación y predio",
+      "parts": [
+        {
+          "text": "Que la solicitud fue radicada el {{fRad}} en vigencia del Acuerdo 011 de 2014 que aprobó el Plan de Ordenamiento Territorial del municipio de Bucaramanga, de conformidad con lo dispuesto en los artículos 2.2.6.1.2.1.7 del Decreto 1077 de 2015; habiendo presentado como titular a **{{titulares}}** en calidad de {{calidadTitular}}, proceso identificado con el número **{{radicado}}**, para el inmueble identificado con el número predial **{{predial}}** y la matrícula inmobiliaria **{{matricula}}** nomenclatura **{{direccion}},** Barrio **{{barrio}}** del Municipio de Bucaramanga.",
+          "style": "p",
+          "id": "radicacion-1"
+        }
+      ]
+    },
+    {
+      "id": "legal",
+      "title": "Legal y debida forma",
+      "parts": [
+        {
+          "text": "Que de conformidad con el artículo 2.2.6.1.2.1.7 del Decreto 1077 de 2015 la solicitud fue radicada en legal y debida forma el **{{fLegal}}**.",
+          "style": "p",
+          "id": "legal-1"
+        }
+      ]
+    },
+    {
+      "id": "revision",
+      "title": "Revisión y requisitos",
+      "parts": [
+        {
+          "text": "Que el proyecto objeto de la solicitud fue revisado y aprobado de acuerdo con la normatividad vigente, desde el punto de vista técnico, jurídico, estructural, urbanístico y arquitectónico por el equipo técnico y Jurídico del Curador Urbano No 1 de Bucaramanga, según constan en el acta de observaciones y correcciones y el concepto de viabilidad, que dan cuenta del trámite previsto en las normas que regulan la presente actuación urbanística; de acuerdo con estos documentos se encontró que:",
+          "style": "p",
+          "id": "revision-1"
+        },
+        {
+          "id": "rev-titular",
+          "label": "Calidad del titular",
+          "text": "El titular de la solicitud urbanística ostenta la calidad de propietario, poseedor de los inmuebles sujetos a este procedimiento, por tanto, se ajusta al requerimiento establecido en el artículo 2.2.6.1.2.1.5 del Decreto 1077 de 2015.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha",
+          "after": 0
+        },
+        {
+          "id": "rev-documentos",
+          "label": "Documentación de la solicitud",
+          "text": "La solicitud de la actuación urbanística presentó la documentación requerida en la resolución 1026 de 2021 del ministerio de vivienda ciudad y territorio, y la resolución que la modifique, adicione o sustituya, ajustándose en todo al marco normativo establecido.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha",
+          "after": 0
+        },
+        {
+          "id": "rev-impedimentos",
+          "label": "Ausencia de impedimentos",
+          "text": "Se verificó que el predio y/o el inmueble a reconocer no se encuentra incurso en ninguna de las situaciones que impiden el acto administrativo solicitado, las cuales se encuentran enumeradas en el artículo 2.2.6.4.1.2 del Decreto 1077 de 2015.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha",
+          "after": 0,
+          "onlyRecognition": true
+        },
+        {
+          "id": "rev-uso-antiguedad",
+          "label": "Uso del suelo y antigüedad",
+          "text": "Se verificó que el inmueble objeto de la solicitud cumpliera con el uso del suelo y que sus desarrollos arquitectónicos hayan culminado como mínimo cinco (5) años antes de la entrada en vigencia de la Ley 1848 de 2017; estos requisitos de procedibilidad establecidos en el artículo 2.2.6.4.1.1 del Decreto 1077 de 2015 fueron corroborados para el primer elemento a través de la consulta de la norma urbana y del segundo a través de la declaración de antigüedad prestada por el titular de la solicitud, la cual se entiende cierta y emitida bajo la gravedad de juramento, en cumplimiento de lo dispuesto por el Decreto 1077 ibidem y en aplicación a la presunción de la buena fe del particular.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha",
+          "after": 0,
+          "onlyRecognition": true
+        },
+        {
+          "id": "rev-retie",
+          "label": "Distancias de seguridad (RETIE)",
+          "text": "Dando cumplimiento al artículo 13° Distancias de seguridad de la Resolución 90708 de 2013 del Ministerio de Minas y Energía, los constructores y el titular de la solicitud presentaron a la curaduría urbana manifestación por escrito que los proyectos que solicitan dicho trámite cumplen a cabalidad con las distancias mínimas de seguridad establecidas en el RETIE.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha"
+        }
+      ]
+    },
+    {
+      "id": "publicidad",
+      "title": "Publicidad: valla y vecinos",
+      "parts": [
+        {
+          "text": "Que, previo a la expedición del presente acto administrativo, se verificó el cumplimiento de las condiciones de publicidad efectiva, garantizando la participación de los vecinos colindantes y la intervención de terceros interesados. Para tal efecto en cumplimiento de lo preceptuado en el artículo 2.2.6.1.2.2.1 del Decreto 1077 de 2015, modificado por el artículo 16 del Decreto 1783 de 2021, el solicitante de la actuación urbanística instaló una valla en lugar visible, mediante la cual se informó sobre la iniciación del trámite administrativo, allegando al expediente la respectiva evidencia fotográfica dentro del término establecido. Dicho documento fue recibido por esta dependencia el **{{fValla}}** mediante **{{rValla}}.**",
+          "style": "p",
+          "id": "publicidad-1"
+        },
+        {
+          "text": "Así mismo, en cumplimiento de lo establecido en el 2.2.6.1.2.2.1 del Decreto 1077 de 2015, modificado por el artículo 16 del Decreto 1783 de 2021, mediante oficios **{{cubVec}} del {{fVec}}**, se citó a los vecinos colindantes del predio objeto de la solicitud, con el fin de garantizar una adecuada publicidad del trámite y permitir que cualquier interesado pudiera hacerse parte y ejercer sus derechos.",
+          "id": "pub-vecinos",
+          "label": "Citación a vecinos colindantes",
+          "optional": true,
+          "defaultOn": true,
+          "style": "p"
+        },
+        {
+          "text": "Que, a la fecha de expedición del presente acto administrativo, no se presentaron manifestaciones ni se constituyeron terceros como parte dentro de la actuación.",
+          "id": "pub-terceros",
+          "label": "Sin manifestaciones ni terceros constituidos como parte",
+          "optional": true,
+          "defaultOn": true,
+          "asserts": true,
+          "style": "p"
+        },
+        {
+          "text": "Que mediante **{{vrTercero}}** {{nombreTercero}}, {{calidadTercero}} del predio objeto de licenciamiento, solicitó ser reconocido(a) como parte dentro del trámite. Solicitud que fue atendida y mediante **{{cubTercero}}** se le reconoció como parte.",
+          "id": "pub-terceros-parte",
+          "label": "Un tercero solicitó ser reconocido como parte",
+          "optional": true,
+          "defaultOn": false,
+          "replaces": "pub-terceros",
+          "style": "p"
+        }
+      ]
+    },
+    {
+      "id": "acta",
+      "title": "Acta de observaciones",
+      "parts": [
+        {
+          "text": "Que teniendo en cuenta la revisión jurídica, arquitectónica y estructural del equipo técnico se elevó acta de observaciones y correcciones el día **{{fActa}}** la cual se notificó mediante **{{medioNotifActa}} el {{fNotif}}**, colocando en conocimiento al solicitante que cuenta con el término de {{plazo}} días hábiles, esto es hasta el **{{fLim}}**, para allegar las correcciones señaladas para determinar la viabilidad del trámite.",
+          "style": "p",
+          "id": "acta-1"
+        },
+        {
+          "text": "En virtud del Artículo 2.2.6.1.2.2.4 mediante **{{vrProrCorr}}** el **{{fSolProrCorr}}** el solicitante radicó solicitud de prórroga por un término adicional de quince (15) días hábiles para presentar las correcciones pertinentes señaladas en el Acta de Observaciones y Correcciones. Solicitud que fue atendida por parte de la presente curaduría mediante el **{{cubProrCorr}}** y concedió el término adicional solicitado por el responsable de la solicitud, generando así como nueva fecha para la radicación de las correcciones hasta el **{{fLimProrCorr}}**.",
+          "id": "acta-prorroga-correcciones",
+          "label": "Prórroga de quince (15) días para presentar correcciones",
+          "optional": true,
+          "defaultOn": false,
+          "append": true,
+          "appendTo": "acta-1",
+          "style": "p"
+        }
+      ]
+    },
+    {
+      "id": "correcciones",
+      "title": "Correcciones",
+      "parts": [
+        {
+          "text": "Que el responsable de la solicitud el **{{fCorr}}** corrigió de manera satisfactoria las observaciones establecidas en el Acta de observaciones y correcciones.",
+          "style": "p",
+          "id": "correcciones-1"
+        }
+      ]
+    },
+    {
+      "id": "prorroga",
+      "title": "Prórroga por alta complejidad",
+      "defaultOn": false,
+      "parts": [
+        {
+          "text": "Que mediante auto de trámite del **{{fAuto}}**, se procedió por parte de la curaduría a conceder prórroga establecida en el artículo 99 de la ley 388 de 1997, en su numeral 3, correspondiente a **{{dPror}} días hábiles**, dentro del trámite **{{radicado}}**, estos días se establecen a partir del **{{fIniP}}** y hasta el **{{fFinP}}**, al considerarse un proyecto de alta complejidad.",
+          "style": "p",
+          "id": "prorroga-1"
+        }
+      ]
+    },
+    {
+      "id": "viabilidad",
+      "title": "Concepto de viabilidad",
+      "parts": [
+        {
+          "text": "Que, de conformidad con lo establecido en el artículo 2.2.6.1.2.3.1 del Decreto 1077 de 2015, las curadurías urbanas cuentan con un término máximo de cuarenta y cinco (45) días hábiles para resolver las solicitudes de licencias urbanísticas, incluidas sus modificaciones y revalidaciones. Que, en el presente caso, la curaduría urbana resolvió la solicitud dentro del término legalmente previsto, empleando para ello un total de {{diasUsados}} días hábiles, contados en los términos de la normativa aplicable.",
+          "style": "p",
+          "id": "viabilidad-termino"
+        },
+        {
+          "text": "Que, una vez aprobado el proyecto, mediante radicado **{{cubViab}}** se emitió concepto de viabilidad el día **{{fViab}}**, el cual fue comunicado junto con los pagos a realizar, al solicitante {{medioComViab}} el **{{fComViab}}**.",
+          "style": "p",
+          "id": "viabilidad-1"
+        }
+      ]
+    },
+    {
+      "id": "liquidacion-diferencia",
+      "title": "Diferencia en la liquidación",
+      "defaultOn": false,
+      "parts": [
+        {
+          "text": "Que, una vez verificada la facturación correspondiente al trámite objeto de la presente actuación administrativa, se evidenció una diferencia en la liquidación de la factura de cargo fijo **{{factOriginal}}**, por valor de **{{valorDiferencia}}**, originada en que dicha liquidación fue efectuada con base en el estrato socioeconómico {{estratoLiquidado}}, cuando, de conformidad con la información del inmueble, este corresponde al estrato socioeconómico {{estratoReal}}.",
+          "style": "p",
+          "id": "liquidacion-diferencia-1"
+        },
+        {
+          "text": "Que, debido a lo anterior, fue necesario generar la factura **{{factDiferencia}}**, mediante la cual se liquidó el valor pendiente por cancelar correspondiente a la diferencia antes señalada, con el fin de ajustar el cobro a las tarifas aplicables de conformidad con el estrato real del inmueble.",
+          "style": "p",
+          "id": "liquidacion-diferencia-2"
+        },
+        {
+          "text": "Que dicha situación fue comunicada oportunamente al solicitante para que procediera con el pago del valor pendiente, obligación que fue atendida mediante el correspondiente pago efectuado el día **{{fPagoDiferencia}}**, quedando acreditado el cumplimiento de dicho requisito dentro del expediente administrativo.",
+          "style": "p",
+          "id": "liquidacion-diferencia-3"
+        }
+      ]
+    },
+    {
+      "id": "pagos",
+      "title": "Radicación de pagos",
+      "parts": [
+        {
+          "text": "Que {{refViabilidad}}el responsable de la solicitud mediante radicado interno **{{vrPagos}}** se radicaron los pagos correspondientes a la solicitud radicada.",
+          "style": "p",
+          "id": "pagos-1"
+        }
+      ]
+    },
+    {
+      "id": "planeacion",
+      "title": "Trámite con Planeación (artículo 471 del POT)",
+      "parts": [
+        {
+          "text": "Que atendiendo el contenido del parágrafo 1° del artículo 2.2.6.4.1.1. del Decreto 1077 de 2015 el municipio de Bucaramanga reglamentó mediante el artículo 471 del POT lo relativo a las normas urbanísticas que se deben cumplir en los actos de reconocimiento de edificaciones existentes y de acuerdo con este artículo se procedió a:",
+          "style": "p",
+          "id": "planeacion-1"
+        },
+        {
+          "id": "plan-comunicar",
+          "label": "Comunicación a Planeación",
+          "text": "Comunicar, mediante el oficio **{{cubPlan}} de {{fPlan}}** a la subsecretaría de planeación municipal para que se haga parte de la solicitud de reconocimiento de edificación existente, el cual se radicó en la ventanilla única de la alcaldía de Bucaramanga bajo el número **{{webPlan}} el {{fWeb}}**. Oficio al cual se adjuntó copia de todos los documentos exigidos en el decreto 1077 de 2015 y la resolución 1026 de 2021.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha"
+        },
+        {
+          "id": "plan-respuesta",
+          "label": "Respuesta de Planeación",
+          "text": "Estudiar la respuesta contenida en el oficio **{{gdt}}** recibido el **{{fGdt}}**, al cual se adjuntó un informe técnico identificado con el mismo código.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha"
+        },
+        {
+          "text": "Oficio que de acuerdo con la circular 010 de 2017 se recibió de manera extemporánea, en la medida que en el numeral 3 de ese acto, la administración municipal señaló que el término para desplegar las actividades descritas en el artículo 471 del Acuerdo 011 de 2014 es de 10 días hábiles; en este caso con retardo de **{{dRet}} días hábiles.**",
+          "id": "plan-extemporanea",
+          "label": "La respuesta fue extemporánea",
+          "optional": true,
+          "defaultOn": true,
+          "requires": "plan-respuesta",
+          "append": true,
+          "asserts": true,
+          "style": "p"
+        },
+        {
+          "id": "plan-traslado",
+          "label": "Traslado al solicitante",
+          "text": "Trasladar mediante el **{{cubTras}} el {{fTras}}** al solicitante del acto de reconocimiento de edificación existente, el oficio **{{gdt}} recibido el {{fGdt}}** para que ejerciera sus derechos y diera respuesta a las observaciones de la subsecretaría de planeación municipal; del cual se recibió respuesta y se procedió a estudiar anterior a la viabilidad.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha"
+        },
+        {
+          "id": "plan-parte",
+          "label": "Planeación como parte",
+          "text": "Constituir en parte a la subsecretaría de planeación municipal mediante el **{{cubPart}} de {{fPart}}** atendiendo la petición consignada en el oficio **{{gdt}}.**",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha"
+        }
+      ],
+      "onlyRecognition": true
+    },
+    {
+      "id": "informe",
+      "title": "Informe de Planeación (SSPM / SAU)",
+      "parts": [
+        {
+          "text": "Que de acuerdo con lo señalado en el numeral 2 del artículo 471 del Acuerdo 011 de 2014, el informe **{{gdt}}** suscrito por la Subsecretaría de Planeación Municipal -SSPM- no es vinculante, el despacho del curador urbano lo tuvo en cuenta al momento de adoptar la decisión en lo atinente con los numerales b, c, d y e del numeral 1 del artículo ibidem. Igualmente se estudió la respuesta del Solicitante de la Acción Urbanística -SAU-.",
+          "style": "p",
+          "id": "informe-1"
+        },
+        {
+          "text": "Numeral 1b. {{n1b}}",
+          "style": "alpha",
+          "id": "informe-2"
+        },
+        {
+          "text": "Observación SSPM. {{o1b}}",
+          "style": "alphaBody",
+          "id": "informe-3",
+          "requires": "informe-2"
+        },
+        {
+          "text": "Respuesta de SAU. {{r1b}}",
+          "style": "alphaBody",
+          "id": "informe-4",
+          "requires": "informe-2"
+        },
+        {
+          "text": "Numeral 1c. {{n1c}}",
+          "style": "alpha",
+          "id": "informe-5"
+        },
+        {
+          "text": "Observación SSPM. {{o1c}}",
+          "style": "alphaBody",
+          "id": "informe-6",
+          "requires": "informe-5"
+        },
+        {
+          "text": "Respuesta de SAU. {{r1c}}",
+          "style": "alphaBody",
+          "id": "informe-7",
+          "requires": "informe-5"
+        },
+        {
+          "text": "Numeral 1d. {{n1d}}",
+          "style": "alpha",
+          "id": "informe-8"
+        },
+        {
+          "text": "Observación SSPM. {{o1d}}",
+          "style": "alphaBody",
+          "id": "informe-9",
+          "requires": "informe-8"
+        },
+        {
+          "text": "Respuesta de SAU. {{r1d}}",
+          "style": "alphaBody",
+          "id": "informe-10",
+          "requires": "informe-8"
+        },
+        {
+          "text": "Numeral 1e. {{n1e}}",
+          "style": "alpha",
+          "id": "informe-11"
+        },
+        {
+          "text": "Observación SSPM. {{o1e}}",
+          "style": "alphaBody",
+          "id": "informe-12",
+          "requires": "informe-11"
+        },
+        {
+          "text": "Respuesta de SAU. {{r1e}}",
+          "style": "alphaBody",
+          "id": "informe-13",
+          "requires": "informe-11"
+        },
+        {
+          "text": "{{antigArg}}: “__{{citaAntig}}__”. {{antigArg2}}",
+          "id": "inf-argumento",
+          "label": "Argumento del despacho sobre la observación de antigüedad",
+          "optional": true,
+          "defaultOn": true,
+          "asserts": true,
+          "style": "p",
+          "size": 11,
+          "after": 4.47
+        },
+        {
+          "text": "Frente a la observación de la antigüedad este despacho revisó:",
+          "id": "inf-antiguedad",
+          "label": "Revisión de la declaración de antigüedad",
+          "optional": true,
+          "defaultOn": true,
+          "append": true,
+          "appendTo": "inf-argumento",
+          "asserts": true,
+          "style": "p",
+          "size": 11,
+          "after": 4.47
+        },
+        {
+          "text": "{{antig}}",
+          "requires": "inf-antiguedad",
+          "style": "alpha",
+          "size": 11,
+          "split": true,
+          "after": 4.45,
+          "id": "informe-16"
+        },
+        {
+          "text": "Por lo anterior este despacho atiende la solicitud de reconocimiento de edificación existente, advirtiendo al solicitante de la misma que lo hace recibiendo de buena fe y bajo la gravedad de juramento su declaración de antigüedad como consta en el expediente, por lo cual en la medida que cualquier autoridad pruebe cualquier falsedad, esta será excluida como soporte del acto administrativo y se iniciarán las acciones legales pertinentes.",
+          "style": "p",
+          "size": 11,
+          "id": "informe-17"
+        },
+        {
+          "text": "La intervención de la Subsecretaría de Planeación Municipal es valiosa para asegurar el buen uso del acto de reconocimiento de edificación, en la medida que puede controvertir la declaración de la parte interesada y con ello impedir que se “legalicen” obras nuevas sin cumplir con las normas urbanas generales, por lo cual de manera respetuosa se sugiere que los encargados de proferir estos informes técnicos tengan en cuenta al momento de evaluar la antigüedad de los desarrollos arquitectónicos, precisar sobre la edificación existente:",
+          "showIfAny": [
+            "sug-coincidencia",
+            "sug-parcial",
+            "sug-planos",
+            "sug-visita"
+          ],
+          "style": "p",
+          "size": 11,
+          "after": 4.45,
+          "id": "informe-18"
+        },
+        {
+          "id": "sug-coincidencia",
+          "label": "Sugerencia: coincidencia de los planos",
+          "text": "En qué consiste la no coincidencia de los planos de levantamiento arquitectónico presentados por el solicitante y lo encontrado en sitio.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha",
+          "size": 11,
+          "after": 4.47
+        },
+        {
+          "id": "sug-parcial",
+          "label": "Sugerencia: reconocimiento parcial",
+          "text": "Recordar que es posible reconocer parcialmente una edificación, de manera que al contrastar las imágenes que usa de prueba pueda determinar la parte que pueda ser reconocida de aquella que debe acudir a una autoridad administrativa o judicial.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha",
+          "size": 11,
+          "after": 4.47
+        },
+        {
+          "id": "sug-planos",
+          "label": "Sugerencia: planos y estudios anexos",
+          "text": "Revisar los planos y estudios anexos al levantamiento arquitectónico en los cuales se presenta la solución a los literales c y d del numeral 1 del artículo 471 del Acuerdo 011 de 2014.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha",
+          "size": 11,
+          "after": 4.47
+        },
+        {
+          "id": "sug-visita",
+          "label": "Sugerencia: procedimiento de visita",
+          "text": "Revisar el procedimiento de visita y producción del informe técnico que permita la controversia del mismo por parte del solicitante del acto de reconocimiento, en la medida que puede estar bordeando en la limitación de un derecho y con el mismo estableciendo una posible conducta punible por parte del interesado.",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alpha",
+          "size": 11,
+          "after": 4.47
+        },
+        {
+          "text": "El despacho del Curador Urbano estudió las oposiciones de la Subsecretaría de Planeación Municipal plasmadas en el informe **{{gdt}}** relacionado con el numeral 1 literal {{literalObl}}, se anexaron los planos y estudios que ajustaban la construcción a la norma contenida en el artículo 471 del Acuerdo 011 de 2014, documentos que además sirven de base para la licencia de construcción en las modalidades de {{modalidadesLicencia}}. En concreto este acto administrativo obliga al solicitante:",
+          "showIfAny": [
+            "obl-aislamiento",
+            "obl-espacio",
+            "obl-construir",
+            "obl-accesibilidad"
+          ],
+          "asserts": true,
+          "style": "p",
+          "before": 4.0,
+          "textNoLicence": "El despacho del Curador Urbano estudió las oposiciones de la Subsecretaría de Planeación Municipal plasmadas en el informe **{{gdt}}** relacionado con el numeral 1 literal {{literalObl}}, se anexaron los planos y estudios que ajustaban la construcción a la norma contenida en el artículo 471 del Acuerdo 011 de 2014. En concreto este acto administrativo obliga al solicitante:",
+          "id": "informe-23"
+        },
+        {
+          "id": "obl-aislamiento",
+          "label": "Obligación: recuperar el aislamiento posterior",
+          "text": "{{obl1}}, estas actividades se respaldan en este acto administrativo con una licencia de construcción en esas modalidades.",
+          "optional": true,
+          "defaultOn": true,
+          "asserts": true,
+          "style": "alpha",
+          "textNoLicence": "{{obl1}}."
+        },
+        {
+          "id": "obl-espacio",
+          "label": "Obligación: recuperar el espacio público",
+          "text": "{{obl2}}",
+          "optional": true,
+          "defaultOn": true,
+          "asserts": true,
+          "style": "alpha"
+        },
+        {
+          "id": "obl-construir",
+          "label": "Obligación: construir el espacio público",
+          "text": "{{obl3}}",
+          "optional": true,
+          "defaultOn": true,
+          "asserts": true,
+          "style": "alpha"
+        },
+        {
+          "id": "obl-accesibilidad",
+          "label": "Obligación: garantizar la accesibilidad",
+          "text": "{{obl4}}",
+          "optional": true,
+          "defaultOn": true,
+          "asserts": true,
+          "style": "alpha"
+        }
+      ],
+      "onlyRecognition": true
+    },
+    {
+      "id": "efectos",
+      "title": "Efectos de la licencia o del reconocimiento",
+      "parts": [
+        {
+          "text": "Que la expedición de licencias no conlleva pronunciamiento alguno acerca de la titularidad de derechos reales ni de la posesión sobre el inmueble o inmuebles objeto de ella. Las licencias recaen sobre el inmueble o inmuebles objeto de solicitud y produce todos sus efectos aun cuando sean enajenados. El titular de la licencia será el responsable de todas las obligaciones urbanísticas y arquitectónicas adquiridas con ocasión de su expedición y extracontractualmente por los perjuicios que se causaren a terceros en desarrollo de esta.",
+          "textNoLicence": "Que la expedición del reconocimiento no conlleva pronunciamiento alguno acerca de la titularidad de derechos reales ni de la posesión sobre el inmueble o inmuebles objeto del mismo. El reconocimiento de edificación recae sobre el inmueble o inmuebles objeto de solicitud y produce todos sus efectos aun cuando sean enajenados. El titular del reconocimiento será el responsable de todas las obligaciones urbanísticas y arquitectónicas adquiridas con ocasión de su expedición y extracontractualmente por los perjuicios que se causaren a terceros en desarrollo de la misma.",
+          "style": "p",
+          "id": "efectos-1"
+        }
+      ]
+    },
+    {
+      "id": "obligaciones",
+      "title": "Obligaciones canceladas",
+      "parts": [
+        {
+          "text": "Que el titular de la solicitud de la presente actuación urbanística cumplió con las siguientes obligaciones y deberes previos a la expedición de este acto administrativo:",
+          "style": "p",
+          "id": "obligaciones-1"
+        },
+        {
+          "text": "Canceló las siguientes obligaciones:",
+          "showIfAny": [
+            "pago-expensas",
+            "pago-delineacion",
+            "pago-compensacion",
+            "pago-estampilla"
+          ],
+          "style": "alpha",
+          "after": 0,
+          "id": "obligaciones-2"
+        },
+        {
+          "id": "pago-expensas",
+          "label": "Expensas fijas y variables",
+          "text": "Expensas fijas y variables mediante las facturas **N° {{fact}}**",
+          "optional": true,
+          "defaultOn": true,
+          "style": "alphaSub",
+          "after": 0
+        },
+        {
+          "id": "pago-delineacion",
+          "label": "Impuesto de delineación",
+          "text": "Impuesto de delineación y urbanismo por la suma de **{{vImp}} según recibo N° {{rImp}}**",
+          "optional": true,
+          "defaultOn": false,
+          "style": "alphaSub",
+          "after": 0
+        },
+        {
+          "id": "pago-compensacion",
+          "label": "Compensación de deberes urbanísticos",
+          "text": "Compensación Deberes urbanísticos por la suma de **{{vComp}} según recibo N° {{rComp}}**",
+          "optional": true,
+          "defaultOn": false,
+          "style": "alphaSub",
+          "after": 0
+        },
+        {
+          "id": "pago-estampilla",
+          "label": "Estampilla Pro-UIS",
+          "text": "Estampilla Pro-UIS por la suma de **{{vEst}} según recibo N° {{rEst}}**",
+          "optional": true,
+          "defaultOn": false,
+          "style": "alphaSub",
+          "after": 0
+        }
+      ]
+    }
+  ],
+  "resolutiveOpening": [
+    {
+      "style": "title",
+      "text": "PARTE RESOLUTIVA"
+    },
+    {
+      "style": "p",
+      "text": "En mérito de lo expuesto en la parte considerativa, el Curador Urbano Uno de Bucaramanga resuelve:"
+    }
+  ],
+  "articles": [
+    {
+      "id": "art1",
+      "title": "Artículo 1. Predio",
+      "keepTogether": true,
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N°{{articulo}}**. Conceder un **{{tipoModalidad}}** para el predio identificado así:",
+          "after": 0
+        },
+        {
+          "after": 8.5,
+          "table": {
+            "widths": [
+              20.1,
+              50.5,
+              28.8,
+              33.0,
+              30.7,
+              24.9
+            ],
+            "header": {
+              "cells": [
+                "Predio N°",
+                "Número predial",
+                "Matrícula inmobiliaria",
+                "Dirección",
+                "Barrio",
+                "Área m2"
+              ],
+              "height": 9.56
+            },
+            "rows": [
+              {
+                "property": true,
+                "height": 15.35
+              },
+              {
+                "propertyTotal": "Área total de los predios (m2)",
+                "widths": [
+                  163.1,
+                  24.9
+                ],
+                "height": 9.21
+              },
+              {
+                "widths": [
+                  20.1,
+                  47.4,
+                  32.5,
+                  88.1
+                ],
+                "alignTop": [
+                  0,
+                  3
+                ],
+                "cells": [
+                  "{{predio.rango}}",
+                  "**Norte:** {{predio.norte}}",
+                  "**Este**: {{predio.este}}",
+                  "Artículo 365 del POT Sistema de coordenadas en MAGNA SIRGAS"
+                ],
+                "height": 9.21
+              }
+            ]
+          }
+        },
+        {
+          "style": "p",
+          "system": "art1Paragraph",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "art2",
+      "title": "Artículo 2. Titulares",
+      "keepTogether": true,
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N°{{articulo}}**. Reconocer como titulares de la licencia de construcción a las siguientes personas",
+          "after": 0,
+          "textNoLicence": "**ARTÍCULO N°{{articulo}}**. Reconocer como titulares del acto de reconocimiento a las siguientes personas"
+        },
+        {
+          "table": {
+            "widths": [
+              48.2,
+              93.1,
+              46.8
+            ],
+            "header": {
+              "cells": [
+                "Actúa en calidad",
+                "Nombre",
+                "Documento de identidad"
+              ],
+              "height": 8.01
+            },
+            "rows": [
+              {
+                "repeat": "titulares",
+                "label": "Titulares",
+                "cells": [
+                  "{{persona.calidad}}",
+                  "{{persona.nombre}}",
+                  "{{persona.documento}}"
+                ],
+                "height": 5.01
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "art3",
+      "title": "Artículo 3. Profesionales",
+      "keepTogether": true,
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N°{{articulo}}.** Reconocer a los profesionales responsables del proyecto, de los estudios y de los documentos técnicos presentados, a quienes firman en el formulario único para la solicitud de licencias urbanísticas, los cuales, con ella declaran que conocen las disposiciones vigentes que rigen la materia y las sanciones establecidas.",
+          "after": 0
+        },
+        {
+          "table": {
+            "widths": [
+              48.2,
+              93.1,
+              46.8
+            ],
+            "header": {
+              "cells": [
+                "Actúa en calidad",
+                "Nombre",
+                "Matrícula"
+              ],
+              "height": 8.75
+            },
+            "rows": [
+              {
+                "repeat": "profesionales",
+                "label": "Profesionales responsables",
+                "cells": [
+                  "{{persona.calidad}}",
+                  "{{persona.nombre}}",
+                  "{{persona.documento}}"
+                ],
+                "height": 5.01
+              }
+            ]
+          },
+          "after": 5.6
+        }
+      ]
+    },
+    {
+      "id": "art4",
+      "title": "Artículo 4. Descripción y normas",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N°{{articulo}}.** Autorizar las obras e intervenciones urbanísticas que a continuación se describen:",
+          "after": 5.5
+        },
+        {
+          "style": "sectionBold",
+          "text": "**Antecedentes**",
+          "system": "antecedents"
+        },
+        {
+          "style": "clause",
+          "text": "{{sistema.antecedentes}}",
+          "split": true,
+          "system": "antecedents"
+        },
+        {
+          "style": "sectionBold",
+          "text": "**Descripción del proyecto a licenciar:**",
+          "system": "description",
+          "textNoLicence": "**Descripción del proyecto:**"
+        },
+        {
+          "style": "sectionBody",
+          "text": "{{sistema.descripcion}}",
+          "split": true,
+          "after": 0,
+          "system": "description"
+        },
+        {
+          "style": "sectionBold",
+          "text": "**Características y normas aplicables al proyecto.**"
+        },
+        {
+          "technical": true,
+          "after": 8.5
+        },
+        {
+          "style": "sectionBody",
+          "system": "areasNote",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "art5",
+      "title": "Artículo 5. Documentos",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Reconocer como parte integral de este acto administrativo los documentos legales y técnicos presentados por los titulares de la solicitud urbanística y los profesionales reconocidos, quienes son responsables por su contenido; también hace parte de este acto los documentos expedidos por el curador urbano. A continuación, se relacionan: Se aprueban {{sistema.documentos}}."
+        },
+        {
+          "style": "p",
+          "text": "Parágrafo. El numeral A.1.5.2 del capítulo A.1 de la NSR-10 señala que los planos arquitectónicos, estructurales y de elementos no estructurales, que se presenten para la obtención de la licencia de construcción deben ser iguales a los utilizados en la construcción de la obra; este mandato es concordante con lo estipulado en el artículo 2.2.6.1.2.3.6 del Decreto 1077 de 2015 que señala que se debe mantener en la obra la licencia y los planos aprobados, y exhibirlos cuando sean requeridos por la autoridad competente."
+        }
+      ]
+    },
+    {
+      "id": "art6",
+      "title": "Artículo 6. Obligaciones",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N°{{articulo}}** Obligaciones de profesionales y titulares responsables de las actuaciones urbanísticas:"
+        },
+        {
+          "style": "section",
+          "text": "**Profesionales responsables del proyecto.**"
+        },
+        {
+          "style": "clauseDot",
+          "text": "**Ley 388 de 1997. Artículo 99° numeral 5**. El urbanizador, el constructor, los arquitectos que firman los planos urbanísticos y arquitectónicos y los ingenieros que suscriban los planos técnicos y memorias son responsables de cualquier contravención y violación a las normas urbanísticas, sin perjuicio de la responsabilidad administrativa que se deriven para los funcionarios y curadores urbanos que expidan las licencias sin concordancia o en contravención o violación de las normas correspondientes."
+        },
+        {
+          "style": "clauseDot",
+          "text": "**Parágrafo del artículo 2.2.6.1.1.15 Decreto 1077/2015.** Cuando los profesionales que suscriben el formulario único nacional para la solicitud de licencias se desvinculen de la ejecución de los diseños o de la ejecución de la obra, deberán informar de este hecho al curador urbano o a la autoridad municipal o distrital encargada de expedir las licencias, según corresponda, quien de inmediato procederá a requerir al titular de la licencia para que informe de su reemplazo en un término máximo de 15 días hábiles."
+        },
+        {
+          "style": "clauseBody",
+          "text": "El profesional que se desvincule del proceso será responsable de las labores adelantadas bajo su gestión hasta tanto se designe uno nuevo. En caso de que el curador urbano que otorgó la licencia ya no estuviere en ejercicio, se deberá informar a la autoridad municipal o distrital encargada de la preservación, manejo y custodia del expediente de la licencia urbanística otorgada."
+        },
+        {
+          "style": "clauseDot",
+          "text": "**A.1.5.1- Diseñador Responsable. Capítulo A.1 NSR-10.** La responsabilidad de los diseños de los diferentes elementos que componen la edificación recae en los profesionales bajo cuya dirección se elaboran los diferentes diseños particulares. Se presume que cuando un elemento figure en un plano o memoria de diseño, es porque se han tomado todas las medidas para cumplir con el propósito del reglamento y por lo tanto el profesional que firma o rotula el plano es responsable del diseño correspondiente."
+        },
+        {
+          "style": "section",
+          "text": "**Del titular de la licencia**."
+        },
+        {
+          "style": "clauseBold",
+          "text": "**Decreto 1077 de 2015 artículo 2.2.6.1.2.3.6 Obligaciones del titular de la licencia. (Decreto 1469 de 2010, art. 39) Decreto 1783 de 2021. El titular, el cumplimiento de las obligaciones que le son aplicables de la relación contenida en el artículo ibídem:**"
+        },
+        {
+          "style": "duty",
+          "text": "Ejecutar las obras de forma tal que se garantice la salubridad y seguridad de las personas, así como la estabilidad de los terrenos y edificaciones vecinas y de los elementos constitutivos del espacio público.",
+          "system": "duty0"
+        },
+        {
+          "style": "duty",
+          "system": "duty1",
+          "text": ""
+        },
+        {
+          "style": "duty",
+          "text": "Mantener en la obra la licencia y los planos aprobados, y exhibirlos cuando sean requeridos por la autoridad competente.",
+          "system": "duty2"
+        },
+        {
+          "style": "duty",
+          "text": "Cumplir con el programa de manejo ambiental de materiales y elementos a los que hace referencia la Resolución 541 de 1994 del Ministerio del Medio Ambiente, o el acto que la modifique o sustituya, para aquellos proyectos que no requieren licencia ambiental, o planes de manejo, recuperación o restauración ambiental, de conformidad con el decreto único del sector ambiente y desarrollo sostenible en materia de licenciamiento ambiental.",
+          "system": "duty3"
+        },
+        {
+          "style": "duty",
+          "text": "Cuando se trate de licencias de construcción, solicitar la Autorización de Ocupación de Inmuebles al concluir las obras de edificación en los términos que establece el artículo 2.2.6.1.4.1 del presente decreto.",
+          "after": 0,
+          "system": "duty4"
+        },
+        {
+          "style": "duty",
+          "text": "Garantizar durante el desarrollo de la obra la participación del diseñador estructural del proyecto y del ingeniero geotecnista responsables de los planos y estudios aprobados, con el fin de que atiendan las consultas y aclaraciones que solicite el constructor y/o supervisor técnico independiente. Las consultas y aclaraciones deberán incorporarse en la bitácora del proyecto y/o en las actas de supervisión.",
+          "system": "duty6"
+        },
+        {
+          "style": "duty",
+          "text": "Designar en un término máximo de 15 días hábiles al profesional que remplazará a aquel que se desvinculó de la ejecución de los diseños o de la ejecución de la obra. Hasta tanto se designe el nuevo profesional, el que asumirá la obligación del profesional saliente será el titular de la licencia.",
+          "system": "duty7"
+        },
+        {
+          "style": "duty",
+          "text": "Realizar los controles de calidad para los diferentes materiales y elementos que señalen las normas de construcción Sismo Resistentes.",
+          "system": "duty10"
+        },
+        {
+          "style": "duty",
+          "text": "Instalar los equipos, sistemas e implementos de bajo consumo de agua, establecidos en la Ley 373 de 1997 o la norma que la adicione, modifique o sustituya.",
+          "system": "duty11"
+        },
+        {
+          "style": "duty",
+          "text": "Cumplir con las normas vigentes de carácter nacional, municipal o distrital sobre eliminación de barreras arquitectónicas para personas en situación de discapacidad.",
+          "system": "duty12"
+        },
+        {
+          "style": "duty",
+          "text": "Cumplir con las disposiciones contenidas en las normas de construcción sismo resistente vigente.",
+          "system": "duty13"
+        },
+        {
+          "style": "duty",
+          "text": "Dar cumplimiento a las disposiciones sobre construcción sostenible que adopte el Ministerio de Vivienda, Ciudad y Territorio o los municipios o distritos en ejercicio de sus competencias.",
+          "system": "duty14"
+        },
+        {
+          "style": "duty",
+          "text": "Someter el proyecto a supervisión técnica independiente en los términos que señala el Título I del Reglamento Colombiano de Construcción Sismo Resistente (NSR) 10.",
+          "system": "duty5"
+        },
+        {
+          "style": "duty",
+          "text": "Obtener, previa la ocupación y/o transferencia de las nuevas edificaciones que requieren supervisión técnica independiente, el Certificado Técnico de Ocupación emitido por parte del Supervisor Técnico Independiente siguiendo lo previsto en el Título 1 del Reglamento Colombiano de Construcción Sismo Resistente NSR-10 (…)",
+          "system": "duty8"
+        },
+        {
+          "style": "duty",
+          "text": "Remitir, para el caso de proyectos que requieren supervisión técnica independiente, copia de las actas de la supervisión técnica independiente que se expidan durante el desarrollo de la obra, así como el certificado técnico de ocupación, a las autoridades competentes para ejercer el control urbano en el municipio o distrito quienes remitirán copia a la entidad encargada de conservar el expediente del proyecto, y serán de público conocimiento. En los casos de patrimonios autónomos en los que el fideicomiso ostente la titularidad del predio y/o de la licencia de construcción, se deberá prever en el correspondiente contrato fiduciario quien es el responsable de esta obligación.",
+          "system": "duty9"
+        },
+        {
+          "style": "duty",
+          "system": "duty16",
+          "text": ""
+        },
+        {
+          "style": "duty",
+          "system": "duty17",
+          "text": ""
+        },
+        {
+          "style": "duty",
+          "system": "duty18",
+          "text": ""
+        },
+        {
+          "style": "duty",
+          "system": "duty19",
+          "text": ""
+        },
+        {
+          "style": "dutyBody",
+          "text": "Así mismo, se recalca que el titular de la licencia será el responsable de todas las obligaciones urbanísticas y arquitectónicas adquiridas con ocasión de su expedición y extracontractualmente por los perjuicios que se causaren a terceros en desarrollo de esta."
+        },
+        {
+          "style": "clauseBold",
+          "text": "**Acuerdo 011 de 2014. Plan de Ordenamiento Territorial. Subtítulo 4° Normas para la ejecución de obras de construcción.** Debe dar cumplimiento a los artículos 365° a 378°; por efecto de economía se relacionan sólo los temas que le son impuestos al titular de la actuación urbanística por parte del municipio, los cuales se pueden consultar directamente por el titular: Artículo 365° Amarre geodésico; Artículo 367° Operación de equipos y herramientas de construcción, demolición y reparaciones de vías; Artículo 369° Demoliciones; Artículo 370° Cerramiento temporal del predio durante la ejecución de obras de construcción; Artículo 371° Señalización temporal de la obra; Artículo 372° Señalización temporal de vías; Artículo 373° Movimientos de tierras y excavaciones; Artículo 374° Acopio de materiales; Artículo 375° Protección y mallas; Artículo 376° Ocupación temporal de la vía y estacionamientos de vehículos al frente de las obras; Artículo 377° Transporte de materiales y Artículo 378° Servicios sanitarios en las obras.",
+          "after": 8.5,
+          "system": "potClause"
+        },
+        {
+          "style": "clauseBold",
+          "text": "**Resolución 190708 de 2013 por medio de la cual se expide el Reglamento Técnico de Instalaciones Eléctricas –RETIE.** El titular de la actuación urbanística y el constructor deben dar cumplimiento integral a este reglamento y en particular guardar las distancias de aislamiento a las redes eléctricas según su capacidad y atender las responsabilidades contenidas para los diseñadores y los constructores.",
+          "system": "retieClause"
+        }
+      ]
+    },
+    {
+      "id": "art7",
+      "title": "Artículo 7. Notificaciones",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}**. Librar las siguientes notificaciones personales."
+        },
+        {
+          "style": "numbered",
+          "text": "Notificar personalmente a los titulares, del contenido de la presente resolución en los términos del Decreto 1077 de 2015 y Ley 1437 de 2011.",
+          "after": 0,
+          "system": "notifyHolders"
+        },
+        {
+          "style": "numbered",
+          "text": "Notificar personalmente a cualquier persona que se hubiere hecho parte dentro del trámite, en los términos del Decreto ibidem.",
+          "system": "notifyParties"
+        },
+        {
+          "style": "numbered",
+          "system": "notifyPlanning",
+          "text": ""
+        },
+        {
+          "style": "p",
+          "text": "Parágrafo. Podrá notificarse por medio electrónico de existir autorización, de conformidad con el artículo 67 de la ley 1437 de 2011- CPACA, de no poder hacerse de esta forma se realizará conforme el procedimiento previsto en los artículos 67 y ss. de la Ley 1437 de 2011, es decir mediante citación para notificación personal y de no poder hacer la notificación personal al cabo de cinco (5) días del envío de la citación, se notificará por aviso de conformidad con el Art 69 ss. y concordantes de la ley ibidem."
+        }
+      ]
+    },
+    {
+      "id": "art8",
+      "title": "Artículo 8. Vigencia",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Conceder, con fundamento en el artículo 2.2.6.1.2.4.1 y 2.2.6.4.2.5 del decreto 1077 de 2015, una vigencia de {{vigencia}} meses para ejecutar las obras autorizadas en la licencia de construcción en la(s) precitada(s) modalidad(es). Contado a partir de la fecha en que quede ejecutoriado el presente acto administrativo. Esta fecha quedará consignada de forma expresa en el acto administrativo que certifique la ejecutoria.",
+          "system": "art8Model"
+        },
+        {
+          "style": "p",
+          "system": "art8Saved",
+          "text": "**ARTÍCULO N° {{articulo}}.** {{sistema.art8}}"
+        },
+        {
+          "style": "p",
+          "system": "art8Missing",
+          "text": "**ARTÍCULO N° {{articulo}}.** {{sistema.art8}}"
+        },
+        {
+          "style": "p",
+          "system": "art8First",
+          "text": ""
+        },
+        {
+          "style": "p",
+          "text": "Parágrafo. La licencia puede ser prorrogada por una sola vez por un plazo adicional de doce (12) meses, para ello el titular de la licencia debe radicar una solicitud con la correspondiente documentación a más tardar treinta (30) días hábiles antes del vencimiento de la respectiva licencia. La solicitud deberá acompañarse de la manifestación bajo la gravedad del juramento de la iniciación de la obra por parte del urbanizador o constructor responsable.",
+          "system": "art8Extension"
+        },
+        {
+          "style": "p",
+          "text": "Cuando la licencia pierda su vigencia por vencimiento del plazo o de sus prórrogas, el interesado deberá solicitar una nueva licencia, ante la misma autoridad que la expidió, ajustándose a las normas urbanísticas vigentes al momento de la nueva solicitud. Sin embargo, el interesado podrá solicitar, por una sola vez, la revalidación de la licencia vencida, siempre y cuando no haya transcurrido un término mayor a dos (2) meses desde el vencimiento de la licencia que se pretende revalidar, que el constructor o el urbanizador presente el cuadro de áreas en el que se identifique lo ejecutado durante la licencia vencida así como lo que se ejecutará durante la revalidación y manifieste bajo la gravedad del juramento que el inmueble se encuentra en cualquiera de las situaciones contempladas en el artículo 2.2.6.1.2.4.3. del decreto 1077 de 2015.",
+          "system": "art8Renewal"
+        }
+      ]
+    },
+    {
+      "id": "publicacion",
+      "title": "Publicación",
+      "system": "publication",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Ordénese publicar el contenido resolutorio del presente acto administrativo en la página web corporativa de la Curaduría Urbana N. º {{curaduria.numero}} de {{curaduria.ciudad}} {{curaduria.web}}, con el objeto de darse a conocer a terceros que no hayan intervenido en la actuación. {{sistema.publicacion}}"
+        }
+      ]
+    },
+    {
+      "id": "art9",
+      "title": "Artículo 9. Recursos",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Contra este acto administrativo proceden los recursos de reposición ante el Curador Urbano que lo expidió y de apelación ante la Secretaría de Planeación, para que lo aclare, modifique o revoque; El recurso de apelación podrá interponerse directamente, o como subsidiario del de reposición, dentro de los diez (10) días siguientes a la notificación, conforme a lo establecido en el artículo 2.2.6.1.2.3.9 del Decreto 1077 de 2015 y los artículos 74 y siguientes de la Ley 1437 de 2011."
+        }
+      ]
+    },
+    {
+      "id": "art10",
+      "title": "Artículo 10. Vigencia del acto",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** La presente resolución rige a partir de su fecha de ejecutoria."
+        }
+      ]
+    }
+  ],
+  "closing": [
+    {
+      "style": "p",
+      "text": "Notifíquese y cúmplase. Expedida en Bucaramanga, el {{fRes}}",
+      "after": 12.75
+    },
+    {
+      "style": "signature",
+      "text": "**{{curador.tituloNombre}}**",
+      "after": 0
+    },
+    {
+      "style": "signature",
+      "text": "**Curador Urbano Uno de Bucaramanga**",
+      "after": 0
+    },
+    {
+      "style": "signatureSmall",
+      "text": "Proyectado: {{sistema.revisor}}",
+      "after": 0,
+      "system": "reviewer"
+    },
+    {
+      "style": "signatureSmall",
+      "text": "Revisado: {{sistema.revisor}}",
+      "after": 0,
+      "system": "reviewer"
+    }
+  ],
+  "technical": {
+    "pendingPreview": "Las tablas técnicas se agregan al generar el documento.",
+    "blank": "Espacio en Blanco",
+    "areas": "3.1 Área total intervenida m2",
+    "units": "3.2 Número de nuevas unidades privadas",
+    "use": "Uso Principal",
+    "type": "Tipo",
+    "quantity": "Cantidad",
+    "unitArea": "Área m2",
+    "areaLabels": {
+      "Reconocida": "Área Reconocida",
+      "Modificada": "Área Modificada",
+      "Ampliada": "Área Ampliada",
+      "Reforzada": "Área Reforzada",
+      "Dem. Parcial": "Área Demolida Parcial",
+      "Dem. Total": "Área Demolida Total",
+      "Obra Nueva": "Área Obra Nueva",
+      "Adecuada": "Área Adecuada",
+      "Restaurada": "Área Restaurada",
+      "Reconstruida": "Área Reconstruida",
+      "Cerrada": "Área Cerrada"
+    },
+    "areaOrder": [
+      "Reconocida",
+      "Dem. Parcial",
+      "Dem. Total",
+      "Modificada",
+      "Ampliada",
+      "Reforzada",
+      "Obra Nueva"
+    ],
+    "built": "Área Construida",
+    "index": "Índice de construcción",
+    "intervened": "Área intervenida",
+    "discount": "Área Descontar",
+    "totals": "Totales",
+    "determinants": "3.3 Determinantes del predio",
+    "norm": "3.3.1 Norma Urbana",
+    "socio": "3.3.2 Socioeconómico",
+    "file": "Ficha normativa",
+    "sector": "Sector",
+    "subsector": "Subsector",
+    "stratum": "Estrato",
+    "zgu": "ZGU N°",
+    "zguValue": "$m2 ZGU",
+    "buildability": "3.4 Edificabilidad y volumetría",
+    "indexes": "3.4.1 Índices",
+    "normM2": "Norma m2",
+    "projectM2": "Proyecto m2",
+    "state": "Estado",
+    "occupancy": "Índice Ocupación",
+    "construction": "Índice Construcción",
+    "exception": "Excepción:",
+    "restrictions": "3.3.3 Restricciones/limitaciones",
+    "restriction": "Restricciones a la ocupación",
+    "restrictionFile": "Ficha N°",
+    "risk": "Amenaza y Riesgo",
+    "utility": "Utilidad pública. Certificado de L y T",
+    "heritage": "Bien de interés cultural y/o zona de influencia.",
+    "volume": "3.4.2 Volumen",
+    "normLabel": "Norma",
+    "project": "Proyecto",
+    "typology": "Tipología edificatoria",
+    "height": "Altura máxima habitable",
+    "floors": "Pisos",
+    "semiBasement": "Semisótano",
+    "basement": "Sótanos",
+    "soil": "3.3.4 Suelo",
+    "soilClass": "Clase Suelo",
+    "treatment": "Tratamiento urbanístico",
+    "activity": "Área de actividad",
+    "unitUse": "Unidad de uso",
+    "scale": "Escala Urbana",
+    "road": "3.3.5 Perfil vial.",
+    "elements": "Elementos",
+    "dimension": "Dimensión",
+    "mepb": "Resultado frente al MEPB",
+    "setbacks": "3.4.3 Aislamientos",
+    "parking": "3.4.4 Parqueaderos",
+    "parkingVehicle": "Vehículo",
+    "parkingVisitor": "Visitante",
+    "parkingLoad": "Carga",
+    "parkingMotorcycle": "Moto",
+    "parkingBicycle": "Bici",
+    "parkingTotal": "Total",
+    "communal": "3.4.5 Equipamiento comunal",
+    "communalArea": "m2",
+    "communalDescription": "Descripción"
+  },
+  "subdivision": [
+    {
+      "id": "sub1",
+      "title": "Artículo 1",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Concede una licencia de {{sub.tipo}} en la modalidad de {{sub.modalidad}}, en el predio con dirección de inmueble en {{sub.direccion}} barrio {{sub.barrio}} del Municipio de {{sub.municipio}}, con folio de Matrícula Inmobiliaria N° {{sub.matricula}} de la Oficina de Instrumentos Públicos de {{curaduria.ciudad}} o en su defecto el alcalde municiapl, y número catastral {{sub.predial}}, a nombre del señor {{sub.titular}}, en su calidad de propietario o apoderado/ mandatario (según), para que {{sub.destinatario}} efectúe las obras de conformidad con los planos, documentos técnicos aprobados y disposiciones urbanísticas y ambientales vigentes en el Municipio de {{curaduria.ciudad}}."
+        },
+        {
+          "style": "p",
+          "text": "Parágrafo. {{sub.paragrafo}}",
+          "system": "subSavedParagraph"
+        },
+        {
+          "style": "p",
+          "text": "Parágrafo. La subdivisión autorizada en la presente resolución se describen así: Conceder {{sub.tipo}} en la modalidad de {{sub.modalidad}}, en el predio con dirección de inmueble en el LOTE {{sub.lote}} del Municipio de {{curaduria.ciudad}}, con folio de Matrícula Inmobiliaria N° {{sub.matricula}} de la Oficina de Instrumentos Públicos de {{curaduria.ciudad}}, y número catastral {{sub.predial}}, a nombre del señor(a) {{sub.titular}}, en su calidad de {{sub.calidad}}, para que {{sub.destinatario}} efectúe las obras de conformidad con los planos, documentos técnicos aprobados y disposiciones urbanísticas y ambientales vigentes en el Municipio de {{curaduria.ciudad}}.",
+          "system": "subDefaultParagraph"
+        }
+      ]
+    },
+    {
+      "id": "sub2",
+      "title": "Artículo 2",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Los planos que contienen la distribución de la subdivisión, han sido debidamente aprobados por la Curaduría Urbana {{curaduria.numero}} de {{curaduria.ciudad}} y hacen parte integral de la presente resolución."
+        }
+      ]
+    },
+    {
+      "id": "sub3",
+      "title": "Artículo 3",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Reconocer al profesional responsable de los estudios y documentos presentados, quien con la firma en el formulario único para la solicitud de licencias urbanísticas, declara que conocen las disposiciones vigentes que rigen la materia y las sanciones establecidas, así:"
+        },
+        {
+          "style": "sectionBody",
+          "text": "- Al Topógrafo {{sub.topografo}}, con matricula Licencia Profesional {{sub.topografoMatricula}}, como responsable legalmente de los diseños contenidos en los planos de la subdivisión."
+        }
+      ]
+    },
+    {
+      "id": "sub4",
+      "title": "Artículo 4",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Notificar personalmente a los titulares, del contenido de la presente resolución en los términos del artículo 2.2.6.1.2.3.7 del Decreto 1077 de 2015 y lo estipulado en el artículo 66 y siguientes de la ley 1437 de 2011. Si no se pudiere hacer la notificación personal al cabo de cinco (5) días del envío de la citación, se notificará por aviso, tal como lo ordena el Artículo 69 de la Ley 1437 de 2011, Código de Procedimiento Administrativo y de lo Contencioso Administrativo."
+        }
+      ]
+    },
+    {
+      "id": "sub5",
+      "title": "Artículo 5",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** La licencia de subdivisión tendrá una vigencia improrrogable de doce (12) meses, contados a partir de la fecha en la que quede en firme el acto administrativo que otorga la respectiva licencia, para adelantar actuaciones de autorización y registro a que se refieren los artículos 7° de la Ley 810 de 2003 y 108 de la Ley 812 de 2003 o las normas que los adicionen, modifiquen o sustituyan, así como para la incorporación de estas subdivisiones en la cartografía oficial de los municipios."
+        }
+      ]
+    },
+    {
+      "id": "sub6",
+      "title": "Artículo 6",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Contra éste acto administrativo proceden los recursos de reposición ante el Curador Urbano que lo expidió y de apelación ante la Oficina de Planeación o en su defecto ante el Alcalde Municipal, para que lo aclare, modifique o revoque; El recurso de apelación podrá interponerse directamente, o como subsidiario del de reposición, dentro de los diez (10) días siguientes a la notificación, conforme a lo establecido en el artículo 2.2.6.1.2.3.9 del Decreto 1077 de 2015 y los artículos 74 y siguientes de la Ley 1437 de 2011, Código de Procedimiento Administrativo y de lo Contencioso Administrativo."
+        }
+      ]
+    },
+    {
+      "id": "sub7",
+      "title": "Artículo 7",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** La presente resolución rige a partir de su ejecutoria."
+        },
+        {
+          "style": "p",
+          "text": "**VIGENCIA:** doce (12) meses a partir de su ejecutoria."
+        }
+      ]
+    }
+  ]
+}
