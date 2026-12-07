@@ -1,0 +1,40 @@
+/* Section styling for the blueprint review matrix. Each section cell sets --t, --mix-title and --mix-label inline. */
+.tabla-chequeo {
+    --fondo-tabla: hsl(var(--background));
+    background: var(--fondo-tabla);
+}
+
+/* No side borders anywhere: sections are told apart only by their alternating tone and 2px underline. */
+.tabla-chequeo th,
+.tabla-chequeo td {
+    border-left: 0;
+    border-right: 0;
+}
+
+.tabla-chequeo th.banda-titulo {
+    background: color-mix(in srgb, var(--t) var(--mix-title), var(--fondo-tabla));
+    /* Drawn as an inset shadow: collapsed borders do not travel with the sticky header once the matrix scrolls. */
+    box-shadow: inset 0 -2px 0 var(--t);
+    color: color-mix(in srgb, var(--t) 70%, hsl(var(--foreground)));
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.tabla-chequeo th.banda-etiqueta {
+    background: color-mix(in srgb, var(--t) var(--mix-label), var(--fondo-tabla));
+}
+
+/* A thin divider opens every band, from the title down to the last row. Drawn as an inset shadow so column widths stay put. */
+.tabla-chequeo {
+    --divisor-seccion: color-mix(in srgb, hsl(var(--foreground)) 25%, var(--fondo-tabla));
+}
+
+.tabla-chequeo th.grupo-inicio,
+.tabla-chequeo td.grupo-inicio {
+    box-shadow: inset 1px 0 0 var(--divisor-seccion);
+}
+
+/* The title already draws its underline with a shadow, so both are declared together. */
+.tabla-chequeo th.banda-titulo.grupo-inicio {
+    box-shadow: inset 1px 0 0 var(--divisor-seccion), inset 0 -2px 0 var(--t);
+}

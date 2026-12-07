@@ -3,6 +3,7 @@ import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/components/icon';
 import { LegacyModal as Modal } from '@/shared/components/legacy-modal';
 import { swalConfirm, swalInfo } from '@/shared/utils/swalAdapter';
+import './BlueprintReviewMatrix.css';
 
 const BANDS = [
     { title: 'Rótulo', criteria: ['Dirección', 'Firmas', 'Matrículas', 'Escala', 'Modalidad de licencia'] },
@@ -17,7 +18,18 @@ const CRITERIA = BANDS.flatMap((band, bandIndex) => band.criteria.map((label, cr
     id: `band-${bandIndex}-criterion-${criterionIndex}`,
     label,
     band: band.title,
+    bandIndex,
+    bandStart: criterionIndex === 0,
 })));
+
+// Bands alternate two tones by position; each header cell reads its tone from --t.
+const BAND_TONES = { '--tono-a': '#1a73c8', '--tono-b': '#64748b' };
+// Slate needs a stronger mix than blue to read with the same weight; the title is always more intense than the labels.
+// The first column of each band carries a 1px divider from the title down to the last row (see BlueprintReviewMatrix.css).
+const bandStartClass = criterion => (criterion.bandStart ? 'grupo-inicio' : '');
+const bandToneStyle = bandIndex => (bandIndex % 2
+    ? { '--t': 'var(--tono-b)', '--mix-title': '18%', '--mix-label': '9%' }
+    : { '--t': 'var(--tono-a)', '--mix-title': '14%', '--mix-label': '5%' });
 
 // Stored reviews key each verification by its position (`verification-N`). Never delete or reorder an entry: retire it
 // with `removed: true` so the ids of the others stay put. Removed items are skipped everywhere (render, counts,
@@ -407,14 +419,14 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
             <Button type="button" size="sm" variant={observationsPanelOpen ? 'default' : 'outline'} onClick={() => { setGeneralObservationsOpen(false); setObservationsPanelOpen(true); }}>{missingObservationCount ? `Observaciones (${missingObservationCount})` : 'Observaciones'}</Button>
         </div>
         <div className="max-h-[52dvh] overflow-auto rounded-md border border-border" role="region" aria-label="Matriz de evaluación de planos" tabIndex="0">
-            <table id={gridId} className="min-w-[1080px] w-full table-fixed border-collapse text-xs">
+            <table id={gridId} className="tabla-chequeo min-w-[1080px] w-full table-fixed border-collapse text-xs" style={BAND_TONES}>
                 <thead className="sticky top-0 z-30 bg-background">
                     <tr>
                         <th rowSpan="2" className="sticky left-0 z-40 w-60 min-w-60 border-b border-r border-border bg-background px-2 py-1 text-left text-foreground">Plano</th>
-                        {BANDS.map(band => <th key={band.title} colSpan={band.criteria.length} className="border-b border-r border-border bg-muted/60 px-1 py-0.5 text-center font-semibold text-foreground">{band.title}</th>)}
+                        {BANDS.map((band, bandIndex) => <th key={band.title} colSpan={band.criteria.length} style={bandToneStyle(bandIndex)} className="banda-titulo grupo-inicio px-1 py-0.5 text-center">{band.title}</th>)}
                     </tr>
-                    <tr>{CRITERIA.map(criterion => <th key={criterion.id} className="h-28 min-w-8 w-8 border-b border-r border-border bg-muted/30 p-0 text-center align-bottom text-foreground">
-                        <div className="flex h-full flex-col items-center justify-end gap-1 pb-1">
+                    <tr>{CRITERIA.map(criterion => <th key={criterion.id} style={bandToneStyle(criterion.bandIndex)} className={`banda-etiqueta h-28 min-w-8 w-8 border-b border-border ${bandStartClass(criterion)} p-0 text-center align-bottom text-muted-foreground transition-colors hover:text-foreground`}>
+                        <div className="flex flex-col items-center justify-end gap-1 pb-1">
                             {criterion.label === 'Firmas' ? <button type="button" className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label="Ver profesionales que deben firmar los planos" title="Ver profesionales que deben firmar los planos" onClick={() => setProfessionalsOpen(true)}><Icon name="eye" size={14} /></button> : null}
                             <span className="inline-block whitespace-nowrap !text-[10px] font-medium leading-none [writing-mode:vertical-rl] rotate-180">{criterion.label}</span>
                         </div>
@@ -428,7 +440,7 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
                         {CRITERIA.map(criterion => {
                             const state = getBulkState(blueprints, review.cells, criterion.id);
                             const meta = state === 'mixed' ? { label: 'Estados distintos', glyph: '•', className: 'border-border bg-muted/50 text-muted-foreground' } : STATE_META[state];
-                            return <td key={criterion.id} className="h-8 w-8 border-b border-r border-border p-0 text-center"><button type="button" className={`h-6 w-6 rounded-sm border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${meta.className} ${!bulkActionActive || bulkActionApplying ? 'cursor-not-allowed opacity-45' : ''}`} aria-label={`Actuación masiva, ${criterion.label}: ${meta.label}`} disabled={!bulkActionActive || bulkActionApplying} onClick={() => updateColumn(criterion)}>{meta.glyph}</button></td>;
+                            return <td key={criterion.id} className={`h-8 w-8 border-b border-border ${bandStartClass(criterion)} p-0 text-center`}><button type="button" className={`h-6 w-6 rounded-sm border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${meta.className} ${!bulkActionActive || bulkActionApplying ? 'cursor-not-allowed opacity-45' : ''}`} aria-label={`Actuación masiva, ${criterion.label}: ${meta.label}`} disabled={!bulkActionActive || bulkActionApplying} onClick={() => updateColumn(criterion)}>{meta.glyph}</button></td>;
                         })}
                     </tr>
                     {visibleBlueprints.map((blueprint, blueprintIndex) => {
@@ -439,7 +451,7 @@ function BlueprintReviewMatrix({ blueprints, professionals, savedReview, saving,
                         {CRITERIA.map((criterion, criterionIndex) => {
                             const state = review.cells[blueprint.id]?.[criterion.id] || 'pending';
                             const meta = STATE_META[state];
-                            return <td key={criterion.id} className="h-8 w-8 border-b border-r border-border p-0 text-center"><button type="button" ref={element => { cellRefs.current[`${blueprint.id}-${criterionIndex}`] = element; }} className={`h-6 w-6 rounded-sm border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${meta.className}`} aria-label={`${blueprint.id_public}, ${criterion.label}: ${meta.label}`} onClick={() => updateCell(blueprint.id, criterion.id, getCycle(state))} onKeyDown={event => handleCellKeyDown(event, blueprintIndex, criterionIndex, blueprint, visibleBlueprints)}>{meta.glyph}</button></td>;
+                            return <td key={criterion.id} className={`h-8 w-8 border-b border-border ${bandStartClass(criterion)} p-0 text-center`}><button type="button" ref={element => { cellRefs.current[`${blueprint.id}-${criterionIndex}`] = element; }} className={`h-6 w-6 rounded-sm border text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${meta.className}`} aria-label={`${blueprint.id_public}, ${criterion.label}: ${meta.label}`} onClick={() => updateCell(blueprint.id, criterion.id, getCycle(state))} onKeyDown={event => handleCellKeyDown(event, blueprintIndex, criterionIndex, blueprint, visibleBlueprints)}>{meta.glyph}</button></td>;
                         })}
                     </tr>;
                     })}
