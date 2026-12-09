@@ -7,11 +7,13 @@ import {
   documentFacts,
   entryText,
   isBlockIncluded,
+  listBlocks,
   resolveFields,
   visibleParts,
 } from '@/features/expediente/expeditions/reconocimiento/state';
 import { buildSources } from '@/features/expediente/expeditions/reconocimiento/autofill';
 import { buildRecognitionDocument } from '@/features/expediente/expeditions/reconocimiento/buildDocument';
+import { extendedTerm, numberToSpanishWords } from '@/features/expediente/expeditions/reconocimiento/format';
 
 const template = getTemplate(DEFAULT_TEMPLATE.id, DEFAULT_TEMPLATE.version);
 const block = (id) => template.blocksById.get(id);
@@ -167,5 +169,112 @@ describe('autofill of the new fields', () => {
     const sources = buildSources({ item: {}, version: 1, types: [], expedition: {} });
     ['diasUsados', 'vrTercero', 'vrProrCorr', 'cubProrCorr'].forEach((key) => expect(sources[key]?.value || '').toBe(''));
     expect(sources.titulares.value).toBe('');
+  });
+});
+
+describe('signature lines', () => {
+  const render = (draft, reviewer = 'Abg. TEST') => buildRecognitionDocument({
+    template: { ...template, articles: [] },
+    draft,
+    fields: resolveFields(template, draft, {}, { nRes: '', fRes: '' }),
+    people: { holders: [], professionals: [] },
+    technical: { reviewer },
+    resolutive: { values: {}, parts: {}, branch: '' },
+    officer: { job: '', dir: '', titles: '', call: '' },
+    pot: '',
+  }).replace(/<[^>]+>/g, '');
+
+  it('starts without a choice and drops unknown saved values', () => {
+    expect(createDraft(template, {}).signature).toBe('');
+    expect(createDraft(template, { signature: 'nope' }).signature).toBe('');
+    expect(createDraft(template, { signature: 'projected' }).signature).toBe('projected');
+  });
+
+  it.each([
+    ['both', true, true],
+    ['projected', true, false],
+    ['reviewed', false, true],
+    ['', false, false],
+  ])('prints the lines chosen with %j', (signature, projected, reviewed) => {
+    const text = render(createDraft(template, { signature }));
+    expect(text.includes('Proyectado: Abg. TEST')).toBe(projected);
+    expect(text.includes('Revisado: Abg. TEST')).toBe(reviewed);
+  });
+
+  it('prints no line when the system has no reviewer', () => {
+    const text = render(createDraft(template, { signature: 'both' }), '');
+    expect(text).not.toContain('Proyectado:');
+    expect(text).not.toContain('Revisado:');
+  });
+});
+
+describe('term to resolve', () => {
+  const render = (draft) => buildRecognitionDocument({
+    template: { ...template, articles: [] },
+    draft,
+    fields: resolveFields(template, draft, {}, { nRes: '', fRes: '' }),
+    people: { holders: [], professionals: [] },
+    technical: null,
+    resolutive: { values: {}, parts: {}, branch: '' },
+    officer: { job: '', dir: '', titles: '', call: '' },
+    pot: '',
+  }).replace(/<[^>]+>/g, '');
+  const ordinalOf = (draft, id) => listBlocks(template, draft).find(({ block: entry }) => entry.id === id).ordinal;
+  const withExtension = (saved = {}) => createDraft(template, { included: { prorroga: true }, ...saved, overrides: { dPror: '22', diasUsados: 'sesenta y dos (62)', ...saved.overrides } });
+
+  it('is its own considerando, right before the viability concept', () => {
+    const draft = createDraft(template, {});
+    expect(draft.order.indexOf('termino-resolver')).toBe(draft.order.indexOf('viabilidad') - 1);
+    expect(block('viabilidad').parts.map((part) => part.id)).toEqual(['viabilidad-1']);
+    const text = render(draft);
+    expect(text).toMatch(new RegExp(`${ordinalOf(draft, 'termino-resolver')}: Que, de conformidad con lo establecido en el artículo 2\\.2\\.6\\.1\\.2\\.3\\.1`));
+    expect(text).toMatch(new RegExp(`${ordinalOf(draft, 'viabilidad')}: Que, una vez aprobado el proyecto`));
+  });
+
+  it('prints the base wording without an extension', () => {
+    const text = render(createDraft(template, { overrides: { diasUsados: 'cincuenta y siete (57)' } }));
+    expect(text).toContain('Que, en el presente caso, la curaduría urbana resolvió la solicitud dentro del término legalmente previsto, empleando para ello un total de cincuenta y siete (57) días hábiles');
+    expect(text).not.toContain('Sin embargo, para el caso en concreto');
+  });
+
+  it('prints the extended term when the extension considerando is included', () => {
+    const text = render(withExtension());
+    expect(text).toContain('Sin embargo, para el caso en concreto se aplicó una prórroga de 22 días hábiles generando así un plazo de sesenta y siete (67) días hábiles para resolver la solicitud.');
+    expect(text).toContain('Que en consecuencia de lo anterior la presente dependencia resolvió la solicitud dentro del término legalmente previsto, empleando para ello un total de sesenta y dos (62) días hábiles');
+    expect(text).not.toContain('Que, en el presente caso, la curaduría urbana resolvió');
+  });
+
+  it('requires the extension days only in the extended wording', () => {
+    const required = (draft) => sectionsFor(draft).find((section) => section.id === 'termino-resolver').required;
+    expect(required(createDraft(template, {}))).not.toContain('dPror');
+    expect(required(withExtension())).toEqual(expect.arrayContaining(['dPror', 'diasUsados']));
+  });
+
+  it('marks the total term as missing without extension days', () => {
+    const html = buildRecognitionDocument({
+      template: { ...template, articles: [] },
+      draft: withExtension({ overrides: { dPror: '' } }),
+      fields: resolveFields(template, withExtension({ overrides: { dPror: '' } }), {}, { nRes: '', fRes: '' }),
+      people: { holders: [], professionals: [] }, technical: null, resolutive: { values: {}, parts: {}, branch: '' },
+      officer: { job: '', dir: '', titles: '', call: '' }, pot: '',
+    });
+    expect(html.replace(/<[^>]+>/g, '')).toContain('generando así un plazo de [Días hábiles de prórroga]');
+  });
+
+  it('keeps the payments reference on the viability concept', () => {
+    const draft = createDraft(template, {});
+    expect(render(draft)).toContain(`en virtud de lo establecido en el considerando ${ordinalOf(draft, 'viabilidad')}`);
+  });
+
+  it('adds the new considerando before the concept in drafts saved without it', () => {
+    const order = ['radicacion', 'legal', 'revision', 'publicidad', 'acta', 'correcciones', 'prorroga', 'viabilidad', 'pagos'];
+    const draft = createDraft(template, { order });
+    expect(draft.order.slice(draft.order.indexOf('prorroga'), draft.order.indexOf('prorroga') + 3)).toEqual(['prorroga', 'termino-resolver', 'viabilidad']);
+  });
+
+  it('writes the total term in words', () => {
+    expect([21, 45, 67, 100, 116].map(numberToSpanishWords)).toEqual(['veintiuno', 'cuarenta y cinco', 'sesenta y siete', 'cien', 'ciento dieciséis']);
+    expect(extendedTerm('veintidós (22)')).toBe('sesenta y siete (67)');
+    expect(extendedTerm('')).toBe('');
   });
 });

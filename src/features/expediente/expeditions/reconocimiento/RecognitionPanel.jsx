@@ -10,7 +10,7 @@ import { downloadRecognitionPdf, fetchTechnicalTables, isNumberTaken, ownedSnaps
 import { buildPeople, buildSources } from './autofill';
 import { buildRecognitionDocument } from './buildDocument';
 import { RECOGNITION_MODEL, requestTypes } from './eligibility';
-import { AUTHENTICITY_OPTIONS, measureHeader, recognitionMargins } from './layout';
+import { AUTHENTICITY_OPTIONS, measureHeader, recognitionMargins, SIGNATURE_OPTIONS } from './layout';
 import RecognitionField from './RecognitionField';
 import RecognitionSection from './RecognitionSection';
 import { buildResolutive, resolutiveSnapshot, technicalNotices } from './resolutive';
@@ -364,6 +364,14 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
     didClose: () => focusTarget('rec-system'),
   });
 
+  const SIGNATURE_MISSING = 'Seleccione en Firma si se imprime Proyectado, Revisado o ambos.';
+  const showSignatureMissing = () => swalInfo({
+    title: 'FALTA ELEGIR LA FIRMA',
+    text: SIGNATURE_MISSING,
+    icon: 'warning',
+    didClose: () => focusTarget('rec-signature'),
+  });
+
   /** Tells the person what will be printed differently. It never blocks the document. */
   const confirmNotices = async (tables) => {
     const entries = [...typeNotices, ...resolutive.notices, ...technicalNotices(tables, resolutive.branch)];
@@ -401,6 +409,11 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
     }
     if (resolutive.blocking.length) {
       await showBlocking();
+      return;
+    }
+    // Issuing needs an explicit choice of signature lines. Saving does not.
+    if (!draft.signature) {
+      await showSignatureMissing();
       return;
     }
     if (preparedDocument) {
@@ -465,7 +478,7 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
     const tables = await loadTables();
     if (!isCurrent()) return;
     setTechnical(tables);
-    const missing = [...pending.map((entry) => entry.label), ...resolutive.blocking];
+    const missing = [...pending.map((entry) => entry.label), ...resolutive.blocking, ...(draft.signature ? [] : [SIGNATURE_MISSING])];
     if (missing.length) {
       const result = await swalConfirm({
         title: 'FALTAN DATOS',
@@ -516,6 +529,13 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
             <label htmlFor="rec-authenticity" className="rp-label">Autenticidad</label>
             <select id="rec-authenticity" className="rp-control" value={draft.authenticity} disabled={isBusy} onChange={(event) => updateDraft((current) => ({ ...current, authenticity: event.target.value }))}>
               {AUTHENTICITY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="rec-signature" className="rp-label">Firma</label>
+            <select id="rec-signature" className="rp-control" value={draft.signature} disabled={isBusy} aria-invalid={!draft.signature} onChange={(event) => updateDraft((current) => ({ ...current, signature: event.target.value }))}>
+              <option value="">— Seleccione —</option>
+              {SIGNATURE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </div>
         </div>

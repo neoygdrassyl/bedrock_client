@@ -1,5 +1,6 @@
 import { escapeHtml, FILTERS, formatFieldValue, formatPot, letter } from './format';
 import { blockParts, documentFacts, entryText, listBlocks, visibleParts } from './state';
+import { signatureLines } from './layout';
 import { renderTechnicalTables } from './technicalTables';
 
 const MAX_UNBROKEN_ROWS = 15;
@@ -19,8 +20,13 @@ export const DOCUMENT_CSS = `
 .rec-doc b{font-weight:700}
 .rec-doc p.rec-p .rec-marker{position:absolute;top:0;white-space:nowrap}
 .rec-doc .rec-together{break-inside:avoid}
-.rec-doc table.rec-table{width:188.1mm;max-width:none;margin:0 -1.23mm;table-layout:fixed;border-collapse:collapse;color:#000;background:transparent}
-.rec-doc table.rec-table td{border:0;padding:0 1.23mm;text-align:center;vertical-align:middle;font-size:10.5pt !important;line-height:12.05pt;overflow-wrap:anywhere}
+.rec-doc table.rec-table{width:100%;max-width:none;margin:0;table-layout:fixed;border-collapse:collapse;color:#000;background:transparent}
+/* Articles 1-3 keep the previous format: silver header, light grey borders, data aligned left. */
+.rec-doc table.rec-table td{border:.5pt solid #ccc;padding:0 1.23mm;text-align:left;vertical-align:middle;font-size:10.5pt !important;line-height:12.05pt;overflow-wrap:anywhere}
+.rec-doc table.rec-table{margin-top:1.5mm}
+.rec-doc table.rec-table+table.rec-table{margin-top:-.5pt}
+.rec-doc table.rec-table.rec-plain td{border:0}
+.rec-doc table.rec-table tr.rec-head td{text-align:center;background:#c0c0c0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rec-doc table.rec-table td.rec-top{vertical-align:top}
 .rec-doc table.rec-table tr{break-inside:avoid}
 .rec-doc table.rec-table tr.rec-head{break-after:avoid}
@@ -198,12 +204,14 @@ function createDocumentWriter({ template, draft, fields, people, technical, syst
     });
     let count = 0;
     const html = groups.map((group, index) => {
-      const head = index === 0 ? `<tr class="rec-head" style="height:${header.height}mm">${header.cells.map((text) => `<td><b>${escapeHtml(text)}</b></td>`).join('')}</tr>` : '';
+      const head = index === 0 && header ? `<tr class="rec-head" style="height:${header.height}mm">${header.cells.map((text) => `<td><b>${escapeHtml(text)}</b></td>`).join('')}</tr>` : '';
       const body = group.rows.flatMap((row) => tableScopes(row).map((scope) => {
         count += 1;
         return `<tr style="height:${row.height}mm">${cells(row, scope)}</tr>`;
       })).join('');
-      return `<table class="rec-table"><colgroup>${group.widths.map((width) => `<col style="width:${width}mm">`).join('')}</colgroup><tbody>${head}${body}</tbody></table>`;
+      // Columns in percent, so the table spans exactly the text width.
+      const total = group.widths.reduce((sum, width) => sum + width, 0);
+      return `<table class="rec-table${table.plain ? ' rec-plain' : ''}"><colgroup>${group.widths.map((width) => `<col style="width:${((width * 100) / total).toFixed(3)}%">`).join('')}</colgroup><tbody>${head}${body}</tbody></table>`;
     }).join('');
     return { html, count };
   };
@@ -290,9 +298,16 @@ export function buildRecognitionDocument({ template, draft, fields, people, tech
     .map((entry) => ({ ...entry, parts: visibleParts(draft, blockParts(draft, entry.block), facts) }));
   // Who prepared and reviewed the act is only known after the tables have been calculated.
   // The note of the areas is printed inside their table when there is one.
+  // Each signature line prints only when the system knows the reviewer and the person chose that line.
+  const chosenLines = technical?.reviewer ? signatureLines(draft.signature) : [];
   const resolutive = {
     ...system,
-    parts: { ...system.parts, reviewer: Boolean(technical?.reviewer), areasNote: technical?.areas ? false : system.parts.areasNote || false },
+    parts: {
+      ...system.parts,
+      reviewerProjected: chosenLines.includes('reviewerProjected'),
+      reviewerReviewed: chosenLines.includes('reviewerReviewed'),
+      areasNote: technical?.areas ? false : system.parts.areasNote || false,
+    },
   };
   const context = {
     // A reference only points to a considerando that has content.

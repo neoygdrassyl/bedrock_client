@@ -123,11 +123,48 @@ export function formatFieldValue(definition, value) {
   }
 }
 
+const WORD_UNITS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez',
+  'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte',
+  'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
+const WORD_TENS = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+const WORD_HUNDREDS = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+
+/** Spanish words for 0 to 999, as a count of days is written: 67 → "sesenta y siete". */
+export function numberToSpanishWords(number) {
+  if (!Number.isInteger(number) || number < 0 || number > 999) return '';
+  if (number === 100) return 'cien';
+  const hundreds = Math.floor(number / 100);
+  const rest = number % 100;
+  const restWords = rest < 30 ? WORD_UNITS[rest] : `${WORD_TENS[Math.floor(rest / 10)]}${rest % 10 ? ` y ${WORD_UNITS[rest % 10]}` : ''}`;
+  if (!hundreds) return restWords;
+  return rest ? `${WORD_HUNDREDS[hundreds]} ${restWords}` : WORD_HUNDREDS[hundreds];
+}
+
+/** Legal term to resolve a request, in business days, before any extension. */
+export const LEGAL_TERM_DAYS = 45;
+
+/** Business days of an extension, read from "22" or "veintidós (22)": the last number written. */
+function extensionDays(value) {
+  const numbers = String(value ?? '').match(/\d+/g);
+  return numbers ? Number(numbers[numbers.length - 1]) : null;
+}
+
+/** The legal term plus the extension, as the act writes it: "sesenta y siete (67)". */
+export function extendedTerm(value) {
+  const days = extensionDays(value);
+  if (days === null) return '';
+  const total = LEGAL_TERM_DAYS + days;
+  const words = numberToSpanishWords(total);
+  return words ? `${words} (${total})` : '';
+}
+
 /** Named presentation filters that a template can apply: {{fRes|mayusculas}} */
 export const FILTERS = {
   mayusculas: (definition, value) => formatFieldValue(definition, value).toUpperCase(),
   corta: (definition, value) => formatShortDate(value),
   corto: (definition, value) => formatFieldValue(definition, value).split('-').pop().trim(),
+  // {{dPror|plazo}}: the legal term plus these extension days.
+  plazo: (definition, value) => extendedTerm(value),
 };
 
 /** Short fingerprint used to know whether a confirmed text has changed, without storing it. */

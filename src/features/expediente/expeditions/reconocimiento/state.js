@@ -1,5 +1,5 @@
 import { RECOGNITION_TYPE } from './eligibility';
-import { AUTHENTICITY_OPTIONS } from './layout';
+import { AUTHENTICITY_OPTIONS, SIGNATURE_OPTIONS } from './layout';
 import { cleanAct, fingerprint, formatFieldValue, ordinal } from './format';
 import { DEFAULT_TEMPLATE, getTemplate } from './templates';
 
@@ -72,6 +72,8 @@ export function createDraft(template, saved) {
     order,
     removed,
     authenticity: AUTHENTICITY_OPTIONS.some((option) => option.value === data.authenticity) ? data.authenticity : 'Original',
+    // No default: the resolution cannot be issued until the person chooses the signature lines.
+    signature: SIGNATURE_OPTIONS.some((option) => option.value === data.signature) ? data.signature : '',
   };
 }
 
@@ -230,7 +232,12 @@ export function visibleParts(draft, parts, facts = {}) {
     && (!part.showIfAny || part.showIfAny.some((id) => selected.get(id))));
 }
 
-export const documentFacts = (draft) => ({ licence: usesLicenceWording(draft) });
+// `prorroga`: the considerando of the extension is printed, so the term to resolve includes it.
+// That block is off by default, so only an explicit choice turns it on.
+export const documentFacts = (draft) => ({
+  licence: usesLicenceWording(draft),
+  prorroga: draft.included?.prorroga === true && Boolean(draft.order?.includes('prorroga')),
+});
 
 export function listBlocks(template, draft) {
   let position = 0;

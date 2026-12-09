@@ -52,3 +52,12 @@ export const AUTHENTICITY_OPTIONS = Object.freeze([
   { value: 'Copia', label: 'Copia' },
   { value: 'Vacio', label: 'Vacío' },
 ]);
+
+/** Signature lines under the curador's name. '' means the person has not chosen yet. */
+export const SIGNATURE_OPTIONS = Object.freeze([
+  { value: 'both', label: 'Proyectado y Revisado', lines: ['reviewerProjected', 'reviewerReviewed'] },
+  { value: 'projected', label: 'Solo Proyectado', lines: ['reviewerProjected'] },
+  { value: 'reviewed', label: 'Solo Revisado', lines: ['reviewerReviewed'] },
+]);
+
+export const signatureLines = (signature) => SIGNATURE_OPTIONS.find((option) => option.value === signature)?.lines || [];

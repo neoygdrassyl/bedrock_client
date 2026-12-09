@@ -232,7 +232,7 @@
       "label": "Días hábiles empleados para resolver",
       "type": "text",
       "placeholder": "quince (15)",
-      "help": "Escríbalos en letras y números, por ejemplo: quince (15). Sale en el considerando del concepto de viabilidad."
+      "help": "Escríbalos en letras y números, por ejemplo: quince (15). Sale en el considerando del término para resolver."
     },
     {
       "key": "cubViab",
@@ -844,14 +844,45 @@
       ]
     },
     {
-      "id": "viabilidad",
-      "title": "Concepto de viabilidad",
+      "id": "termino-resolver",
+      "title": "Término para resolver",
       "parts": [
         {
           "text": "Que, de conformidad con lo establecido en el artículo 2.2.6.1.2.3.1 del Decreto 1077 de 2015, las curadurías urbanas cuentan con un término máximo de cuarenta y cinco (45) días hábiles para resolver las solicitudes de licencias urbanísticas, incluidas sus modificaciones y revalidaciones. Que, en el presente caso, la curaduría urbana resolvió la solicitud dentro del término legalmente previsto, empleando para ello un total de {{diasUsados}} días hábiles, contados en los términos de la normativa aplicable.",
           "style": "p",
-          "id": "viabilidad-termino"
+          "id": "viabilidad-termino",
+          "when": [
+            {
+              "prorroga": false
+            }
+          ]
         },
+        {
+          "text": "Que, de conformidad con lo establecido en el artículo 2.2.6.1.2.3.1 del Decreto 1077 de 2015, las curadurías urbanas cuentan con un término máximo de cuarenta y cinco (45) días hábiles para resolver las solicitudes de licencias urbanísticas, incluidas sus modificaciones y revalidaciones. Sin embargo, para el caso en concreto se aplicó una prórroga de {{dPror}} días hábiles generando así un plazo de {{dPror|plazo}} días hábiles para resolver la solicitud.",
+          "style": "p",
+          "id": "termino-prorroga-1",
+          "when": [
+            {
+              "prorroga": true
+            }
+          ]
+        },
+        {
+          "text": "Que en consecuencia de lo anterior la presente dependencia resolvió la solicitud dentro del término legalmente previsto, empleando para ello un total de {{diasUsados}} días hábiles, contados en los términos de la normativa aplicable.",
+          "style": "p",
+          "id": "termino-prorroga-2",
+          "when": [
+            {
+              "prorroga": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "viabilidad",
+      "title": "Concepto de viabilidad",
+      "parts": [
         {
           "text": "Que, una vez aprobado el proyecto, mediante radicado **{{cubViab}}** se emitió concepto de viabilidad el día **{{fViab}}**, el cual fue comunicado junto con los pagos a realizar, al solicitante {{medioComViab}} el **{{fComViab}}**.",
           "style": "p",
@@ -1264,7 +1295,7 @@
           "after": 0
         },
         {
-          "after": 8.5,
+          "after": 4.25,
           "table": {
             "widths": [
               20.1,
@@ -1297,18 +1328,33 @@
                   24.9
                 ],
                 "height": 9.21
-              },
+              }
+            ]
+          }
+        },
+        {
+          "style": "p",
+          "system": "art1Paragraph",
+          "text": "",
+          "after": 4.25
+        },
+        {
+          "style": "p",
+          "text": "**Información geográfica. Coordenadas**",
+          "after": 0
+        },
+        {
+          "table": {
+            "plain": true,
+            "widths": [
+              20.1,
+              47.4,
+              32.5,
+              88.1
+            ],
+            "header": null,
+            "rows": [
               {
-                "widths": [
-                  20.1,
-                  47.4,
-                  32.5,
-                  88.1
-                ],
-                "alignTop": [
-                  0,
-                  3
-                ],
                 "cells": [
                   "{{predio.rango}}",
                   "**Norte:** {{predio.norte}}",
@@ -1318,12 +1364,8 @@
                 "height": 9.21
               }
             ]
-          }
-        },
-        {
-          "style": "p",
-          "system": "art1Paragraph",
-          "text": ""
+          },
+          "after": 8.5
         }
       ]
     },
@@ -1740,13 +1782,13 @@
       "style": "signatureSmall",
       "text": "Proyectado: {{sistema.revisor}}",
       "after": 0,
-      "system": "reviewer"
+      "system": "reviewerProjected"
     },
     {
       "style": "signatureSmall",
       "text": "Revisado: {{sistema.revisor}}",
       "after": 0,
-      "system": "reviewer"
+      "system": "reviewerReviewed"
     }
   ],
   "technical": {
