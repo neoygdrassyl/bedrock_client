@@ -73,22 +73,62 @@ describe('3.4.4 parking grid', () => {
 
 describe('printed 3.4 tables', () => {
   const html = (technical) => renderTechnicalTables(template, technical, '');
+  const flat = (printed) => printed.replace(/(?:<[^>]+>)+/g, '|');
 
   it('prints the parking header and the editable communal equipment cells', () => {
     const technical = model({ locations: [{ floor: 'Piso 1', diensions: '0,1,0,0,0,0' }] });
     expect(technical.cells['equipamiento.m2'].value).toBe('NA');
     expect(technical.cells['equipamiento.descripcion'].value).toBe('NA');
-    const text = html(technical).replace(/(?:<[^>]+>)+/g, '|');
-    expect(text).toContain('|3.4.4 Parqueaderos|Vehículo|Visitante|Carga|Moto|Bici|Piso 1|1|0|0|0|0|');
-    expect(text).toContain('|3.4.5 Equipamiento comunal|m2|Descripción|NA|NA|');
+    const text = flat(html(technical));
+    expect(text).toContain('|3.4.4 Parqueaderos|Nivel|Vehículo|Visitante|Carga|Motocicleta|Bicicleta|Piso 1|1|0|0|0|0|');
+    expect(text).toContain('|3.4.5 Equipamiento comunal|m²|Descripción|NO APLICA|NO APLICA|');
   });
 
-  it('stretches the last row of each band side instead of a fixed blank filler', () => {
+  it('prints 3.4 as one table with its subtitles and no blank filler rows', () => {
     const printed = html(model());
-    expect(printed).not.toContain('height:41.9mm');
-    // One blank closing row per band side; the data rows keep their own heights.
-    expect(printed.match(/<tr class="rec-fill"><td( colspan="\d+")? class="rec-fill"><\/td><\/tr>/g)).toHaveLength(6);
-    expect(DOCUMENT_CSS).toContain('.rec-band{display:flex;width:100%;margin-top:1.5mm;justify-content:space-between;align-items:stretch');
+    const buildability = printed.split('<table').find((table) => table.includes('3.4 Edificabilidad'));
+    expect(flat(buildability)).toMatch(/\|3\.4 Edificabilidad y volumetría\|Concepto\|Norma\|Proyecto\|Estado\|3\.4\.1 Índices\|.*\|3\.4\.2 Volumen\|.*\|3\.4\.3 Aislamientos\|/);
+    expect(printed).not.toContain('rec-fill');
+    expect(printed).not.toContain('rec-band');
+    expect(printed).not.toContain('Espacio en Blanco');
+  });
+
+  it('stacks 3.3 on the left and 3.4 on the right, each column independent', () => {
+    const printed = html(model());
+    const [left, right] = printed.split('<div class="rec-cols"><div>')[1].split('</div><div>');
+    expect(left).toContain('3.3 Determinantes del predio');
+    expect(left).toContain('3.3.5 Perfil vial (m)');
+    expect(right).toContain('3.4 Edificabilidad y volumetría');
+    expect(right).not.toContain('3.3 Determinantes');
+    expect(DOCUMENT_CSS).toContain('.rec-doc .rec-cols{display:flex');
+  });
+
+  it('prints one road profile table per address', () => {
+    const technical = model({ areas: { table_3_5: { headers: ['Calle 38', 'Carrera 7'], perfiles: [{ name: 'Calzada', norm: ['6.00', '7.00'], project: ['6.00', '7.50'] }] } } });
+    const text = flat(html(technical));
+    expect(text).toContain('|3.3.5 Perfil vial: Calle 38 (m)|Elemento|Norma|Proyecto|Calzada|6.00|6.00|');
+    expect(text).toContain('|3.3.5 Perfil vial: Carrera 7 (m)|Elemento|Norma|Proyecto|Calzada|7.00|7.50|');
+  });
+});
+
+describe('printed wording', () => {
+  const flat = (technical) => renderTechnicalTables(template, technical, '').replace(/(?:<[^>]+>)+/g, '|');
+
+  it('prints road elements in full and every not-applicable value as NO APLICA', () => {
+    const technical = model({ areas: { table_3_5: { headers: ['Calle 38'], perfiles: [{ name: 'F.C', norm: ['2.00'], project: ['N/A'] }, { name: 'Sep. Central', norm: ['1.00'], project: ['no aplica'] }] } } });
+    const text = flat(technical);
+    expect(text).toContain('|Franja de circulación|2.00|NO APLICA|');
+    expect(text).toContain('|Separador central|1.00|NO APLICA|');
+    expect(text).not.toMatch(/\|(?:NA|F\.C|Moto|Bici)\|/);
+  });
+
+  it('prints the labels without abbreviations and in black', () => {
+    const text = flat(model());
+    expect(text).toContain('Número ZGU');
+    expect(text).toContain('Valor m² ZGU');
+    expect(text).toContain('Certificado de libertad y tradición');
+    expect(text).toContain('Altura máxima habitable');
+    expect(DOCUMENT_CSS).not.toContain('#696969');
   });
 });
 
@@ -99,27 +139,41 @@ describe('3.1 and 3.2 areas', () => {
     dinmanicHeaders: ['Modificada', 'Reconocida', 'Reforzada', 'Dem. Parcial'],
     table_use_rows: [['Industria', 'Local A', 'NA', '103.47', '205.64', '175.64', '30.00', '0.00', '175.64', '514.75', '1', '175.64']],
   };
+  const tableRows = (printed, index) => printed.split('</table>')[index].split('<tr').slice(1)
+    .map((row) => row.replace(/^[^>]*>/, '').replace(/(?:<[^>]+>)+/g, '|').replace(/^\||\|$/g, ''));
 
-  it('prints one header row and one row per use with the type, as in the Word', () => {
+  it('prints one row per use without the type column, closed by the intervened area', () => {
     const technical = model({ areas });
-    const rows = renderTechnicalTables(template, technical, '').split('</table>')[0].split('<tr>').slice(1)
-      .map((row) => row.replace(/(?:<[^>]+>)+/g, '|').replace(/^\||\|$/g, ''));
-    expect(rows).toEqual([
-      '3.1 Área total intervenida m2|3.2 Número de nuevas unidades privadas',
-      'Uso Principal|Tipo|Área Reconocida|Área Demolida Parcial|Área Modificada|Área Reforzada|Área Construida|Área Descontar|Índice de construcción|Cantidad|Área m2',
-      'Industria|Local A|205.64|30.00|103.47|175.64|175.64|0.00|175.64|1|175.64',
-      'Área intervenida|514.75',
+    expect(tableRows(renderTechnicalTables(template, technical, ''), 0)).toEqual([
+      '3.1 Área total intervenida (m²)',
+      'Uso principal|Área reconocida|Área demolida parcial|Área modificada|Área reforzada|Área construida|Área a descontar|Índice de construcción|Área intervenida',
+      'Industria|205.64|30.00|103.47|175.64|175.64|0.00|175.64|514.75',
     ]);
+    // The type is still read, so an edited saved value keeps its cell.
     expect(technical.cells['areas.uso-0.tipo'].value).toBe('Local A');
-    expect(technical.warnings.join(' ')).not.toContain('tipo');
   });
 
-  it('keeps 3.3.4 and 3.3.5 and the right column tables as separate boxes', () => {
+  it('moves the intervened area to a total row with several uses', () => {
+    const technical = model({
+      areas: {
+        dinmanicHeaders: ['Obra Nueva'],
+        table_use_rows: [['Vivienda', 'A', 'NA', '100', '10', '100', '300', '3', '0'], ['Comercio', 'B', 'NA', '50', '5', '50', '300', '1', '50']],
+        table_total_rows: ['Total', '150', '15', '150', '300', '4', '50'],
+      },
+    });
+    const printed = renderTechnicalTables(template, technical, '');
+    expect(tableRows(printed, 0).slice(2)).toEqual([
+      'Vivienda|100|100|10|90.00',
+      'Comercio|50|50|5|45.00',
+      'Total|150|150|15|135.00|300',
+    ]);
+    expect(printed).toContain('<td><b>300</b></td>');
+  });
+
+  it('prints 3.2 apart, at the top of the right column', () => {
     const printed = renderTechnicalTables(template, model({ areas }), '');
-    const band = printed.split('<div class="rec-band">')[3];
-    const [left, right] = band.split('</div><div');
-    expect(left.match(/<table/g)).toHaveLength(2);
-    expect(right.match(/<table/g)).toHaveLength(3);
-    expect(printed).not.toContain('rec-stack');
+    const right = printed.split('<div class="rec-cols"><div>')[1].split('</div><div>')[1];
+    expect(right.indexOf('3.2 Nuevas unidades privadas')).toBeLessThan(right.indexOf('3.4 Edificabilidad'));
+    expect(tableRows(right, 0)).toEqual(['3.2 Nuevas unidades privadas', 'Cantidad|1|Área m²|175.64']);
   });
 });

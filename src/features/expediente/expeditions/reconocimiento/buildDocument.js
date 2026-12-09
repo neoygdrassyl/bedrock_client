@@ -32,18 +32,20 @@ export const DOCUMENT_CSS = `
 .rec-doc table.rec-table tr.rec-head{break-after:avoid}
 .rec-doc table.rec-table td b,.rec-doc table.rec-table td span{font-size:inherit !important}
 .rec-doc .rec-tech{width:179.28mm;margin-left:6.36mm}
-.rec-doc table.rec-grid{max-width:none;table-layout:fixed;border-collapse:collapse;margin:0;color:#000;background:transparent}
-.rec-doc table.rec-grid td{border:.5pt solid #000;padding:0 1.23mm;text-align:center;vertical-align:middle;font-size:9pt !important;line-height:11pt;overflow-wrap:anywhere}
+.rec-doc table.rec-grid{width:100%;max-width:none;table-layout:fixed;border-collapse:collapse;margin:0;color:#000;background:transparent}
+/* Technical tables: grey title bar, light column headers, grey row labels and centred values. */
+.rec-doc table.rec-grid td{border:.5pt solid #8a8a8a;padding:.4mm 1.23mm;text-align:center;vertical-align:middle;font-family:Arial,Helvetica,sans-serif;font-size:8.5pt !important;line-height:10pt;overflow-wrap:break-word}
 .rec-doc table.rec-grid td b,.rec-doc table.rec-grid td span{font-size:inherit !important}
+.rec-doc table.rec-grid tr.rec-title td{background:#e6e6e6;font-weight:700;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rec-doc table.rec-grid tr.rec-colhead td{background:#f4f4f4;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rec-doc table.rec-grid tr.rec-sub td{font-weight:700;text-align:left}
+.rec-doc table.rec-grid td.rec-label{text-align:left}
 .rec-doc table.rec-grid td.rec-left{text-align:left}
-.rec-doc table.rec-grid td.rec-small{font-size:8pt !important}
-.rec-doc table.rec-areas,.rec-doc table.rec-areas tr{break-inside:avoid}
-.rec-doc .rec-band{display:flex;width:100%;margin-top:1.5mm;justify-content:space-between;align-items:stretch;break-inside:avoid}
-.rec-doc .rec-band>div{display:flex;flex-direction:column}
-.rec-doc .rec-band>div>table.rec-grid:last-child{flex:1 1 auto}
-.rec-doc .rec-band table.rec-grid tr.rec-fill{height:100%}
-.rec-doc .rec-band table.rec-grid td.rec-fill{height:0;padding:0;border-top:none;font-size:0 !important;line-height:0}
-.rec-doc .rec-band table.rec-grid+table.rec-grid{margin-top:1.5mm}
+.rec-doc table.rec-grid tr{break-inside:avoid}
+.rec-doc table.rec-areas{break-inside:avoid}
+.rec-doc .rec-cols{display:flex;justify-content:space-between;align-items:flex-start;margin-top:3mm;break-inside:avoid}
+.rec-doc .rec-cols>div{width:calc((100% - 3mm) / 2)}
+.rec-doc .rec-cols table.rec-grid+table.rec-grid{margin-top:3mm}
 .rec-doc .rec-missing{background:#fff3cd;color:#664d03;font-weight:700}
 .rec-doc .rec-header-box{margin:0 0 7.28mm 3.98mm}
 `;

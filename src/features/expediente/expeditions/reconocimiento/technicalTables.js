@@ -27,6 +27,18 @@ const PARKING_COLUMNS = ['vehiculo', 'visitante', 'carga', 'moto', 'bici'];
 // bicycles. The three car sizes add up to the vehicle column.
 const LOCATION_COLUMNS = ['vehiculo', 'vehiculo', 'vehiculo', 'carga', 'moto', 'bici'];
 // 3.5.1 types of each column. As in the current resolution, the residents' parking is not printed.
+// Road elements are stored abbreviated in 3.6.1 (record_arc_36.table.jsx); the resolution prints them in full.
+const ROAD_ELEMENTS = {
+  'Sep. Central': 'Separador central',
+  'Sep. Lateral': 'Separador lateral',
+  Bahia: 'Bahía',
+  'F.A': 'Franja de amoblamiento',
+  'F.C': 'Franja de circulación',
+  'F.R': 'Franja de retiro',
+};
+const fullRoadElement = (name) => ROAD_ELEMENTS[clean(name)] || name;
+// "NA", "N/A" or "No aplica" print the same way.
+const NOT_APPLICABLE_TEXT = /^(?:n\/?a|no\s+aplica)$/i;
 const PARKING_TYPES = { 'P.P': 'vehiculo', Visitantes: 'visitante', Carga: 'carga', Motocicletas: 'moto', Bicicletas: 'bici' };
 
 const clean = (value) => (value === undefined || value === null || value === 'undefined' ? '' : String(value).trim());
@@ -169,7 +181,7 @@ function buildReview(response, text, add) {
     road: addresses.length ? {
       addresses,
       rows: (road.perfiles || []).map((profile, row) => ({
-        name: add(`perfil.${row}.nombre`, profile.name),
+        name: add(`perfil.${row}.nombre`, fullRoadElement(profile.name)),
         values: addresses.map((_, index) => ({
           norm: add(`perfil.${row}.${index}.norma`, profile.norm?.[index]),
           project: add(`perfil.${row}.${index}.proyecto`, profile.project?.[index]),
@@ -280,144 +292,145 @@ export function buildTechnicalModel(template, response, version) {
 
 // ---------------------------------------------------------------- rendering
 
-// Rows take the height of their text (9pt on an 11pt line, as in the Word), so no row sets a height.
+// Rows take the height of their text, so no row sets a height. Every table spans the width of its
+// column; column widths are proportions of that width.
 const td = (html, { span = 1, rows = 1, className = '' } = {}) => `<td${span > 1 ? ` colspan="${span}"` : ''}${rows > 1 ? ` rowspan="${rows}"` : ''}${className ? ` class="${className}"` : ''}>${html}</td>`;
 const tr = (...cells) => `<tr>${cells.join('')}</tr>`;
-/** Column widths are proportions: the table is scaled to `total` millimetres. */
-function grid(widths, rows, total, className = '') {
-  const scale = total / widths.reduce((sum, width) => sum + width, 0);
-  return `<table class="rec-grid ${className}" style="width:${total.toFixed(2)}mm"><colgroup>${widths.map((width) => `<col style="width:${(width * scale).toFixed(3)}mm">`).join('')}</colgroup><tbody>${rows.join('')}</tbody></table>`;
+const styledRow = (className, ...cells) => `<tr class="${className}">${cells.join('')}</tr>`;
+function grid(widths, rows, className = '') {
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  return `<table class="rec-grid${className ? ` ${className}` : ''}"><colgroup>${widths.map((width) => `<col style="width:${((width * 100) / total).toFixed(3)}%">`).join('')}</colgroup><tbody>${rows.join('')}</tbody></table>`;
 }
-const repeat = (count, value) => Array.from({ length: count }, () => value);
 const bold = (text) => `<b>${escapeHtml(text)}</b>`;
+// Grey title bar of a table, its column headers and the bold subtitles inside a table.
+const titleRow = (label, span) => styledRow('rec-title', td(escapeHtml(label), { span }));
+const headRow = (...labels) => styledRow('rec-colhead', ...labels.map((label) => td(escapeHtml(label))));
+const subRow = (label, span) => styledRow('rec-sub', td(escapeHtml(label), { span }));
+// A row label: left aligned and grey. Values stay centred.
+const label = (html) => td(html, { className: 'rec-label' });
+const exceptionRows = (exceptions, text, span) => exceptions.map((name) => tr(td(`${escapeHtml(text.exception)} ${escapeHtml(name)}`, { span, className: 'rec-left' })));
+const emptyRow = (span) => tr(...Array.from({ length: span }, () => td(EMPTY)));
 
-// Word widths in twips: use and type, then the area types share 4111, then built, discount,
-// index, quantity and unit area. With another number of area types they share the same width.
-const AREA = { use: 993, type: 708, types: 4111, after: [851, 850, 992], units: [851, 850] };
-// The tables span the body text of section 3: the 188.1mm page body, less its 1.23mm padding on
-// each side and the 6.36mm indent of the section text (.rec-tech in buildDocument).
-const TECH_WIDTH = 179.28;
-// Columns of the Word (tblGrid, twips): 4971 for 3.3, a 160 gap and 5075 for 3.4.
-const LEFT = { width: (TECH_WIDTH * 4971) / 10206 };
-const RIGHT = { width: (TECH_WIDTH * 5075) / 10206 };
-// Design widths of the soil and road table, scaled to the left side when printed.
-const SOIL = { width: 100, label: 30.35 };
-const SETBACK_WIDTHS = [29.38, 20.91, 20.4, 14.06];
+// The use column is a bit wider than the value columns.
+const USE_WIDTH = 1.3;
 const PARKING_HEADERS = ['parkingVehicle', 'parkingVisitor', 'parkingLoad', 'parkingMotorcycle', 'parkingBicycle'];
-// Label and the five parking columns, wide enough for the two long headers.
-const PARKING_WIDTHS = [29.38, 12.5, 13.5, 10, 9.7, 9.67];
-const COMMUNAL_WIDTHS = [40, 15, 29.75];
 
 /**
- * 3.1 and 3.2 as in the Word: a title row, one header row and one row per use, all side by side.
- * The intervened area, the same for every use, goes in its own last row.
+ * 3.1: one row per use. With a single use the intervened area closes its row; with several uses it
+ * only appears in the closing "Total" row, which carries the sums of every column.
  */
 function renderAreas(rows, text, print, note) {
+  const total = rows.length > 1 ? rows[rows.length - 1] : null;
+  const uses = total ? rows.slice(0, -1) : rows;
   const columns = rows[0].columns.length ? rows[0].columns : [null];
-  const widths = [AREA.use, AREA.type, ...repeat(columns.length, AREA.types / columns.length), ...AREA.after, ...AREA.units];
-  const areaSpan = widths.length - AREA.units.length;
-  const html = [
-    tr(td(bold(text.areas), { span: areaSpan }), td(escapeHtml(text.units), { span: AREA.units.length })),
-    // The Word prints these headers one point smaller than the rest of the table.
-    tr(...[text.use, text.type, ...columns.map((column) => (column ? column.label : '')), ...['built', 'discount', 'index', 'quantity', 'unitArea'].map((key) => text[key])]
-      .map((label) => td(escapeHtml(label), { className: 'rec-small' }))),
-    ...rows.map((row) => tr(
-      td(print(row.use)),
-      td(print(row.type)),
-      ...(row.columns.length ? row.columns : [null]).map((column) => td(column ? print(column.cell) : '')),
-      ...['built', 'discount', 'index', 'quantity', 'unitArea'].map((key) => td(print(row[key]))),
-    )),
-    // With several uses the last row holds the totals.
-    tr(td(escapeHtml(text.intervened), { span: 2 }), td(print(rows[rows.length - 1].intervened), { span: widths.length - 2, className: 'rec-left' })),
+  const keys = ['built', 'discount', 'index'];
+  const span = 1 + columns.length + keys.length + 1;
+  const values = (row) => [
+    ...(row.columns.length ? row.columns : [null]).map((column) => td(column ? print(column.cell) : '')),
+    ...keys.map((key) => td(print(row[key]))),
   ];
-  if (note) html.push(tr(td(bold(note), { span: widths.length, className: 'rec-left' })));
-  return grid(widths, html, TECH_WIDTH, 'rec-areas');
+  const html = [
+    titleRow(text.areas, span),
+    headRow(text.use, ...columns.map((column) => (column ? column.label : '')), ...keys.map((key) => text[key]), text.intervened),
+    ...uses.map((row) => tr(td(print(row.use)), ...values(row), td(total ? '' : `<b>${print(row.intervened)}</b>`))),
+    ...(total ? [styledRow('rec-total', td(`<b>${print(total.use)}</b>`), ...values(total), td(`<b>${print(total.intervened)}</b>`))] : []),
+    ...(note ? [tr(td(bold(note), { span, className: 'rec-left' }))] : []),
+  ];
+  return grid([USE_WIDTH, ...Array.from({ length: span - 1 }, () => 1)], html, 'rec-areas');
 }
 
-const exceptionRows = (exceptions, text, span) => exceptions.map((name) => tr(td(`${escapeHtml(text.exception)} ${escapeHtml(name)}`, { span, className: 'rec-left' })));
-const blankRow = (text, span, className = 'rec-left') => tr(td(escapeHtml(text.blank), { span, className }));
-// A blank row closes each band side and takes the height the other side needs, so both sides
-// end together. On the taller side it collapses to nothing (tr.rec-fill in buildDocument).
-const fillLast = (rows, span) => [...rows, `<tr class="rec-fill">${td('', { span, className: 'rec-fill' })}</tr>`];
+/** 3.2: a compact "Cantidad | Área" row for one use, or a row per use and a total for several. */
+function renderUnits(rows, text, print) {
+  if (rows.length === 1) {
+    const [row] = rows;
+    return grid([3, 2, 3, 2], [
+      titleRow(text.units, 4),
+      tr(label(escapeHtml(text.quantity)), td(print(row.quantity)), label(escapeHtml(text.unitArea)), td(print(row.unitArea))),
+    ]);
+  }
+  const total = rows[rows.length - 1];
+  return grid([4, 3, 3], [
+    titleRow(text.units, 3),
+    headRow(text.use, text.quantity, text.unitArea),
+    ...rows.slice(0, -1).map((row) => tr(label(print(row.use)), td(print(row.quantity)), td(print(row.unitArea)))),
+    styledRow('rec-total', td(`<b>${print(total.use)}</b>`, { className: 'rec-left' }), td(print(total.quantity)), td(print(total.unitArea))),
+  ]);
+}
 
-function renderReview(review, text, print) {
-  const head = (label, span) => tr(td(bold(label), { span }));
-  const determinants = grid([30.39, 17.78, 4.99, 17.45, 29.39], fillLast([
-    head(text.determinants, 5),
-    tr(td(bold(text.norm), { span: 2 }), td('', { rows: 4 }), td(bold(text.socio), { span: 2 })),
+/** 3.3: determinants, restrictions, soil and one road profile table per address. */
+function renderSite(review, text, print) {
+  const determinants = grid([3, 2, 3, 2], [
+    titleRow(text.determinants, 4),
+    styledRow('rec-sub', td(escapeHtml(text.norm), { span: 2 }), td(escapeHtml(text.socio), { span: 2 })),
     ...[['file', 'stratum'], ['sector', 'zgu'], ['subsector', 'zguValue']]
-      .map(([left, right]) => tr(td(escapeHtml(text[left])), td(print(review[left])), td(escapeHtml(text[right])), td(print(review[right])))),
-  ], 5), LEFT.width);
-  const indexes = grid([34.71, 19.98, 17.53, 12.53], fillLast([
-    head(text.buildability, 4),
-    tr(td(bold(text.indexes)), td(escapeHtml(text.normM2)), td(escapeHtml(text.projectM2)), td(escapeHtml(text.state))),
-    ...review.indexRows.map((row) => tr(td(`${escapeHtml(row.label)} ${print(row.data)}`, { className: 'rec-left' }), td(print(row.norm)), td(print(row.project)), td(print(row.state)))),
-    ...(review.indexExceptions.length ? exceptionRows(review.indexExceptions, text, 4) : [blankRow(text, 4)]),
-  ], 4), RIGHT.width);
-  const restrictions = grid([67.47, 32.52], fillLast([
-    head(text.restrictions, 2),
+      .map(([left, right]) => tr(label(escapeHtml(text[left])), td(print(review[left])), label(escapeHtml(text[right])), td(print(review[right])))),
+  ]);
+  const restrictions = grid([3.3, 1], [
+    titleRow(text.restrictions, 2),
     ...[[review.restrictionLabel, 'restriction'], [review.riskLabel, 'risk'], [review.utilityLabel, 'utility'], [text.heritage, 'heritage']]
-      .map(([label, key]) => tr(td(escapeHtml(label), { className: 'rec-left' }), td(print(review[key])))),
-  ], 2), LEFT.width);
-  const volume = grid([22.94, 11.77, 19.98, 17.53, 12.53], fillLast([
-    tr(td(bold(text.volume), { span: 2 }), td(escapeHtml(text.normLabel)), td(escapeHtml(text.project)), td(escapeHtml(text.state))),
-    ...review.volumeRows.map((row) => tr(
-      ...(row.unit
-        ? [td(escapeHtml(row.label)), td(escapeHtml(row.unit))]
-        : [td(escapeHtml(row.label), { span: 2, className: 'rec-left' })]),
-      td(print(row.norm)), td(print(row.project)), td(print(row.state)),
-    )),
-    ...exceptionRows(review.volumeExceptions, text, 5),
-    blankRow(text, 5),
-  ], 5), RIGHT.width);
-
-  const road = review.road;
-  const pairs = road ? road.addresses.length : 1;
-  const resultWidth = pairs > 1 ? 20 : 32.47;
-  const pairWidth = (SOIL.width - SOIL.label - resultWidth) / pairs;
-  const soilSpan = pairs * 2 + 1;
-  const soilWidths = [SOIL.label, ...repeat(pairs, [pairWidth * 0.4797, pairWidth * 0.5203]).flat(), resultWidth];
-  const soil = grid(soilWidths, [
-    tr(td(bold(text.soil), { span: soilSpan + 1, className: 'rec-left' })),
-    ...['soilClass', 'treatment', 'activity', 'unitUse', 'scale']
-      .map((key) => tr(td(escapeHtml(text[key]), { className: 'rec-left' }), td(print(review[key]), { span: soilSpan, className: 'rec-left' }))),
-  ], LEFT.width);
-  const roadTable = grid(soilWidths, fillLast([
-    tr(td(bold(text.road), { span: soilSpan + 1, className: 'rec-left' })),
-    ...(road ? [
-      tr(td(escapeHtml(text.elements), { rows: 3, className: 'rec-left' }), td(escapeHtml(text.dimension), { span: soilSpan })),
-      tr(...road.addresses.map((address) => td(bold(address), { span: pairs === 1 ? soilSpan : 2 })), pairs === 1 ? '' : td('')),
-      tr(...road.addresses.map(() => td(escapeHtml(text.normLabel)) + td(escapeHtml(text.project))), td('', { rows: road.rows.length + 1 })),
-      ...road.rows.map((row, index) => tr(
-        td(print(row.name), { className: 'rec-left' }),
-        ...row.values.map((pair) => td(print(pair.norm)) + td(print(pair.project))),
-      )),
-    ] : [blankRow(text, soilSpan + 1)]),
-  ], soilSpan + 1), LEFT.width);
-  const setbacks = grid(SETBACK_WIDTHS, [
-    tr(td(bold(text.setbacks)), td(escapeHtml(text.normLabel)), td(escapeHtml(text.project)), td(escapeHtml(text.state))),
-    ...review.setbacks.map((row) => tr(td(print(row.name), { className: 'rec-left' }), td(print(row.norm)), td(print(row.project)), td(print(row.state)))),
-    ...exceptionRows(review.setbackExceptions, text, 4),
-  ], RIGHT.width);
-  const parking = grid(PARKING_WIDTHS, [
-    tr(td(bold(text.parking), { className: 'rec-left' }), ...PARKING_HEADERS.map((key) => td(escapeHtml(text[key])))),
-    ...review.parking.map((row) => tr(td(print(row.name), { className: 'rec-left' }), ...row.cells.map((cell) => td(print(cell))))),
-  ], RIGHT.width);
-  const communal = grid(COMMUNAL_WIDTHS, fillLast([
-    tr(td(bold(text.communal), { className: 'rec-left' }), td(escapeHtml(text.communalArea)), td(escapeHtml(text.communalDescription))),
-    tr(td(''), td(print(review.communal.area)), td(print(review.communal.description))),
-  ], 3), RIGHT.width);
-  // Both sides of a band end at the same height, as in the Word: the band stretches its sides
-  // and the last table of each side grows from its last row (see the band CSS in buildDocument).
-  const band = (left, right) => `<div class="rec-band"><div style="width:${LEFT.width}mm">${left}</div><div style="width:${RIGHT.width}mm">${right}</div></div>`;
-  return `${band(determinants, indexes)}${band(restrictions, volume)}${band(soil + roadTable, setbacks + parking + communal)}`;
+      .map(([name, key]) => tr(label(escapeHtml(name)), td(print(review[key])))),
+  ]);
+  const soil = grid([1, 2], [
+    titleRow(text.soil, 2),
+    ...['soilClass', 'treatment', 'activity', 'unitUse', 'scale'].map((key) => tr(label(escapeHtml(text[key])), td(print(review[key])))),
+  ]);
+  const roadTable = (name, rows) => grid([1, 1, 1], [
+    titleRow(`${text.road}${name ? `: ${name}` : ''} ${text.roadUnit}`, 3),
+    headRow(text.element, text.normLabel, text.project),
+    ...(rows.length ? rows : [emptyRow(3)]),
+  ]);
+  const { road } = review;
+  // Several addresses print one table each, so every table keeps the same three columns.
+  const roads = road
+    ? road.addresses.map((address, index) => roadTable(address, road.rows.map((row) => tr(label(print(row.name)), td(print(row.values[index].norm)), td(print(row.values[index].project))))))
+    : [roadTable('', [])];
+  return [determinants, restrictions, soil, ...roads].join('');
 }
 
-/** Every printed value is escaped here. */
+/** 3.4: buildability and volume in one table with subtitles, then parking and communal equipment. */
+function renderNorms(review, text, print, value) {
+  // Index areas are printed in square metres, as the design shows.
+  const area = (id) => (/^\d+(?:[.,]\d+)?$/.test(value(id)) ? `${print(id)} m²` : print(id));
+  const section = (title, rows, exceptions) => [subRow(title, 4), ...(rows.length || exceptions.length ? rows : [emptyRow(4)]), ...exceptionRows(exceptions, text, 4)];
+  const concept = (name, unit) => escapeHtml(unit ? `${name} (${unit})` : name);
+  const buildability = grid([1.6, 1, 1, 1], [
+    titleRow(text.buildability, 4),
+    headRow(text.concept, text.normLabel, text.project, text.state),
+    ...section(text.indexes, review.indexRows.map((row) => tr(label(`${escapeHtml(row.label)} ${print(row.data)}`), td(area(row.norm)), td(area(row.project)), td(print(row.state)))), review.indexExceptions),
+    ...section(text.volume, review.volumeRows.map((row) => tr(label(concept(row.label, row.unit)), td(print(row.norm)), td(print(row.project)), td(print(row.state)))), review.volumeExceptions),
+    ...section(text.setbacks, review.setbacks.map((row) => tr(label(print(row.name)), td(print(row.norm)), td(print(row.project)), td(print(row.state)))), review.setbackExceptions),
+  ]);
+  // Motocicleta, Bicicleta, Vehículo and Visitante are the longest headers, so their columns are wider.
+  const parking = grid([1, 1.3, 1.3, 1, 1.45, 1.35], [
+    titleRow(text.parking, 6),
+    headRow(text.level, ...PARKING_HEADERS.map((key) => text[key])),
+    ...review.parking.map((row) => tr(label(print(row.name)), ...row.cells.map((cell) => td(print(cell))))),
+  ]);
+  const communal = grid([1, 2], [
+    titleRow(text.communal, 2),
+    headRow(text.communalArea, text.communalDescription),
+    tr(td(print(review.communal.area)), td(print(review.communal.description))),
+  ]);
+  return [buildability, parking, communal].join('');
+}
+
+
+/**
+ * 3.1 spans the width. Below it, two independent columns: 3.3 on the left, 3.2 and 3.4 on the
+ * right. Each column is a stack of tables and keeps its own height. Every printed value is escaped.
+ */
 export function renderTechnicalTables(template, technical, areasNote) {
-  const print = (id) => escapeHtml(technical.cells[id].value);
+  const text = template.technical;
+  const print = (id) => {
+    const { value } = technical.cells[id];
+    return escapeHtml(NOT_APPLICABLE_TEXT.test(clean(value)) ? template.technical.notApplicable : value);
+  };
+  const value = (id) => technical.cells[id].value;
+  const { areas, review } = technical;
+  const left = review ? renderSite(review, text, print) : '';
+  const right = (areas ? renderUnits(areas, text, print) : '') + (review ? renderNorms(review, text, print, value) : '');
   return [
-    technical.areas ? renderAreas(technical.areas, template.technical, print, areasNote) : '',
-    technical.review ? renderReview(technical.review, template.technical, print) : '',
+    areas ? renderAreas(areas, text, print, areasNote) : '',
+    left || right ? `<div class="rec-cols"><div>${left}</div><div>${right}</div></div>` : '',
   ].join('');
 }
