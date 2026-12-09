@@ -1,5 +1,5 @@
 import { RECOGNITION_TYPE } from './eligibility';
-import { AUTHENTICITY_OPTIONS, SIGNATURE_OPTIONS } from './layout';
+import { AUTHENTICITY_OPTIONS, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, SIGNATURE_OPTIONS } from './layout';
 import { cleanAct, fingerprint, formatFieldValue, ordinal } from './format';
 import { DEFAULT_TEMPLATE, getTemplate } from './templates';
 
@@ -74,6 +74,7 @@ export function createDraft(template, saved) {
     authenticity: AUTHENTICITY_OPTIONS.some((option) => option.value === data.authenticity) ? data.authenticity : 'Original',
     // No default: the resolution cannot be issued until the person chooses the signature lines.
     signature: SIGNATURE_OPTIONS.some((option) => option.value === data.signature) ? data.signature : '',
+    pageSize: PAGE_SIZE_OPTIONS.some((option) => option.value === data.pageSize) ? data.pageSize : DEFAULT_PAGE_SIZE,
   };
 }
 

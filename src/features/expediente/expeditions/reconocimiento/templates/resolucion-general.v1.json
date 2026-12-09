@@ -1525,51 +1525,62 @@
         },
         {
           "style": "section",
-          "text": "**Profesionales responsables del proyecto.**"
+          "text": "**Profesionales responsables del proyecto.**",
+          "after": 1.5
         },
         {
           "style": "clauseDot",
-          "text": "**Ley 388 de 1997. Artículo 99° numeral 5**. El urbanizador, el constructor, los arquitectos que firman los planos urbanísticos y arquitectónicos y los ingenieros que suscriban los planos técnicos y memorias son responsables de cualquier contravención y violación a las normas urbanísticas, sin perjuicio de la responsabilidad administrativa que se deriven para los funcionarios y curadores urbanos que expidan las licencias sin concordancia o en contravención o violación de las normas correspondientes."
+          "text": "**Ley 388 de 1997. Artículo 99° numeral 5**. El urbanizador, el constructor, los arquitectos que firman los planos urbanísticos y arquitectónicos y los ingenieros que suscriban los planos técnicos y memorias son responsables de cualquier contravención y violación a las normas urbanísticas, sin perjuicio de la responsabilidad administrativa que se deriven para los funcionarios y curadores urbanos que expidan las licencias sin concordancia o en contravención o violación de las normas correspondientes.",
+          "after": 1.5
         },
         {
           "style": "clauseDot",
-          "text": "**Parágrafo del artículo 2.2.6.1.1.15 Decreto 1077/2015.** Cuando los profesionales que suscriben el formulario único nacional para la solicitud de licencias se desvinculen de la ejecución de los diseños o de la ejecución de la obra, deberán informar de este hecho al curador urbano o a la autoridad municipal o distrital encargada de expedir las licencias, según corresponda, quien de inmediato procederá a requerir al titular de la licencia para que informe de su reemplazo en un término máximo de 15 días hábiles."
+          "text": "**Parágrafo del artículo 2.2.6.1.1.15 Decreto 1077/2015.** Cuando los profesionales que suscriben el formulario único nacional para la solicitud de licencias se desvinculen de la ejecución de los diseños o de la ejecución de la obra, deberán informar de este hecho al curador urbano o a la autoridad municipal o distrital encargada de expedir las licencias, según corresponda, quien de inmediato procederá a requerir al titular de la licencia para que informe de su reemplazo en un término máximo de 15 días hábiles.",
+          "after": 1.5
         },
         {
           "style": "clauseBody",
-          "text": "El profesional que se desvincule del proceso será responsable de las labores adelantadas bajo su gestión hasta tanto se designe uno nuevo. En caso de que el curador urbano que otorgó la licencia ya no estuviere en ejercicio, se deberá informar a la autoridad municipal o distrital encargada de la preservación, manejo y custodia del expediente de la licencia urbanística otorgada."
+          "text": "El profesional que se desvincule del proceso será responsable de las labores adelantadas bajo su gestión hasta tanto se designe uno nuevo. En caso de que el curador urbano que otorgó la licencia ya no estuviere en ejercicio, se deberá informar a la autoridad municipal o distrital encargada de la preservación, manejo y custodia del expediente de la licencia urbanística otorgada.",
+          "after": 1.5
         },
         {
           "style": "clauseDot",
-          "text": "**A.1.5.1- Diseñador Responsable. Capítulo A.1 NSR-10.** La responsabilidad de los diseños de los diferentes elementos que componen la edificación recae en los profesionales bajo cuya dirección se elaboran los diferentes diseños particulares. Se presume que cuando un elemento figure en un plano o memoria de diseño, es porque se han tomado todas las medidas para cumplir con el propósito del reglamento y por lo tanto el profesional que firma o rotula el plano es responsable del diseño correspondiente."
+          "text": "**A.1.5.1- Diseñador Responsable. Capítulo A.1 NSR-10.** La responsabilidad de los diseños de los diferentes elementos que componen la edificación recae en los profesionales bajo cuya dirección se elaboran los diferentes diseños particulares. Se presume que cuando un elemento figure en un plano o memoria de diseño, es porque se han tomado todas las medidas para cumplir con el propósito del reglamento y por lo tanto el profesional que firma o rotula el plano es responsable del diseño correspondiente.",
+          "after": 1.5
         },
         {
           "style": "section",
-          "text": "**Del titular de la licencia**."
+          "text": "**Del titular de la licencia**.",
+          "after": 1.5
         },
         {
           "style": "clauseBold",
-          "text": "**Decreto 1077 de 2015 artículo 2.2.6.1.2.3.6 Obligaciones del titular de la licencia. (Decreto 1469 de 2010, art. 39) Decreto 1783 de 2021. El titular, el cumplimiento de las obligaciones que le son aplicables de la relación contenida en el artículo ibídem:**"
+          "text": "**Decreto 1077 de 2015 artículo 2.2.6.1.2.3.6 Obligaciones del titular de la licencia. (Decreto 1469 de 2010, art. 39) Decreto 1783 de 2021. El titular, el cumplimiento de las obligaciones que le son aplicables de la relación contenida en el artículo ibídem:**",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Ejecutar las obras de forma tal que se garantice la salubridad y seguridad de las personas, así como la estabilidad de los terrenos y edificaciones vecinas y de los elementos constitutivos del espacio público.",
-          "system": "duty0"
+          "system": "duty0",
+          "after": 1.5
         },
         {
           "style": "duty",
           "system": "duty1",
-          "text": ""
+          "text": "",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Mantener en la obra la licencia y los planos aprobados, y exhibirlos cuando sean requeridos por la autoridad competente.",
-          "system": "duty2"
+          "system": "duty2",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Cumplir con el programa de manejo ambiental de materiales y elementos a los que hace referencia la Resolución 541 de 1994 del Ministerio del Medio Ambiente, o el acto que la modifique o sustituya, para aquellos proyectos que no requieren licencia ambiental, o planes de manejo, recuperación o restauración ambiental, de conformidad con el decreto único del sector ambiente y desarrollo sostenible en materia de licenciamiento ambiental.",
-          "system": "duty3"
+          "system": "duty3",
+          "after": 1.5
         },
         {
           "style": "duty",
@@ -1580,72 +1591,86 @@
         {
           "style": "duty",
           "text": "Garantizar durante el desarrollo de la obra la participación del diseñador estructural del proyecto y del ingeniero geotecnista responsables de los planos y estudios aprobados, con el fin de que atiendan las consultas y aclaraciones que solicite el constructor y/o supervisor técnico independiente. Las consultas y aclaraciones deberán incorporarse en la bitácora del proyecto y/o en las actas de supervisión.",
-          "system": "duty6"
+          "system": "duty6",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Designar en un término máximo de 15 días hábiles al profesional que remplazará a aquel que se desvinculó de la ejecución de los diseños o de la ejecución de la obra. Hasta tanto se designe el nuevo profesional, el que asumirá la obligación del profesional saliente será el titular de la licencia.",
-          "system": "duty7"
+          "system": "duty7",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Realizar los controles de calidad para los diferentes materiales y elementos que señalen las normas de construcción Sismo Resistentes.",
-          "system": "duty10"
+          "system": "duty10",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Instalar los equipos, sistemas e implementos de bajo consumo de agua, establecidos en la Ley 373 de 1997 o la norma que la adicione, modifique o sustituya.",
-          "system": "duty11"
+          "system": "duty11",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Cumplir con las normas vigentes de carácter nacional, municipal o distrital sobre eliminación de barreras arquitectónicas para personas en situación de discapacidad.",
-          "system": "duty12"
+          "system": "duty12",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Cumplir con las disposiciones contenidas en las normas de construcción sismo resistente vigente.",
-          "system": "duty13"
+          "system": "duty13",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Dar cumplimiento a las disposiciones sobre construcción sostenible que adopte el Ministerio de Vivienda, Ciudad y Territorio o los municipios o distritos en ejercicio de sus competencias.",
-          "system": "duty14"
+          "system": "duty14",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Someter el proyecto a supervisión técnica independiente en los términos que señala el Título I del Reglamento Colombiano de Construcción Sismo Resistente (NSR) 10.",
-          "system": "duty5"
+          "system": "duty5",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Obtener, previa la ocupación y/o transferencia de las nuevas edificaciones que requieren supervisión técnica independiente, el Certificado Técnico de Ocupación emitido por parte del Supervisor Técnico Independiente siguiendo lo previsto en el Título 1 del Reglamento Colombiano de Construcción Sismo Resistente NSR-10 (…)",
-          "system": "duty8"
+          "system": "duty8",
+          "after": 1.5
         },
         {
           "style": "duty",
           "text": "Remitir, para el caso de proyectos que requieren supervisión técnica independiente, copia de las actas de la supervisión técnica independiente que se expidan durante el desarrollo de la obra, así como el certificado técnico de ocupación, a las autoridades competentes para ejercer el control urbano en el municipio o distrito quienes remitirán copia a la entidad encargada de conservar el expediente del proyecto, y serán de público conocimiento. En los casos de patrimonios autónomos en los que el fideicomiso ostente la titularidad del predio y/o de la licencia de construcción, se deberá prever en el correspondiente contrato fiduciario quien es el responsable de esta obligación.",
-          "system": "duty9"
+          "system": "duty9",
+          "after": 1.5
         },
         {
           "style": "duty",
           "system": "duty16",
-          "text": ""
+          "text": "",
+          "after": 1.5
         },
         {
           "style": "duty",
           "system": "duty17",
-          "text": ""
+          "text": "",
+          "after": 1.5
         },
         {
           "style": "duty",
           "system": "duty18",
-          "text": ""
+          "text": "",
+          "after": 1.5
         },
         {
           "style": "duty",
           "system": "duty19",
-          "text": ""
+          "text": "",
+          "after": 1.5
         },
         {
           "style": "dutyBody",
@@ -1766,7 +1791,7 @@
     {
       "style": "p",
       "text": "Notifíquese y cúmplase. Expedida en Bucaramanga, el {{fRes}}",
-      "after": 12.75
+      "after": 20
     },
     {
       "style": "signature",

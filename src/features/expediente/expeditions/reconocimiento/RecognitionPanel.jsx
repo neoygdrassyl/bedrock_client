@@ -10,7 +10,7 @@ import { downloadRecognitionPdf, fetchTechnicalTables, isNumberTaken, ownedSnaps
 import { buildPeople, buildSources } from './autofill';
 import { buildRecognitionDocument } from './buildDocument';
 import { RECOGNITION_MODEL, requestTypes } from './eligibility';
-import { AUTHENTICITY_OPTIONS, measureHeader, recognitionMargins, SIGNATURE_OPTIONS } from './layout';
+import { AUTHENTICITY_OPTIONS, measureHeader, PAGE_SIZE_OPTIONS, recognitionMargins, SIGNATURE_OPTIONS } from './layout';
 import RecognitionField from './RecognitionField';
 import RecognitionSection from './RecognitionSection';
 import { buildResolutive, resolutiveSnapshot, technicalNotices } from './resolutive';
@@ -387,7 +387,7 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
   /** The same document and PDF options are used by DESCARGAR PDF and EDITAR PDF. */
   const buildFinal = (tables) => {
     const html = buildRecognitionDocument({ template, draft, fields, people, technical: tables, resolutive, officer: infoCud, pot: initial.pot });
-    return { html, margins: recognitionMargins(measureHeader(html)), filename: `Resolucion ${currentItem.id_public}.pdf` };
+    return { html, margins: recognitionMargins(measureHeader(html), draft.pageSize), filename: `Resolucion ${currentItem.id_public}.pdf` };
   };
 
   const handleSave = () => run('save', async (isCurrent) => {
@@ -536,6 +536,12 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
             <select id="rec-signature" className="rp-control" value={draft.signature} disabled={isBusy} aria-invalid={!draft.signature} onChange={(event) => updateDraft((current) => ({ ...current, signature: event.target.value }))}>
               <option value="">— Seleccione —</option>
               {SIGNATURE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="rec-page-size" className="rp-label">Tamaño de hoja</label>
+            <select id="rec-page-size" className="rp-control" value={draft.pageSize} disabled={isBusy} onChange={(event) => updateDraft((current) => ({ ...current, pageSize: event.target.value }))}>
+              {PAGE_SIZE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </div>
         </div>

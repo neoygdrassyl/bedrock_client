@@ -15,6 +15,13 @@ const MM_PER_PX = 25.4 / 96;
 
 export const RECOGNITION_LAYOUT_ID = 'reconocimiento-f';
 
+/** Paper of the PDF. The values are the ones the backend accepts in `margins.pageSize`. */
+export const PAGE_SIZE_OPTIONS = Object.freeze([
+  { value: 'legal', label: 'Oficio' },
+  { value: 'letter', label: 'Carta' },
+]);
+export const DEFAULT_PAGE_SIZE = 'legal';
+
 /** Real height, in millimetres, of the header of a built document. */
 export function measureHeader(html) {
   const header = /<custom-header>([\s\S]*?)<\/custom-header>/.exec(html)?.[1] || '';
@@ -29,10 +36,12 @@ export function measureHeader(html) {
   return Math.max(height, DEFAULT_HEADER_HEIGHT);
 }
 
-export function recognitionMargins(headerHeight = DEFAULT_HEADER_HEIGHT) {
+export function recognitionMargins(headerHeight = DEFAULT_HEADER_HEIGHT, pageSize = DEFAULT_PAGE_SIZE) {
   const bodyStart = (HEADER_START + headerHeight + GAP_AFTER_HEADER + SAFETY) / 10;
   return {
     layout: RECOGNITION_LAYOUT_ID,
+    // A backend without this option prints legal size, the default.
+    pageSize: PAGE_SIZE_OPTIONS.some((option) => option.value === pageSize) ? pageSize : DEFAULT_PAGE_SIZE,
     top: HEADER_TOP,
     topHeader: Number((bodyStart - HEADER_TOP).toFixed(2)),
     bottom: 2.7,

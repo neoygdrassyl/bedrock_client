@@ -11,6 +11,7 @@ import {
   resolveFields,
   visibleParts,
 } from '@/features/expediente/expeditions/reconocimiento/state';
+import { recognitionMargins } from '@/features/expediente/expeditions/reconocimiento/layout';
 import { buildSources } from '@/features/expediente/expeditions/reconocimiento/autofill';
 import { buildRecognitionDocument } from '@/features/expediente/expeditions/reconocimiento/buildDocument';
 import { extendedTerm, numberToSpanishWords } from '@/features/expediente/expeditions/reconocimiento/format';
@@ -201,6 +202,23 @@ describe('signature lines', () => {
     expect(text.includes('Revisado: Abg. TEST')).toBe(reviewed);
   });
 
+  it('keeps the last article on the same page as the signature', () => {
+    const html = buildRecognitionDocument({
+      template: { ...template, articles: [{ parts: [{ style: 'p', text: 'Primero.' }] }, { parts: [{ style: 'p', text: 'Rige desde su fecha.' }] }] },
+      draft: createDraft(template, { signature: 'both' }),
+      fields: resolveFields(template, createDraft(template, {}), {}, { nRes: '', fRes: '' }),
+      people: { holders: [], professionals: [] },
+      technical: { reviewer: 'Abg. TEST' },
+      resolutive: { values: {}, parts: {}, branch: '' },
+      officer: { job: '', dir: '', titles: '', call: '' },
+      pot: '',
+    });
+    const block = html.slice(html.lastIndexOf('<div class="rec-together">'));
+    expect(block).toContain('Rige desde su fecha.');
+    expect(block).toContain('Notifíquese');
+    expect(block).not.toContain('Primero.');
+  });
+
   it('prints no line when the system has no reviewer', () => {
     const text = render(createDraft(template, { signature: 'both' }), '');
     expect(text).not.toContain('Proyectado:');
@@ -276,5 +294,15 @@ describe('term to resolve', () => {
     expect([21, 45, 67, 100, 116].map(numberToSpanishWords)).toEqual(['veintiuno', 'cuarenta y cinco', 'sesenta y siete', 'cien', 'ciento dieciséis']);
     expect(extendedTerm('veintidós (22)')).toBe('sesenta y siete (67)');
     expect(extendedTerm('')).toBe('');
+  });
+});
+
+describe('page size', () => {
+  it('prints legal size unless the person chooses letter', () => {
+    expect(createDraft(template, {}).pageSize).toBe('legal');
+    expect(createDraft(template, { pageSize: 'letter' }).pageSize).toBe('letter');
+    expect(createDraft(template, { pageSize: 'A4' }).pageSize).toBe('legal');
+    expect(recognitionMargins(60, 'letter').pageSize).toBe('letter');
+    expect(recognitionMargins(60).pageSize).toBe('legal');
   });
 });

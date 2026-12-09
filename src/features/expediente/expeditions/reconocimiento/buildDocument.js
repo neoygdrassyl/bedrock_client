@@ -336,14 +336,17 @@ export function buildRecognitionDocument({ template, draft, fields, people, tech
   const branchArticles = system.branch === 'subdivision' ? template.subdivision : template.articles;
   const articles = branchArticles.filter((article) => !article.system || resolutive.parts[article.system]).map((article, index) => {
     const { html, rows } = write(visible(article.parts), { scope: { articulo: String(index + 1) } });
-    return article.keepTogether && rows <= MAX_UNBROKEN_ROWS ? `<div class="rec-together">${html}</div>` : html;
+    return { html: article.keepTogether && rows <= MAX_UNBROKEN_ROWS ? `<div class="rec-together">${html}</div>` : html, rows };
   });
+  // The signature never prints alone on a page: a short last article moves with it.
+  const lastArticle = articles.at(-1);
+  const signedArticle = lastArticle && lastArticle.rows <= MAX_UNBROKEN_ROWS ? articles.pop().html : '';
   const body = [
     write(template.opening).html,
     ...considerandos,
     write(template.resolutiveOpening).html,
-    ...articles,
-    `<div class="rec-together">${write(template.closing).html}</div>`,
+    ...articles.map(({ html }) => html),
+    `<div class="rec-together">${signedArticle}${write(template.closing).html}</div>`,
   ].join('');
   const header = renderHeader(template.header, draft, render);
   if (interactive) return `<style>${DOCUMENT_CSS}</style><div class="rec-doc">${header}${body}</div>`;
