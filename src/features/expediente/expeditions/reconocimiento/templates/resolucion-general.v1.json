@@ -18,7 +18,7 @@
       "label": "Tipo y modalidad",
       "type": "area",
       "placeholder": "Escriba el tipo de actuación y su modalidad",
-      "help": "Escriba el texto completo. Sale en el encabezado de todas las páginas, en el párrafo inicial («CONCEDE: un…») y en el artículo 1 («Conceder un…»).",
+      "help": "Se completa con el tipo y la modalidad del FUN 1 y puede editarse. Sale en el encabezado de todas las páginas, en el párrafo inicial («CONCEDE: un/una…») y en el artículo 1 («Conceder un/una…»): «un» para reconocimiento o intervención, «una» para licencia.",
       "maxLength": 700,
       "singleLine": true
     },
@@ -672,7 +672,7 @@
     },
     {
       "style": "p",
-      "text": "El curador urbano uno de Bucaramanga **{{curador.nombre}}** en uso de sus facultades legales, derivadas de los actos de posesión y nombramiento y de las facultades legales conferidas por las leyes: Ley 9 de 1989; Ley 388 de 1997; Ley 400 de 1997, Ley 810 de 2003, Ley 1796 de 2016; los decretos nacionales: Decreto 1077 de 2015 y sus decretos modificatorios que reglamenta el sector de vivienda, ciudad y territorio y en particular aquellos que establecen las condiciones para el estudio y expedición de las licencias urbanísticas; Decreto 926 de 2010 y sus decretos modificatorios del Reglamento Colombiano de Construcción Sismo resistente NSR-10 y el Acuerdo Municipal 011 de 2014 mediante el cual se adoptó el POT del municipio de Bucaramanga, **CONCEDE**: un **{{tipoModalidad}}**, decisión soportada en los siguientes elementos:",
+      "text": "El curador urbano uno de Bucaramanga **{{curador.nombre}}** en uso de sus facultades legales, derivadas de los actos de posesión y nombramiento y de las facultades legales conferidas por las leyes: Ley 9 de 1989; Ley 388 de 1997; Ley 400 de 1997, Ley 810 de 2003, Ley 1796 de 2016; los decretos nacionales: Decreto 1077 de 2015 y sus decretos modificatorios que reglamenta el sector de vivienda, ciudad y territorio y en particular aquellos que establecen las condiciones para el estudio y expedición de las licencias urbanísticas; Decreto 926 de 2010 y sus decretos modificatorios del Reglamento Colombiano de Construcción Sismo resistente NSR-10 y el Acuerdo Municipal 011 de 2014 mediante el cual se adoptó el POT del municipio de Bucaramanga, **CONCEDE**: {{tipoModalidad|articulo}} **{{tipoModalidad}}**, decisión soportada en los siguientes elementos:",
       "after": 4.82
     },
     {
@@ -1291,7 +1291,7 @@
       "parts": [
         {
           "style": "p",
-          "text": "**ARTÍCULO N°{{articulo}}**. Conceder un **{{tipoModalidad}}** para el predio identificado así:",
+          "text": "**ARTÍCULO N°{{articulo}}**. Conceder {{tipoModalidad|articulo}} **{{tipoModalidad}}** para el predio identificado así:",
           "after": 0
         },
         {
@@ -1299,11 +1299,11 @@
           "table": {
             "widths": [
               20.1,
-              50.5,
-              28.8,
+              57.0,
+              31.0,
               33.0,
-              30.7,
-              24.9
+              28.5,
+              18.4
             ],
             "header": {
               "cells": [
@@ -1314,12 +1314,12 @@
                 "Barrio",
                 "Área m2"
               ],
-              "height": 9.56
+              "height": 6.5
             },
             "rows": [
               {
                 "property": true,
-                "height": 15.35
+                "height": 6.5
               },
               {
                 "propertyTotal": "Área total de los predios (m2)",
@@ -1327,7 +1327,7 @@
                   163.1,
                   24.9
                 ],
-                "height": 9.21
+                "height": 6.5
               }
             ]
           }
@@ -1361,7 +1361,7 @@
                   "**Este**: {{predio.este}}",
                   "Artículo 365 del POT Sistema de coordenadas en MAGNA SIRGAS"
                 ],
-                "height": 9.21
+                "height": 6.5
               }
             ]
           },
@@ -1383,9 +1383,9 @@
         {
           "table": {
             "widths": [
-              48.2,
-              93.1,
-              46.8
+              86,
+              66,
+              36.1
             ],
             "header": {
               "cells": [
@@ -1393,7 +1393,7 @@
                 "Nombre",
                 "Documento de identidad"
               ],
-              "height": 8.01
+              "height": 6.5
             },
             "rows": [
               {
@@ -1404,7 +1404,7 @@
                   "{{persona.nombre}}",
                   "{{persona.documento}}"
                 ],
-                "height": 5.01
+                "height": 5.5
               }
             ]
           }
@@ -1424,9 +1424,9 @@
         {
           "table": {
             "widths": [
-              48.2,
-              93.1,
-              46.8
+              86,
+              66,
+              36.1
             ],
             "header": {
               "cells": [
@@ -1434,7 +1434,7 @@
                 "Nombre",
                 "Matrícula"
               ],
-              "height": 8.75
+              "height": 6.5
             },
             "rows": [
               {
@@ -1445,7 +1445,7 @@
                   "{{persona.nombre}}",
                   "{{persona.documento}}"
                 ],
-                "height": 5.01
+                "height": 5.5
               }
             ]
           },

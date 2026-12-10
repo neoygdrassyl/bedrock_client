@@ -15,7 +15,7 @@ import RecognitionField from './RecognitionField';
 import RecognitionSection from './RecognitionSection';
 import { buildResolutive, resolutiveSnapshot, technicalNotices } from './resolutive';
 import { fingerprint, formatLongDate } from './format';
-import { addFreeText, buildSections, confirmSection, createDraft, editFreeText, getBlock, IDENTITY_KEYS, isBlockIncluded, isPartSelected, listPending, moveFreeText, parseStoredJson, removeFreeText, RESO_KEY, resolveFields, restoreBlock, templateFor, typedAct, usesLicenceWording } from './state';
+import { addFreeText, buildSections, confirmSection, createDraft, editFreeText, getBlock, IDENTITY_KEYS, isBlockIncluded, isPartSelected, listPending, moveFreeText, parseStoredJson, removeFreeText, RESO_KEY, resolveFields, restoreBlock, templateFor, typedAct, usesLicenceWording, withSourceAct } from './state';
 import { DEFAULT_TEMPLATE } from './templates';
 import './recognition.css';
 
@@ -98,7 +98,8 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
   const { template } = initial;
   const version = currentItem.version ?? currentVersion;
   const types = useMemo(() => requestTypes(currentItem, version), [currentItem, version]);
-  const [draft, setDraft] = useState(initial.draft);
+  // What is edited and saved. `draft` below adds the automatic act text, which is never stored.
+  const [storedDraft, setDraft] = useState(initial.draft);
   const [identity, setIdentity] = useState(initial.identity);
   const [baseline, setBaseline] = useState(initial.snapshot);
   const [seenSnapshot, setSeenSnapshot] = useState(initial.snapshot);
@@ -145,9 +146,11 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
   }, [currentItem]);
 
   const sources = useMemo(
-    () => buildSources({ item: currentItem, version, types, expedition: currentRecord, overrides: draft.overrides }),
-    [currentItem, version, types, currentRecord, draft.overrides],
+    () => buildSources({ item: currentItem, version, types, expedition: currentRecord, overrides: storedDraft.overrides }),
+    [currentItem, version, types, currentRecord, storedDraft.overrides],
   );
+  const sourceAct = sources.tipoModalidad?.value;
+  const draft = useMemo(() => withSourceAct(storedDraft, sourceAct), [storedDraft, sourceAct]);
   const people = useMemo(() => buildPeople(currentItem), [currentItem]);
   const fields = useMemo(() => resolveFields(template, draft, sources, identity), [template, draft, sources, identity]);
   // The property printed by the considerandos is compared with the one in article 1.
@@ -246,7 +249,8 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
       setTimeout(() => focusTarget(`rec-free-${id}`), 0);
     },
     editText: (blockId, id, text) => updateDraft((current) => editFreeText(current, blockId, id, text)),
-    moveText: (block, id, step) => updateDraft((current) => moveFreeText(current, block, id, step)),
+    // The wording decides which texts are printed, so the move needs the automatic act too.
+    moveText: (block, id, step) => updateDraft((current) => moveFreeText(withSourceAct(current, sourceAct), block, id, step)),
     removeText,
     confirm: (section) => updateDraft((current) => confirmSection(current, section, fields)),
     add: addBlock,
@@ -521,7 +525,7 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
       {section.id === 'header' && (
         <div className="rp-grid-fields">
           <p className="rp-note rp-wide" role="status">
-            {!typedAct(draft) && 'Redacción: la del modelo, con licencia. Se define cuando escriba «Tipo y modalidad».'}
+            {!typedAct(draft) && 'Redacción: la del modelo, con licencia. Se define cuando «Tipo y modalidad» tenga texto.'}
             {typedAct(draft) && licence && 'Redacción con licencia: el texto menciona «licencia».'}
             {typedAct(draft) && !licence && 'Redacción sin licencia: el texto no menciona «licencia».'}
           </p>

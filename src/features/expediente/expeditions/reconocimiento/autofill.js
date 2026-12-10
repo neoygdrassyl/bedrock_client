@@ -1,5 +1,6 @@
 import { DiasHabilesColombia } from '@/shared/utils/BusinessDaysCol';
-import { findByVersion, readPredial, RECOGNITION_TYPE } from './eligibility';
+import { formsParser1 } from '@/shared/config/customClasses/typeParse';
+import { findByVersion, findRequest, parseRequestTypes, readPredial, RECOGNITION_TYPE, requestRowProblems } from './eligibility';
 import { toIsoDate } from './format';
 import { parseStoredJson } from './state';
 
@@ -109,6 +110,23 @@ function holdersSource(item) {
   return toConfirm(joined, 'Titulares', 'Ajuste el tipo de documento (C.C. o NIT) de cada titular.');
 }
 
+/**
+ * «Tipo y modalidad» of a 1.1 row exactly as the rest of the system prints it (formsParser1):
+ * "LICENCIA DE CONSTRUCCION, MODIFICACION DE LICENCIA VIGENTE, MODIFICACION".
+ */
+export function describeRequest(request) {
+  if (!parseRequestTypes(request?.tipo).length) return '';
+  return formsParser1(request).trim();
+}
+
+function actSource(item, version) {
+  const text = describeRequest(findRequest(item, version));
+  if (!text) return unavailable('El numeral 1.1 de esta versión está vacío. Escriba el tipo y la modalidad.');
+  return requestRowProblems(item, version).conflict
+    ? toConfirm(text, 'FUN 1 (tipo y modalidad)', 'Esta versión tiene varias filas del numeral 1.1 con tipos diferentes. Confirme el texto.')
+    : automatic(text, 'FUN 1 (tipo y modalidad)');
+}
+
 /** Values that depend on other fields, computed with the values currently on screen. */
 function derivedSources(values) {
   const notified = toIsoDate(values.fNotif);
@@ -166,6 +184,7 @@ export function buildSources({ item, version, types, expedition, overrides = {} 
   const sources = {
     fRad: automatic(toIsoDate(filing?.date), 'Radicación'),
     radicado: automatic(item.id_public, 'Expediente'),
+    tipoModalidad: actSource(item, version),
     titulares: holdersSource(item),
     fLegal: fromClock(item, version, 5, 'Tiempos (legal y debida forma)'),
     predial: automatic(readPredial(item), 'Actualizar, predio'),

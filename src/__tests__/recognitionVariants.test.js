@@ -8,13 +8,20 @@ import {
   entryText,
   isBlockIncluded,
   listBlocks,
+  listPending,
+  mergeResolution,
   resolveFields,
+  serializeDraft,
+  typedAct,
+  usesLicenceWording,
   visibleParts,
+  withSourceAct,
 } from '@/features/expediente/expeditions/reconocimiento/state';
 import { recognitionMargins } from '@/features/expediente/expeditions/reconocimiento/layout';
-import { buildSources } from '@/features/expediente/expeditions/reconocimiento/autofill';
+import { buildSources, describeRequest } from '@/features/expediente/expeditions/reconocimiento/autofill';
+import { formsParser1 } from '@/shared/config/customClasses/typeParse';
 import { buildRecognitionDocument } from '@/features/expediente/expeditions/reconocimiento/buildDocument';
-import { extendedTerm, numberToSpanishWords } from '@/features/expediente/expeditions/reconocimiento/format';
+import { actArticle, extendedTerm, numberToSpanishWords } from '@/features/expediente/expeditions/reconocimiento/format';
 
 const template = getTemplate(DEFAULT_TEMPLATE.id, DEFAULT_TEMPLATE.version);
 const block = (id) => template.blocksById.get(id);
@@ -304,5 +311,95 @@ describe('page size', () => {
     expect(createDraft(template, { pageSize: 'A4' }).pageSize).toBe('legal');
     expect(recognitionMargins(60, 'letter').pageSize).toBe('letter');
     expect(recognitionMargins(60).pageSize).toBe('legal');
+  });
+});
+
+describe('automatic «Tipo y modalidad»', () => {
+  it('prints the request exactly as the rest of the system (formsParser1)', () => {
+    expect(describeRequest({ tipo: 'D', tramite: 'C', m_lic: 'D' })).toBe('LICENCIA DE CONSTRUCCION, MODIFICACION DE LICENCIA VIGENTE, MODIFICACION');
+    expect(describeRequest({ tipo: 'D', tramite: 'A', m_lic: 'A, G' })).toBe(formsParser1({ tipo: 'D', tramite: 'A', m_lic: 'A, G' }));
+    expect(describeRequest({ tipo: 'F', m_urb: null, m_sub: null, m_lic: null })).toBe('RECONOCIMIENTO DE LA EXISTENCIA DE UNA EDIFICACION');
+  });
+
+  it('is empty without a type', () => {
+    expect(describeRequest(null)).toBe('');
+    expect(describeRequest({ tipo: ' , ', m_lic: 'A' })).toBe('');
+  });
+
+  it('is a source of the current version', () => {
+    const item = { fun_1s: [{ version: 2, tipo: 'D', m_lic: 'B' }, { version: 1, tipo: 'F' }] };
+    expect(buildSources({ item, version: 2, types: ['D'], expedition: {} }).tipoModalidad)
+      .toMatchObject({ value: 'LICENCIA DE CONSTRUCCION, AMPLIACION', origin: 'FUN 1 (tipo y modalidad)' });
+    expect(buildSources({ item: {}, version: 1, types: [], expedition: {} }).tipoModalidad.value).toBe('');
+  });
+
+  const sources = { tipoModalidad: { value: 'RECONOCIMIENTO DE LA EXISTENCIA DE UNA EDIFICACION', origin: 'FUN 1 (tipo y modalidad)' } };
+  const automaticDraft = (saved = {}) => withSourceAct(createDraft(template, saved), sources.tipoModalidad.value);
+
+  it('fills the field from the source and a typed value wins', () => {
+    const fields = resolveFields(template, automaticDraft(), sources, { nRes: '', fRes: '' });
+    expect(fields.tipoModalidad).toMatchObject({ value: sources.tipoModalidad.value, manual: false });
+    const typed = automaticDraft({ overrides: { tipoModalidad: 'Licencia de construcción' } });
+    expect(resolveFields(template, typed, sources, { nRes: '', fRes: '' }).tipoModalidad).toMatchObject({ value: 'Licencia de construcción', manual: true, hasSource: true });
+    expect(typedAct(typed)).toBe('Licencia de construcción');
+  });
+
+  it('decides the wording with the automatic value', () => {
+    const draft = automaticDraft();
+    expect(typedAct(draft)).toBe(sources.tipoModalidad.value);
+    expect(usesLicenceWording(draft)).toBe(false);
+    expect(entryText(draft, block('efectos').parts[0])).toMatch(/^Que la expedición del reconocimiento/);
+    expect(usesLicenceWording(withSourceAct(createDraft(template, {}), 'LICENCIA DE CONSTRUCCION'))).toBe(true);
+    // A typed empty value wins over the source, as the field shows it.
+    expect(typedAct(automaticDraft({ overrides: { tipoModalidad: '' } }))).toBe('');
+  });
+
+  it('is not reported missing when it comes from the source', () => {
+    const draft = automaticDraft();
+    const fields = resolveFields(template, draft, sources, { nRes: '', fRes: '' });
+    const sections = buildSections(template, draft, fields, { types: ['F'], showsTerm: false });
+    expect(listPending(template, sections, fields).some((entry) => entry.key === 'tipoModalidad')).toBe(false);
+  });
+
+  it('stores the resolved act as the type but never the automatic text in the draft', () => {
+    const draft = automaticDraft();
+    expect(serializeDraft(template, draft)).not.toHaveProperty('sourceAct');
+    expect(mergeResolution({}, { template, draft, date: '', pot: '' }).type).toBe(sources.tipoModalidad.value);
+    const typed = automaticDraft({ overrides: { tipoModalidad: 'Licencia de construcción' } });
+    expect(mergeResolution({}, { template, draft: typed, date: '', pot: '' }).type).toBe('Licencia de construcción');
+    expect(mergeResolution({ type: 'Anterior' }, { template, draft, date: '', pot: '' }).type).toBe('Anterior');
+  });
+});
+
+describe('article after CONCEDE', () => {
+  it('uses "un" for a recognition or an intervention and "una" for a licence', () => {
+    expect(actArticle('RECONOCIMIENTO DE LA EXISTENCIA DE UNA EDIFICACION, LICENCIA DE CONSTRUCCION')).toBe('un');
+    expect(actArticle('INTERVENCIÓN Y OCUPACIÓN DEL ESPACIO PÚBLICO')).toBe('un');
+    expect(actArticle('LICENCIA DE CONSTRUCCION, MODIFICACION DE LICENCIA VIGENTE, MODIFICACION')).toBe('una');
+    expect(actArticle('')).toBe('un');
+  });
+
+  it('prints the article in the opening paragraph', () => {
+    const opening = (tipoModalidad) => {
+      const draft = createDraft(template, { overrides: { tipoModalidad } });
+      return buildRecognitionDocument({
+        template: { ...template, articles: [] },
+        draft,
+        fields: resolveFields(template, draft, {}, { nRes: '', fRes: '' }),
+        people: { holders: [], professionals: [] },
+        technical: { reviewer: '' },
+        resolutive: { values: {}, parts: {}, branch: '' },
+        officer: { job: '', dir: '', titles: '', call: '' },
+        pot: '',
+      }).replace(/<[^>]+>/g, '');
+    };
+    expect(opening('LICENCIA DE CONSTRUCCION, OBRA NUEVA')).toContain('CONCEDE: una LICENCIA DE CONSTRUCCION, OBRA NUEVA');
+    expect(opening('RECONOCIMIENTO DE LA EXISTENCIA DE UNA EDIFICACION')).toContain('CONCEDE: un RECONOCIMIENTO');
+  });
+
+  it('uses the same article in article 1', () => {
+    const article = template.articles.find((entry) => entry.id === 'art1');
+    expect(JSON.stringify(article)).toContain('Conceder {{tipoModalidad|articulo}} **{{tipoModalidad}}**');
+    expect(JSON.stringify(template)).not.toMatch(/Conceder un \*\*\{\{tipoModalidad/);
   });
 });

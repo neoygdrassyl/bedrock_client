@@ -79,16 +79,29 @@ export function createDraft(template, saved) {
 }
 
 export function serializeDraft(template, draft) {
-  return { schemaVersion: SCHEMA_VERSION, templateId: template.id, templateVersion: template.version, ...draft };
+  // The automatic act text comes from the expediente on every load, so it is never stored.
+  const stored = { ...draft };
+  delete stored.sourceAct;
+  return { schemaVersion: SCHEMA_VERSION, templateId: template.id, templateVersion: template.version, ...stored };
 }
 
-/** Act type and modality, as the document prints them. reso.type stores this same text. */
-export const typedAct = (draft) => cleanAct(draft.overrides.tipoModalidad);
+/**
+ * Draft that also knows the automatic «Tipo y modalidad» (from 1.1). It is kept in memory only,
+ * so every rule that reads the act (wording, reso.type, technical tables) uses the same value
+ * that the field shows.
+ */
+export const withSourceAct = (draft, sourceAct) => ({ ...draft, sourceAct: String(sourceAct ?? '') });
 
 /**
- * Wording rule. The licence wording of the Word is used when «Tipo y modalidad» contains the
- * whole word "licencia" or "licencias", ignoring case and accents ("licenciatura" does not
- * count), and also while the field is empty. Any other text uses `textNoLicence`, the
+ * Act type and modality, as the document prints them. reso.type stores this same text. A typed
+ * value wins, even when empty, as in `resolveFields`; otherwise the automatic one is used.
+ */
+export const typedAct = (draft) => cleanAct(owns(draft.overrides, 'tipoModalidad') ? draft.overrides.tipoModalidad : draft.sourceAct);
+
+/**
+ * Wording rule. The licence wording of the Word is used when «Tipo y modalidad» (typed or
+ * automatic, see `typedAct`) contains the whole word "licencia" or "licencias", ignoring case
+ * and accents ("licenciatura" does not count), and also while the field is empty. Any other text uses `textNoLicence`, the
  * alternative texts of the template.
  */
 export function usesLicenceWording(draft) {

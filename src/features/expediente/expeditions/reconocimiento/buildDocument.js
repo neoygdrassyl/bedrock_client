@@ -22,7 +22,7 @@ export const DOCUMENT_CSS = `
 .rec-doc .rec-together{break-inside:avoid}
 .rec-doc table.rec-table{width:100%;max-width:none;margin:0;table-layout:fixed;border-collapse:collapse;color:#000;background:transparent}
 /* Articles 1-3 keep the previous format: silver header, light grey borders, data aligned left. */
-.rec-doc table.rec-table td{border:.5pt solid #ccc;padding:0 1.23mm;text-align:left;vertical-align:middle;font-size:10.5pt !important;line-height:12.05pt;overflow-wrap:anywhere}
+.rec-doc table.rec-table td{border:.5pt solid #ccc;padding:.5mm 1.5mm;text-align:left;vertical-align:middle;font-size:9pt !important;line-height:10.35pt;overflow-wrap:anywhere}
 .rec-doc table.rec-table{margin-top:1.5mm}
 .rec-doc table.rec-table+table.rec-table{margin-top:-.5pt}
 .rec-doc table.rec-table.rec-plain td{border:0}
@@ -279,12 +279,13 @@ function renderHeader(header, draft, render) {
   const mark = draft.authenticity === 'Vacio' ? '' : escapeHtml(String(draft.authenticity).toUpperCase());
   const row = (height, ...cells) => `<tr style="height:${height}mm">${cells.join('')}</tr>`;
   const free = '<td class="rec-free"></td>';
-  return `<custom-header><style>${HEADER_CSS}</style><div class="rec-header-box"><table class="rec-header"><colgroup><col style="width:45.02mm"><col style="width:27.5mm"><col style="width:29.98mm"><col style="width:32.5mm"><col style="width:42.5mm"></colgroup><tbody>${[
+  return `<custom-header><style>${HEADER_CSS}</style><div class="rec-header-box"><table class="rec-header"><colgroup><col style="width:45.02mm"><col style="width:21.48mm"><col style="width:36mm"><col style="width:32.5mm"><col style="width:42.5mm"></colgroup><tbody>${[
     row(5.42, `<td colspan="3" class="rec-top">${render(header.type)}</td>`, `<td class="rec-top">${render(header.stateLabel)}</td>`, free),
     row(20.15, `<td colspan="3" class="rec-act">${render(header.act)}</td>`, `<td class="rec-strong rec-state">${render(header.state)}</td>`, free),
-    row(5.93, `<td rowspan="3" class="rec-strong">${render(header.resolution)}</td>`, `<td colspan="2" class="rec-strong">${render(header.id)}</td>`, `<td rowspan="4" class="rec-strong">${render(header.pot)}</td>`, free),
-    row(9.06, `<td>${render(header.filedLabel)}</td>`, `<td>${render(header.legalLabel)}</td>`, free),
+    // The ID sits right above "Número único de radicación", which labels it.
+    row(5.93, `<td rowspan="3" class="rec-strong">${render(header.resolution)}</td>`, `<td>${render(header.filedLabel)}</td>`, `<td>${render(header.legalLabel)}</td>`, `<td rowspan="4" class="rec-strong">${render(header.pot)}</td>`, free),
     row(8.55, `<td class="rec-strong">${render(header.filed)}</td>`, `<td class="rec-strong">${render(header.legal)}</td>`, free),
+    row(5.93, `<td colspan="2" class="rec-strong">${render(header.id)}</td>`, free),
     row(5.16, `<td>${render(header.license)}</td>`, `<td colspan="2">${render(header.numberLabel)}</td>`, `<td class="rec-free">${mark}</td>`),
   ].join('')}</tbody></table></div></custom-header>`;
 }

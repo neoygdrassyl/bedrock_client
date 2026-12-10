@@ -159,12 +159,21 @@ export function extendedTerm(value) {
 }
 
 /** Named presentation filters that a template can apply: {{fRes|mayusculas}} */
+/** Article before the act: "un" for a recognition or an intervention (or no act yet), else "una". */
+export function actArticle(act) {
+  const text = String(act ?? '').normalize('NFD').replace(/\p{M}/gu, '');
+  if (!text.trim()) return 'un';
+  return /\b(?:reconocimiento|intervencion)\b/i.test(text) ? 'un' : 'una';
+}
+
 export const FILTERS = {
   mayusculas: (definition, value) => formatFieldValue(definition, value).toUpperCase(),
   corta: (definition, value) => formatShortDate(value),
   corto: (definition, value) => formatFieldValue(definition, value).split('-').pop().trim(),
   // {{dPror|plazo}}: the legal term plus these extension days.
   plazo: (definition, value) => extendedTerm(value),
+  // {{tipoModalidad|articulo}}: "un" for a recognition or an intervention, "una" for a licence.
+  articulo: (definition, value) => actArticle(formatFieldValue(definition, value)),
 };
 
 /** Short fingerprint used to know whether a confirmed text has changed, without storing it. */
