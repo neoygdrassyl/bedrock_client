@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { render, act, fireEvent, screen, within } from '@testing-library/react';
+import { render, act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 // ─── External mocks (react-i18next, swal, rsuite, react-modal, vars, etc.) ──
@@ -61,6 +61,7 @@ vi.mock('../features/expediente/api/fun.service', () => ({
     delete_3: vi.fn(() => Promise.resolve({ data: 'OK' })),
     create_fun4: vi.fn(() => Promise.resolve({ data: 'OK' })),
     create_fun4Technical: vi.fn(() => Promise.resolve({ data: 'OK' })),
+    update_fun4TechnicalBatch: vi.fn(() => Promise.resolve({ data: { boundaries: [] } })),
     delete_4: vi.fn(() => Promise.resolve({ data: 'OK' })),
     delete_4Technical: vi.fn(() => Promise.resolve({ data: 'OK' })),
   },
@@ -155,6 +156,19 @@ const baseProps = {
   currentItem: minimalCurrentItem,
   currentVersion: 1,
   requestUpdate: vi.fn(),
+};
+
+const TECHNICAL_BOUNDARY = {
+  id: 2,
+  lindero: 'NORTE',
+  puntoInicialEtiqueta: 'P01',
+  puntoInicialX: '100.25',
+  puntoInicialY: '200.50',
+  puntoFinalEtiqueta: 'P02',
+  puntoFinalX: '101.25',
+  puntoFinalY: '201.50',
+  distancia: '1.414',
+  colindante: 'Predio técnico',
 };
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -437,41 +451,107 @@ describe('FunForms — Render (fun_n_1 through fun_n_4)', () => {
     expect(table.compareDocumentPosition(technicalBox) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }, 60000);
 
-  test('fun_n_4 renders manual technical point fields and shows their labels in its own table', async () => {
+  test('fun_n_4 renderiza todos los linderos técnicos dentro de un único tbody con dos filas por lindero', async () => {
     await act(async () => {
       render(<MemoryRouter><FUNN4 {...baseProps} currentItem={{
         ...minimalCurrentItem,
         fun_4s: [{ id: 1, coord: 'TRADICIONAL VISIBLE', longitud: '10', colinda: 'Predio tradicional' }],
-        fun_4_technicals: [{
-          id: 2,
-          lindero: 'NORTE',
-          puntoInicialEtiqueta: 'P01',
-          puntoInicialX: '100.25',
-          puntoInicialY: '200.50',
-          puntoFinalEtiqueta: 'P02',
-          puntoFinalX: '101.25',
-          puntoFinalY: '201.50',
+        fun_4_technicals: [TECHNICAL_BOUNDARY, {
+          id: 3,
+          lindero: 'SUR',
+          puntoInicialEtiqueta: 'P03',
+          puntoInicialX: '300.25',
+          puntoInicialY: '400.50',
+          puntoFinalEtiqueta: 'P04',
+          puntoFinalX: '301.25',
+          puntoFinalY: '401.50',
           distancia: '1.414',
-          rumbo: 'N 45 E',
-          colindante: 'Predio técnico',
+          colindante: 'Segundo predio técnico',
         }],
       }} /></MemoryRouter>);
     });
 
-    const tables = screen.getAllByTestId('datatable-stub');
     const technicalBox = screen.getByRole('region', { name: 'Linderos Técnicos' });
+    const technicalTable = within(technicalBox).getByRole('table');
+    const tableBodies = technicalTable.querySelectorAll('tbody');
 
-    expect(screen.getByLabelText('Punto inicial X')).toBeInTheDocument();
-    expect(screen.getByLabelText('Punto inicial Y')).toBeInTheDocument();
-    expect(screen.getByLabelText('Punto final X')).toBeInTheDocument();
-    expect(screen.getByLabelText('Punto final Y')).toBeInTheDocument();
-    expect(screen.getByLabelText('Etiqueta punto inicial')).toBeInTheDocument();
-    expect(screen.getByLabelText('Etiqueta punto final')).toBeInTheDocument();
-    expect(within(tables[0]).getByText('TRADICIONAL VISIBLE')).toBeInTheDocument();
-    expect(within(tables[0]).queryByText('P01')).not.toBeInTheDocument();
-    expect(within(tables[1]).getByText('P01 (100.25, 200.50)')).toBeInTheDocument();
-    expect(within(tables[1]).getByText('P02 (101.25, 201.50)')).toBeInTheDocument();
-    expect(within(tables[1]).getByText('N 45 E')).toBeInTheDocument();
-    expect(tables[0].compareDocumentPosition(technicalBox) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(screen.getAllByTestId('datatable-stub')[0]).queryByText('P01')).not.toBeInTheDocument();
+    expect(tableBodies).toHaveLength(1);
+    expect(technicalTable.querySelectorAll('colgroup > col')).toHaveLength(11);
+    expect(tableBodies[0].querySelectorAll(':scope > tr')).toHaveLength(4);
+
+    const [firstRow, secondRow, thirdRow, fourthRow] = tableBodies[0].querySelectorAll(':scope > tr');
+    const sharedCells = firstRow.querySelectorAll('[rowspan="2"]');
+
+    expect(firstRow.children).toHaveLength(11);
+    expect(secondRow.children).toHaveLength(4);
+    expect(thirdRow.children).toHaveLength(11);
+    expect(fourthRow.children).toHaveLength(4);
+    expect(sharedCells).toHaveLength(7);
+    sharedCells.forEach(cell => expect(cell).toHaveAttribute('aria-rowspan', '2'));
+    expect(firstRow.querySelectorAll('[aria-label^="Eje"] [aria-hidden="true"]')).toHaveLength(2);
+    expect(secondRow.querySelectorAll('[aria-label^="Eje"] [aria-hidden="true"]')).toHaveLength(2);
+    expect(screen.getByLabelText('Etiqueta punto inicial del lindero 1, campo compartido por las dos filas')).toHaveValue('P01');
+    expect(screen.getByLabelText('Punto inicial X del lindero 1')).toHaveValue('100.25');
+    expect(screen.getByLabelText('Colindante del lindero 2, campo compartido por las dos filas')).toHaveValue('Segundo predio técnico');
+  }, 60000);
+
+  test('fun_n_4 conserva los errores de una fila técnica nueva y enfoca su primer campo inválido', async () => {
+    FUNService.update_fun4TechnicalBatch.mockClear();
+    await act(async () => {
+      render(<MemoryRouter><FUNN4 {...baseProps} /></MemoryRouter>);
+    });
+
+    const technicalBox = screen.getByRole('region', { name: 'Linderos Técnicos' });
+    fireEvent.click(within(technicalBox).getByRole('button', { name: /^añadir$/i }));
+    fireEvent.change(screen.getByLabelText('Cantidad de linderos nuevos'), { target: { value: '1' } });
+    fireEvent.click(within(technicalBox).getByRole('button', { name: 'CREAR FILAS' }));
+    fireEvent.click(within(technicalBox).getByRole('button', { name: 'GUARDAR LINDEROS TÉCNICOS' }));
+
+    expect(screen.getByText('Ingrese el lindero.')).toBeInTheDocument();
+    expect(screen.getByText('Ingrese el predio colindante.')).toBeInTheDocument();
+    expect(screen.getByText('Ingrese una distancia mayor que cero.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Lindero del lindero 1, campo compartido por las dos filas')).toHaveClass('is-invalid');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Lindero del lindero 1, campo compartido por las dos filas')));
+    expect(FUNService.update_fun4TechnicalBatch).not.toHaveBeenCalled();
+  }, 60000);
+
+  test('fun_n_4 guarda la edición de un lindero técnico existente', async () => {
+    FUNService.update_fun4TechnicalBatch.mockClear();
+    FUNService.update_fun4TechnicalBatch.mockResolvedValueOnce({ data: { boundaries: [{ ...TECHNICAL_BOUNDARY, puntoInicialX: '102.25' }] } });
+
+    await act(async () => {
+      render(<MemoryRouter><FUNN4 {...baseProps} currentItem={{ ...minimalCurrentItem, fun_4_technicals: [TECHNICAL_BOUNDARY] }} /></MemoryRouter>);
+    });
+
+    fireEvent.change(screen.getByLabelText('Punto inicial X del lindero 1'), { target: { value: '102.25' } });
+    fireEvent.click(screen.getByRole('button', { name: 'GUARDAR LINDEROS TÉCNICOS' }));
+
+    await waitFor(() => expect(FUNService.update_fun4TechnicalBatch).toHaveBeenCalledWith({
+      fun0Id: 1,
+      boundaries: [{ clientId: 'tecnico-2', ...TECHNICAL_BOUNDARY, puntoInicialX: '102.25' }],
+      deletedIds: [],
+    }));
+    await waitFor(() => expect(baseProps.requestUpdate).toHaveBeenCalledWith(1));
+  }, 60000);
+
+  test('fun_n_4 confirma la eliminación de un lindero técnico existente antes de guardarla', async () => {
+    FUNService.update_fun4TechnicalBatch.mockClear();
+    FUNService.update_fun4TechnicalBatch.mockResolvedValueOnce({ data: { boundaries: [] } });
+
+    await act(async () => {
+      render(<MemoryRouter><FUNN4 {...baseProps} currentItem={{ ...minimalCurrentItem, fun_4_technicals: [TECHNICAL_BOUNDARY] }} /></MemoryRouter>);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar lindero técnico 1' }));
+
+    await waitFor(() => expect(screen.queryByLabelText('Lindero del lindero 1, campo compartido por las dos filas')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'GUARDAR LINDEROS TÉCNICOS' }));
+
+    await waitFor(() => expect(FUNService.update_fun4TechnicalBatch).toHaveBeenCalledWith({
+      fun0Id: 1,
+      boundaries: [],
+      deletedIds: [2],
+    }));
   }, 60000);
 });

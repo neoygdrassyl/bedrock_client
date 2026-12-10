@@ -1,6 +1,7 @@
 /**
  * FUN 4 "Historial de linderos": loaded once per FUN, collapsed behind a toggle, reloaded after a traditional
- * boundary is created or deleted, and quiet on an older backend without the route.
+ * boundary is created or deleted, and quiet on an older backend without the route. Also covers the traditional
+ * create guards and the technical boundary batch table.
  */
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -16,8 +17,7 @@ vi.mock('@/features/expediente/api/fun.service', () => ({
     getTraditionalBoundaryChangeLog: vi.fn(),
     create_fun4: vi.fn(),
     delete_4: vi.fn(),
-    create_fun4Technical: vi.fn(),
-    delete_4Technical: vi.fn(),
+    update_fun4TechnicalBatch: vi.fn(),
   },
 }));
 
@@ -39,7 +39,7 @@ vi.mock('@/shared/components/data-table-bridge', () => ({
 
 import FUNN4 from './fun_n_4';
 import FUNService from '@/features/expediente/api/fun.service';
-import { swalError } from '@/shared/utils/swalAdapter';
+import { swalConfirm, swalError, swalSuccess } from '@/shared/utils/swalAdapter';
 
 const swaMsg = {
   title_wait: 'Espere...', text_wait: 'Procesando...', generic_eror_title: 'Error', generic_error_text: 'Error genérico',
@@ -182,7 +182,6 @@ describe('FUN 4 boundary create', () => {
     vi.clearAllMocks();
     FUNService.getTraditionalBoundaryChangeLog.mockResolvedValue({ data: [] });
     FUNService.create_fun4.mockResolvedValue({ data: 'OK' });
-    FUNService.create_fun4Technical.mockResolvedValue({ data: 'OK' });
   });
 
   async function fillTraditional(user) {
@@ -237,20 +236,157 @@ describe('FUN 4 boundary create', () => {
     expect(FUNService.create_fun4).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(button).not.toBeDisabled());
   });
+});
 
-  test('clears the technical inputs after a successful create', async () => {
+describe('FUN 4 technical boundary batch', () => {
+  const TECHNICAL_VALUES = {
+    lindero: 'L1', colindante: 'Vía', puntoInicialEtiqueta: 'A', puntoInicialX: '1,5', puntoInicialY: '2',
+    puntoFinalEtiqueta: 'B', puntoFinalX: '3', puntoFinalY: '4', distancia: '5',
+  };
+  const EXISTING = { id: 7, ...TECHNICAL_VALUES, rumbo: 'N 45 E' };
+  const renderTechnical = (fun4Technicals = [], requestUpdate = vi.fn()) => render(
+    <FUNN4 swaMsg={swaMsg} currentItem={{ ...currentItem, fun_4_technicals: fun4Technicals }} currentVersion={1} requestUpdate={requestUpdate} />,
+  );
+  const technicalBox = () => screen.getByRole('region', { name: 'Linderos Técnicos' });
+  const saveButton = () => screen.getByRole('button', { name: 'GUARDAR LINDEROS TÉCNICOS' });
+
+  async function addRows(user, count) {
+    await user.click(screen.getByRole('button', { name: /^AÑADIR$/ }));
+    await user.clear(screen.getByLabelText('Cantidad de linderos nuevos'));
+    await user.type(screen.getByLabelText('Cantidad de linderos nuevos'), count);
+    await user.click(screen.getByRole('button', { name: 'CREAR FILAS' }));
+  }
+
+  async function fillRow(user, rowKey, values = TECHNICAL_VALUES) {
+    for (const [field, value] of Object.entries(values)) {
+      await user.type(document.getElementById(`f_4t_${rowKey}_${field}`), value);
+    }
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    FUNService.getTraditionalBoundaryChangeLog.mockResolvedValue({ data: [] });
+    FUNService.update_fun4TechnicalBatch.mockResolvedValue({ data: { boundaries: [] } });
+  });
+
+  test('rejects a quantity that is not an integer between 1 and 100', async () => {
     const user = userEvent.setup();
-    renderForm();
-    const values = {
-      lindero: 'L1', rumbo: 'N45E', colindante: 'Vía', puntoInicialEtiqueta: 'A', puntoInicialX: '1', puntoInicialY: '2',
-      puntoFinalEtiqueta: 'B', puntoFinalX: '3', puntoFinalY: '4', distancia: '5',
-    };
-    for (const [field, value] of Object.entries(values)) await user.type(document.getElementById(`f_4t_${field}`), value);
+    renderTechnical();
 
-    await user.click(screen.getAllByRole('button', { name: /AÑADIR ITEM/ })[1]);
+    for (const value of ['0', '101', '2.5', 'abc']) {
+      await addRows(user, value);
+      expect(screen.getByRole('alert')).toHaveTextContent('Ingrese una cantidad entera entre 1 y 100.');
+      await user.click(screen.getByRole('button', { name: 'CANCELAR' }));
+    }
+    expect(technicalBox().querySelector('table')).toBeNull();
+  });
 
-    await waitFor(() => expect(FUNService.create_fun4Technical).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(document.getElementById('f_4t_lindero')).toHaveValue(''));
-    Object.keys(values).forEach(field => expect(document.getElementById(`f_4t_${field}`)).toHaveValue(''));
+  test('adds the requested number of editable rows and keeps the save disabled until something changes', async () => {
+    const user = userEvent.setup();
+    renderTechnical([EXISTING]);
+
+    expect(document.getElementById('f_4t_tecnico-7_lindero')).toHaveValue('L1');
+    expect(saveButton()).toBeDisabled();
+
+    await addRows(user, '3');
+
+    expect(technicalBox().querySelectorAll('tbody > tr')).toHaveLength(8);
+    expect(document.getElementById('f_4t_nuevo-3_lindero')).toHaveValue('');
+    expect(saveButton()).not.toBeDisabled();
+  });
+
+  test('sends new, edited and deleted rows in one batch and loads the saved rows', async () => {
+    const user = userEvent.setup();
+    const requestUpdate = vi.fn();
+    const second = { ...EXISTING, id: 8, lindero: 'L2' };
+    FUNService.update_fun4TechnicalBatch.mockResolvedValue({
+      data: { boundaries: [{ ...EXISTING, colindante: 'Vía 2' }, { ...TECHNICAL_VALUES, id: 9 }] },
+    });
+    renderTechnical([EXISTING, second], requestUpdate);
+
+    await user.type(document.getElementById('f_4t_tecnico-7_colindante'), ' 2');
+    await user.click(screen.getByRole('button', { name: 'Eliminar lindero técnico 2' }));
+    expect(swalConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'ELIMINAR ESTE LINDERO' }));
+    await waitFor(() => expect(document.getElementById('f_4t_tecnico-8_lindero')).toBeNull());
+    await addRows(user, '1');
+    await fillRow(user, 'nuevo-1');
+
+    await user.click(saveButton());
+
+    await waitFor(() => expect(FUNService.update_fun4TechnicalBatch).toHaveBeenCalledTimes(1));
+    expect(FUNService.update_fun4TechnicalBatch).toHaveBeenCalledWith({
+      fun0Id: 3,
+      boundaries: [
+        { clientId: 'tecnico-7', id: 7, ...TECHNICAL_VALUES, colindante: 'Vía 2' },
+        { clientId: 'nuevo-1', ...TECHNICAL_VALUES },
+      ],
+      deletedIds: [8],
+    });
+    await waitFor(() => expect(swalSuccess).toHaveBeenCalled());
+    expect(requestUpdate).toHaveBeenCalledWith(3);
+    expect(document.getElementById('f_4t_tecnico-9_lindero')).toHaveValue('L1');
+    expect(document.getElementById('f_4t_nuevo-1_lindero')).toBeNull();
+    expect(saveButton()).toBeDisabled();
+  });
+
+  test('a new row is removed without confirmation and never sent', async () => {
+    const user = userEvent.setup();
+    renderTechnical();
+    await addRows(user, '1');
+
+    await user.click(screen.getByRole('button', { name: 'Eliminar lindero técnico 1' }));
+
+    expect(swalConfirm).not.toHaveBeenCalled();
+    expect(technicalBox().querySelector('table')).toBeNull();
+    expect(saveButton()).toBeDisabled();
+  });
+
+  test('a double click sends a single batch', async () => {
+    const user = userEvent.setup();
+    const pending = deferred();
+    FUNService.update_fun4TechnicalBatch.mockReturnValue(pending.promise);
+    renderTechnical();
+    await addRows(user, '1');
+    await fillRow(user, 'nuevo-1');
+
+    const button = saveButton();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(button).toHaveTextContent('GUARDANDO...');
+
+    await act(async () => pending.resolve({ data: { boundaries: [{ ...TECHNICAL_VALUES, id: 9 }] } }));
+    expect(FUNService.update_fun4TechnicalBatch).toHaveBeenCalledTimes(1);
+    expect(button).toHaveTextContent('GUARDAR LINDEROS TÉCNICOS');
+  });
+
+  test('shows the field errors the backend reports for a row and keeps the typed values', async () => {
+    const user = userEvent.setup();
+    FUNService.update_fun4TechnicalBatch.mockRejectedValue({
+      response: { status: 400, data: { message: 'Invalid', invalidRows: [{ clientId: 'nuevo-1', invalidFields: ['puntoFinalX'] }] } },
+    });
+    renderTechnical();
+    await addRows(user, '1');
+    await fillRow(user, 'nuevo-1');
+
+    await user.click(saveButton());
+
+    expect(await screen.findByText('Ingrese una coordenada final X válida.')).toBeInTheDocument();
+    expect(document.getElementById('f_4t_nuevo-1_puntoFinalX')).toHaveClass('is-invalid');
+    expect(document.getElementById('f_4t_nuevo-1_lindero')).toHaveValue('L1');
+  });
+
+  test('a failed save keeps the rows and shows the server message', async () => {
+    const user = userEvent.setup();
+    FUNService.update_fun4TechnicalBatch.mockRejectedValue({ response: { status: 423, data: { message: 'Ventana de correcciones cerrada' } } });
+    renderTechnical();
+    await addRows(user, '1');
+    await fillRow(user, 'nuevo-1');
+
+    await user.click(saveButton());
+
+    await waitFor(() => expect(swalError).toHaveBeenCalledWith(expect.objectContaining({ text: 'Ventana de correcciones cerrada' })));
+    expect(document.getElementById('f_4t_nuevo-1_lindero')).toHaveValue('L1');
+    expect(saveButton()).not.toBeDisabled();
   });
 });

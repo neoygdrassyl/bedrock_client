@@ -241,6 +241,13 @@ class UserslDataService {
   create_fun4Technical(data) {
     return http.post(`/${route}/fun4technical`, data);
   }
+  // Creates, updates and deletes the technical boundaries of a FUN in one transaction:
+  // { fun0Id, boundaries: [{ clientId, id?, ...fields }], deletedIds: [id] } -> { boundaries: [...saved rows] }.
+  update_fun4TechnicalBatch(data) {
+    return http.put(`/${route}/fun4technical/batch`, data, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
   create_fun51(data) {
     return http.post(`/${route}/fun51`, data);
   }

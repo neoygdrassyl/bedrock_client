@@ -1,14 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { getMock } = vi.hoisted(() => ({
+const { getMock, putMock } = vi.hoisted(() => ({
   getMock: vi.fn(),
+  putMock: vi.fn(),
 }));
 
 vi.mock('../../../shared/api/http-common', () => ({
   default: {
     get: getMock,
     post: vi.fn(),
-    put: vi.fn(),
+    put: putMock,
     delete: vi.fn(),
   },
 }));
@@ -102,5 +103,21 @@ describe('FUNService boundary and sustainable construction change logs', () => {
   it('requests the sustainable construction log of a version', () => {
     FUNService.getSustainableConstructionChangeLog(5, 2);
     expect(getMock).toHaveBeenCalledWith('/fun/5/sustainable-construction-change-log', { params: { version: 2 } });
+  });
+});
+
+describe('FUNService technical boundary batch', () => {
+  it('sends the batch as JSON to PUT /fun/fun4technical/batch', () => {
+    const payload = {
+      fun0Id: 3,
+      boundaries: [{ clientId: 'nuevo-1', lindero: 'L1', distancia: '5' }],
+      deletedIds: [8],
+    };
+
+    FUNService.update_fun4TechnicalBatch(payload);
+
+    expect(putMock).toHaveBeenCalledWith('/fun/fun4technical/batch', payload, {
+      headers: { 'Content-Type': 'application/json' },
+    });
   });
 });
