@@ -403,3 +403,11 @@ describe('article after CONCEDE', () => {
     expect(JSON.stringify(template)).not.toMatch(/Conceder un \*\*\{\{tipoModalidad/);
   });
 });
+
+describe('page breaks of articles 1 to 3', () => {
+  it('lets the text of articles 1 to 3 stay at the bottom of a page while their table moves on', () => {
+    template.articles.slice(0, 3).forEach((article) => expect(article.keepTogether).toBeUndefined());
+    const label = template.articles[0].parts.find((part) => part.text === '**Información geográfica. Coordenadas**');
+    expect(label.keep).toBe(true);
+  });
+});

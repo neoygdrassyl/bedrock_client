@@ -1301,7 +1301,6 @@
     {
       "id": "art1",
       "title": "Artículo 1. Predio",
-      "keepTogether": true,
       "parts": [
         {
           "style": "p",
@@ -1355,7 +1354,8 @@
         {
           "style": "p",
           "text": "**Información geográfica. Coordenadas**",
-          "after": 0
+          "after": 0,
+          "keep": true
         },
         {
           "table": {
@@ -1386,7 +1386,6 @@
     {
       "id": "art2",
       "title": "Artículo 2. Titulares",
-      "keepTogether": true,
       "parts": [
         {
           "style": "p",
@@ -1428,7 +1427,6 @@
     {
       "id": "art3",
       "title": "Artículo 3. Profesionales",
-      "keepTogether": true,
       "parts": [
         {
           "style": "p",
@@ -1920,7 +1918,8 @@
     "roadUnit": "(m)",
     "element": "Elemento",
     "level": "Nivel",
-    "notApplicable": "NO APLICA"
+    "notApplicable": "NO APLICA",
+    "blankSpace": "ESPACIO EN BLANCO"
   },
   "subdivision": [
     {

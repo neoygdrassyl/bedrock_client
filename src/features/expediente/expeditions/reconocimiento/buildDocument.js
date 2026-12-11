@@ -44,8 +44,14 @@ export const DOCUMENT_CSS = `
 .rec-doc table.rec-grid td.rec-left{text-align:left}
 .rec-doc table.rec-grid tr{break-inside:avoid}
 .rec-doc table.rec-areas{break-inside:avoid}
-.rec-doc .rec-cols{display:flex;justify-content:space-between;align-items:flex-start;margin-top:3mm;break-inside:avoid}
-.rec-doc .rec-cols>div{width:calc((100% - 3mm) / 2)}
+.rec-doc .rec-cols{display:flex;justify-content:space-between;align-items:stretch;margin-top:3mm;break-inside:avoid}
+.rec-doc .rec-cols>div{width:calc((100% - 3mm) / 2);display:flex;flex-direction:column}
+/* Fills the gap under the shorter column. A small gap joins the box to the last table; a gap
+   under 4 mm prints nothing. */
+.rec-doc .rec-blank{flex:1 1 0;position:relative;overflow:hidden;container-type:size}
+.rec-doc .rec-blank>div{position:absolute;inset:3mm 0 0 0;border:.5pt solid #8a8a8a;display:flex;align-items:center;justify-content:center;font-family:Arial,Helvetica,sans-serif;font-size:8.5pt !important;font-weight:700}
+@container (max-height:9mm){.rec-doc .rec-blank>div{inset:0;border-top:none}}
+@container (max-height:4mm){.rec-doc .rec-blank>div{display:none}}
 .rec-doc .rec-cols table.rec-grid+table.rec-grid{margin-top:3mm}
 .rec-doc .rec-missing{background:#fff3cd;color:#664d03;font-weight:700}
 .rec-doc .rec-header-box{margin:0 0 7.28mm 3.98mm}

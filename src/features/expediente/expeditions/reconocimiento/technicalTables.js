@@ -416,8 +416,9 @@ function renderNorms(review, text, print, value) {
 
 
 /**
- * 3.1 spans the width. Below it, two independent columns: 3.3 on the left, 3.2 and 3.4 on the
- * right. Each column is a stack of tables and keeps its own height. Every printed value is escaped.
+ * 3.1 spans the width. Below it, two columns: 3.3 on the left, 3.2 and 3.4 on the right. Both
+ * start and end at the same height; the gap of the shorter one is marked as a blank space.
+ * Every printed value is escaped.
  */
 export function renderTechnicalTables(template, technical, areasNote) {
   const text = template.technical;
@@ -429,8 +430,11 @@ export function renderTechnicalTables(template, technical, areasNote) {
   const { areas, review } = technical;
   const left = review ? renderSite(review, text, print) : '';
   const right = (areas ? renderUnits(areas, text, print) : '') + (review ? renderNorms(review, text, print, value) : '');
+  // Both columns end at the same height: the shorter one shows a box in the gap. CSS hides it
+  // in the taller column, where the gap is zero.
+  const blank = `<div class="rec-blank"><div>${escapeHtml(text.blankSpace)}</div></div>`;
   return [
     areas ? renderAreas(areas, text, print, areasNote) : '',
-    left || right ? `<div class="rec-cols"><div>${left}</div><div>${right}</div></div>` : '',
+    left || right ? `<div class="rec-cols"><div>${left}${blank}</div><div>${right}${blank}</div></div>` : '',
   ].join('');
 }

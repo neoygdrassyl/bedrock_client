@@ -103,6 +103,15 @@ describe('printed 3.4 tables', () => {
     expect(DOCUMENT_CSS).toContain('.rec-doc .rec-cols{display:flex');
   });
 
+  it('ends both columns at the same height and marks the gap as a blank space', () => {
+    const printed = html(model());
+    const columns = printed.split('<div class="rec-cols">')[1];
+    expect(columns.match(/<div class="rec-blank"><div>ESPACIO EN BLANCO<\/div><\/div>/g)).toHaveLength(2);
+    expect(DOCUMENT_CSS).toContain('align-items:stretch');
+    expect(DOCUMENT_CSS).toMatch(/\.rec-doc \.rec-blank\{flex:1 1 0;/);
+    expect(DOCUMENT_CSS).toMatch(/@container \(max-height:4mm\)\{\.rec-doc \.rec-blank>div\{display:none\}\}/);
+  });
+
   it('prints one road profile table per address', () => {
     const technical = model({ areas: { table_3_5: { headers: ['Calle 38', 'Carrera 7'], perfiles: [{ name: 'Calzada', norm: ['6.00', '7.00'], project: ['6.00', '7.50'] }] } } });
     const text = flat(html(technical));
