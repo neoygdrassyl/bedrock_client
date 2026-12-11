@@ -16,8 +16,9 @@ export const DOCUMENT_CSS = `
 .rec-doc{box-sizing:border-box;width:188.1mm;padding:0 1.23mm;font-family:'Arial Narrow',Arial,sans-serif;font-size:10.5pt;line-height:12.05pt;color:#000;text-align:justify}
 .rec-doc *,.rec-doc p{box-sizing:border-box}
 .rec-doc p.rec-p{position:relative;margin:0;font-size:10.5pt !important;line-height:12.05pt !important;text-align:justify;white-space:pre-line;orphans:2;widows:2}
-.rec-doc p.rec-p b,.rec-doc p.rec-p i,.rec-doc p.rec-p span{font-size:inherit !important}
+.rec-doc p.rec-p b,.rec-doc p.rec-p i,.rec-doc p.rec-p u,.rec-doc p.rec-p span{font-size:inherit !important}
 .rec-doc b{font-weight:700}
+.rec-doc u{text-decoration:underline}
 .rec-doc p.rec-p .rec-marker{position:absolute;top:0;white-space:nowrap}
 .rec-doc .rec-together{break-inside:avoid}
 .rec-doc table.rec-table{width:100%;max-width:none;margin:0;table-layout:fixed;border-collapse:collapse;color:#000;background:transparent}
@@ -68,8 +69,8 @@ table.rec-header td.rec-free{border:0;font-weight:700;vertical-align:bottom}
 const missingMark = (label, attributes = '') => `<span class="rec-missing"${attributes}>[${escapeHtml(label)}]</span>`;
 
 /**
- * Turns template texts into HTML. A template can only use {{markers}}, **bold** and __italic__,
- * and it is read in a single pass, so text typed by a person is never interpreted.
+ * Turns template texts into HTML. A template can only use {{markers}}, **bold**, __italic__ and
+ * ++underline++, and it is read in a single pass, so text typed by a person is never interpreted.
  */
 function createRenderer(template, draft, fields, context, interactive) {
   const marker = (name, filter, scope) => {
@@ -94,14 +95,15 @@ function createRenderer(template, draft, fields, context, interactive) {
     throw new Error(`La plantilla usa un marcador desconocido: ${name}`);
   };
   const render = (text, scope = {}) => {
-    const open = { b: false, i: false };
+    const open = { b: false, i: false, u: false };
     const toggle = (tag) => {
       open[tag] = !open[tag];
       return open[tag] ? `<${tag}>` : `</${tag}>`;
     };
-    return String(text ?? '').split(/(\{\{[\w.]+(?:\|\w+)?\}\}|\*\*|__)/).map((chunk) => {
+    return String(text ?? '').split(/(\{\{[\w.]+(?:\|\w+)?\}\}|\*\*|__|\+\+)/).map((chunk) => {
       if (chunk === '**') return toggle('b');
       if (chunk === '__') return toggle('i');
+      if (chunk === '++') return toggle('u');
       const match = /^\{\{([\w.]+)(?:\|(\w+))?\}\}$/.exec(chunk);
       return match ? marker(match[1], match[2], { ...context.values, ...scope }) : escapeHtml(chunk);
     }).join('');

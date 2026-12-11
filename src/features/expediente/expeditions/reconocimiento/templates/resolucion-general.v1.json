@@ -31,6 +31,20 @@
       "help": "Escríbala en letras y números, por ejemplo: veinticuatro (24). Sale en el artículo 8."
     },
     {
+      "key": "licVigente",
+      "label": "Licencia vigente (N°)",
+      "type": "text",
+      "placeholder": "68001-1-26-0000",
+      "help": "Número de la licencia de construcción vigente que se modifica. Sale en el artículo 8.",
+      "maxLength": 40
+    },
+    {
+      "key": "fLicVigente",
+      "label": "Vigente hasta",
+      "type": "date",
+      "help": "Fecha hasta la que está vigente la licencia. Sale en el artículo 8 en mayúsculas, en negrilla y subrayada."
+    },
+    {
       "key": "fRad",
       "label": "Fecha de radicación",
       "type": "date"
@@ -1727,6 +1741,11 @@
           "style": "p",
           "text": "**ARTÍCULO N° {{articulo}}.** Conceder, con fundamento en el artículo 2.2.6.1.2.4.1 y 2.2.6.4.2.5 del decreto 1077 de 2015, una vigencia de {{vigencia}} meses para ejecutar las obras autorizadas en la licencia de construcción en la(s) precitada(s) modalidad(es). Contado a partir de la fecha en que quede ejecutoriado el presente acto administrativo. Esta fecha quedará consignada de forma expresa en el acto administrativo que certifique la ejecutoria.",
           "system": "art8Model"
+        },
+        {
+          "style": "p",
+          "system": "art8Current",
+          "text": "**ARTÍCULO N° {{articulo}}.** De conformidad con lo dispuesto en el artículo 2.2.6.1.2.4.1 del Decreto 1077 de 2015, se mantiene la vigencia de la Licencia de Construcción N° {{licVigente}} para la ejecución de las obras autorizadas en la(s) modalidad(es) previamente concedida(s) y que acompaña(n) el reconocimiento, la cual se encuentra **++HASTA EL {{fLicVigente|mayusculas}}++**."
         },
         {
           "style": "p",

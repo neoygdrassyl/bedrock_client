@@ -12,7 +12,7 @@ const replacedHint = (replacement) => replacement && <span className="rp-tag">Re
 
 /** Text of an optional part, with "…" where its data goes. */
 function summarize(part, draft) {
-  const text = entryText(draft, part).replace(/\{\{[^}]+\}\}/g, '…').replace(/\*\*|__/g, '').trim();
+  const text = entryText(draft, part).replace(/\{\{[^}]+\}\}/g, '…').replace(/\*\*|__|\+\+/g, '').trim();
   const short = text.length > MAX_SUMMARY ? `${text.slice(0, MAX_SUMMARY).trimEnd()} […]` : text;
   return <>{part.label && <b>{part.label}. </b>}{short}</>;
 }

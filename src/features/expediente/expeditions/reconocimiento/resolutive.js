@@ -30,6 +30,8 @@ const CLAUSES = [
   { part: 'retieClause', index: 19, ownBox: 22 },
 ];
 const CONSTRUCTION_TYPE = 'D';
+/** Letter of "Modificación de licencia vigente" in 1.2 (fun_1.tramite). */
+const CURRENT_LICENCE_CHANGE = 'C';
 const SURVEYOR_ROLE = 'INGENIERO TOPOGRAFO Y/O TOPÓGRAFO';
 const CONSTRUCTION_WORDS = /\bconstru|\blicenciar\b|\blas obras\b/;
 const PROPERTY_COLUMNS = ['number', 'predial', 'matricula', 'direccion', 'barrio', 'area'];
@@ -61,7 +63,7 @@ function readArea(item, version) {
 /** Plain text of a template part, to compare it with a saved text or to name it. */
 function templateText(template, system) {
   const part = template.articles.flatMap((article) => article.parts).find((entry) => entry.system === system);
-  return clean(part?.text).replace(/^\*\*ART[IÍ]CULO[^*]*\*\*\.?\s*/, '').replace(/\*\*|__/g, '')
+  return clean(part?.text).replace(/^\*\*ART[IÍ]CULO[^*]*\*\*\.?\s*/, '').replace(/\*\*|__|\+\+/g, '')
     .replace('{{vigencia}}', template.fieldsByKey.vigencia.defaultText);
 }
 
@@ -90,13 +92,21 @@ export function resolveArticle8Paragraphs(reso, defaults, renewalText) {
   return boxes.map((box, index) => ({ ...box, number: numbers[index] })).sort((a, b) => a.number - b.number);
 }
 
-function resolveArticle8({ template, reso, defaults, flags, licence, printExtra, notices, blocking }) {
+/** 1.2 «Modificación de licencia vigente»: the works keep the term of the current licence. */
+const isCurrentLicenceChange = (request) => clean(request?.tramite) === CURRENT_LICENCE_CHANGE;
+
+/**
+ * Article 8. With a change of a current licence its first paragraph always keeps the term of
+ * that licence (art8Current), so no other saved or model text is printed in its place.
+ */
+function resolveArticle8({ template, reso, defaults, flags, licence, currentLicence, printExtra, notices, blocking }) {
   const body = readSavedText(reso.art_8, [...defaultTexts('art_8', defaults), templateText(template, 'art8Model')]);
   const [first, second] = resolveArticle8Paragraphs(reso, defaults, templateText(template, 'art8Renewal'));
-  if (body.incomplete) notices.push('Artículo 8: hay un texto propio guardado con espacios sin completar (XXXX). No se imprime.');
-  const parts = { art8Saved: false, art8Model: false, art8Missing: false, art8First: false, art8Extension: false, art8Renewal: false };
+  if (currentLicence && (body.custom || body.incomplete)) notices.push('Artículo 8: hay un texto propio guardado para el artículo, pero no se imprime porque la solicitud es una modificación de licencia vigente. Se imprime el texto que mantiene la vigencia de esa licencia.');
+  else if (body.incomplete) notices.push('Artículo 8: hay un texto propio guardado con espacios sin completar (XXXX). No se imprime.');
+  const parts = { art8Saved: false, art8Model: false, art8Current: false, art8Missing: false, art8First: false, art8Extension: false, art8Renewal: false };
 
-  if (!licence && !body.custom) {
+  if (!licence && !body.custom && !currentLicence) {
     blocking.push('Artículo 8 (vigencia): «Tipo y modalidad» no menciona una licencia y el sistema no tiene un texto guardado para este artículo. Puede completarlo en EDITAR PDF.');
     if (first.custom || second.custom) notices.push('Artículo 8: hay parágrafos propios guardados que no se imprimen porque falta el texto del artículo.');
     return { parts: { ...parts, art8Missing: true }, text: '' };
@@ -122,6 +132,7 @@ function resolveArticle8({ template, reso, defaults, flags, licence, printExtra,
       paragraphs[key] = `${labelled.length > 1 ? `Parágrafo ${index + 1}.` : 'Parágrafo.'} ${withoutParagraphLabel(text)}`;
     });
   }
+  if (currentLicence) return { text: '', parts: { ...parts, ...paragraphs, art8Current: true } };
   return { text: body.text, parts: { ...parts, ...paragraphs, art8Saved: body.custom, art8Model: !body.custom } };
 }
 
@@ -223,6 +234,7 @@ function buildSubdivision({ item, version, types, reso, officer }) {
     parts: { subSavedParagraph: Boolean(savedParagraph), subDefaultParagraph: !savedParagraph },
     values: { ...values, 'curaduria.numero': officer.nomens, 'curaduria.ciudad': officer.city },
     showsTerm: false,
+    showsCurrentLicence: false,
     constructionArticles: [],
     notices: ['Subdivisión: se usan los artículos propios del sistema, con vigencia de doce (12) meses.'],
     blocking: [
@@ -375,7 +387,8 @@ export function buildResolutive({ template, item, version, types, reso, legalRec
     parts[part] = keep(part, isOff && !contradicts, key);
     if (contradicts) notices.push(`CORREGIDO: se imprime «${shorten(templateText(template, part))}» porque sus casillas guardadas se contradicen.`);
   });
-  const article8 = resolveArticle8({ template, reso, defaults, flags: flags.arts_cb, licence, printExtra, notices, blocking });
+  const currentLicence = isCurrentLicenceChange(findRequest(item, version));
+  const article8 = resolveArticle8({ template, reso, defaults, flags: flags.arts_cb, licence, currentLicence, printExtra, notices, blocking });
   Object.assign(parts, article8.parts);
 
   // The previous format fills these gaps with fixed sentences that are not in the Word.
@@ -390,6 +403,7 @@ export function buildResolutive({ template, item, version, types, reso, legalRec
       'sistema.antecedentes': reports('art_4_1_dv', 'antecedentes', parts.antecedents),
       'sistema.descripcion': reports('art_4_2_dv', 'descripción', parts.description),
       'sistema.documentos': clean(documents).replace(/[\s.,;:]+$/, ''),
+      // Not printed with art8Current, which uses its own fields.
       'sistema.art8': article8.text || { missing: 'Texto del artículo 8 (vigencia)' },
       'sistema.publicacion': publication || '',
       'curaduria.numero': officer.nomens,
@@ -404,6 +418,7 @@ export function buildResolutive({ template, item, version, types, reso, legalRec
     savedTextsKey: printedSavedTexts(parts, values),
     parts,
     showsTerm: parts.art8Model,
+    showsCurrentLicence: parts.art8Current,
     property,
     values,
     notices,

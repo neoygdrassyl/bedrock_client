@@ -170,8 +170,11 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
     licence,
     considerando: printsProperty ? { predial, matricula, direccion, barrio } : null,
   }), [template, currentItem, version, types, initial.reso, legalRecord, people, licence, printsProperty, predial, matricula, direccion, barrio]);
-  const { showsTerm } = resolutive;
-  const sections = useMemo(() => buildSections(template, draft, fields, { types, showsTerm }), [template, draft, fields, types, showsTerm]);
+  const { showsTerm, showsCurrentLicence } = resolutive;
+  const sections = useMemo(
+    () => buildSections(template, draft, fields, { types, showsTerm, showsCurrentLicence }),
+    [template, draft, fields, types, showsTerm, showsCurrentLicence],
+  );
   // Another type or another list of articles has to be confirmed again.
   const constructionKey = resolutive.constructionArticles.length ? `Construcción|${types.join(',')}|${licence}|${resolutive.constructionArticles.join(',')}|${resolutive.savedTextsKey}` : '';
   const needsConstruction = Boolean(constructionKey) && draft.confirmedSections[RESOLUTIVE_ID] !== fingerprint(constructionKey);
@@ -577,7 +580,7 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
       <section id="rec-system" className="rp-system" tabIndex={-1} aria-label="Parte resolutiva">
         <div className="rp-system-head">
           <strong>Parte resolutiva</strong>
-          <span>Se toma del sistema.{showsTerm ? ' Aquí solo se define la vigencia.' : ''} 1.1: {types.join(', ') || 'vacío'}.</span>
+          <span>Se toma del sistema.{showsTerm ? ' Aquí solo se define la vigencia.' : ''}{showsCurrentLicence ? ' Modificación de licencia vigente: el artículo 8 usa la licencia vigente y su fecha de «Datos de la resolución».' : ''} 1.1: {types.join(', ') || 'vacío'}.</span>
           <span className="rp-space" />
           <Button type="button" variant="outline" className="rp-button" disabled={isBusy} onClick={handleLoadTables}>{busy === 'tables' ? 'CARGANDO...' : 'VER TABLAS TÉCNICAS'}</Button>
         </div>

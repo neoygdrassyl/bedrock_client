@@ -8,6 +8,8 @@ export const SCHEMA_VERSION = 1;
 /** Stored in expeditions.id_public and reso.date, never inside RESO_KEY. */
 export const IDENTITY_KEYS = ['nRes', 'fRes'];
 const HEADER_FORM_FIELDS = ['nRes', 'fRes', 'tipoModalidad', 'fRad'];
+/** Printed by article 8 when the request changes a current licence. */
+const CURRENT_LICENCE_FIELDS = ['licVigente', 'fLicVigente'];
 
 const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const record = (value) => (isRecord(value) ? value : {});
@@ -308,7 +310,7 @@ function partFields(template, draft, part) {
  * system, so it has none. Each field is shown once, in the first section that uses it, and
  * `required` only holds what the resulting document prints.
  */
-export function buildSections(template, draft, fields, { types, showsTerm }) {
+export function buildSections(template, draft, fields, { types, showsTerm, showsCurrentLicence = false }) {
   const shown = new Set();
   const claim = (keys) => [...new Set(keys)].filter((key) => {
     if (shown.has(key)) return false;
@@ -325,12 +327,14 @@ export function buildSections(template, draft, fields, { types, showsTerm }) {
     .join('\n');
 
   const fixedParts = [...Object.values(template.header).map((text) => ({ text })), ...template.opening];
+  // Article 8 comes from the system, but its term or its current licence is typed here.
+  const article8Fields = [...(showsTerm ? ['vigencia'] : []), ...(showsCurrentLicence ? CURRENT_LICENCE_FIELDS : [])];
   const sections = [{
     id: 'header',
     title: 'Datos de la resolución',
-    required: [...new Set([...printed(fixedParts), ...(showsTerm ? ['vigencia'] : [])])],
+    required: [...new Set([...printed(fixedParts), ...article8Fields])],
     // The filing date is only asked for when the system does not have it.
-    fields: claim([...HEADER_FORM_FIELDS.filter((key) => key !== 'fRad' || !fields.fRad.hasSource), ...(showsTerm ? ['vigencia'] : [])]),
+    fields: claim([...HEADER_FORM_FIELDS.filter((key) => key !== 'fRad' || !fields.fRad.hasSource), ...article8Fields]),
     // The term of the model was written for reconocimientos.
     assertion: showsTerm && !isRecognition ? `Vigencia|${typeKey}|${fields.vigencia.value}` : '',
   }];
