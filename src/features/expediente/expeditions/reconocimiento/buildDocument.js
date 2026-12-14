@@ -59,7 +59,7 @@ export const DOCUMENT_CSS = `
 
 // The PDF service moves the header to another document, so its styles travel inside it. The
 // margin of .rec-header-box is the one a service without this layout needs.
-const HEADER_CSS = `
+export const HEADER_CSS = `
 .rec-header-box{margin:0 0 0 10.6mm}
 table.rec-header{width:177.5mm !important;max-width:none;margin:0;table-layout:fixed;border-collapse:collapse;color:#000;background:transparent}
 table.rec-header td{border:.5pt solid #000;padding:0 1.9mm !important;text-align:center;vertical-align:middle;white-space:pre-line;font-family:'Arial Narrow',Arial,sans-serif;font-size:11pt !important;line-height:12.62pt !important;overflow-wrap:anywhere}

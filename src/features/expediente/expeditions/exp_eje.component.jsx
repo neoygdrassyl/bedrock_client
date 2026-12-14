@@ -13,6 +13,7 @@ import { cities, domains_number, infoCud, zonesTable } from '../../../shared/con
 import { dateParser, regexChecker_isOA_2, _ADDRESS_SET_FULL, _MANAGE_IDS } from '../../../shared/config/customClasses/typeParse';
 import { _FUN_1_PARSER, _FUN_4_PARSER, _FUN_6_PARSER } from '../../../shared/config/customClasses/funCustomArrays';
 import EXP_RES_2 from './exp_res_2.component';
+import DesistedExecutoryPanel from './ejecutoria/DesistedExecutoryPanel';
 import { Icon } from '@/shared/components/icon';
 import { swalClose, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 import { downloadGeneratedPdf } from '../../../shared/utils/pdfDownload';
@@ -245,6 +246,9 @@ export default function EXP_EJEC(props) {
         const reso_vig_date_dv = reso?.vig?.date || '';
         const reso_vig_n_dv   = reso?.vig?.n ? String(reso.vig.n) : '12';
 
+        // The desisted act has its own dates and document (ejecutoria/DesistedExecutoryPanel).
+        const isDesisted = currentRecord.model_exec === 'eje_des';
+
         const date_exec = _GET_CLOCK_STATE(99, false)?.date_start || "";
         const hasExec = !!date_exec;
         const baseDate = useMemo(
@@ -341,6 +345,18 @@ export default function EXP_EJEC(props) {
             </div>
 
             <hr />
+            {isDesisted ? (
+                <DesistedExecutoryPanel
+                    currentItem={currentItem}
+                    currentRecord={currentRecord}
+                    swaMsg={swaMsg}
+                    getAct={() => document.getElementById('expedition_eje_type')?.value ?? type}
+                    onSaved={() => {
+                        props.requestUpdateRecord(currentItem.id);
+                        props.requestUpdate(currentItem.id);
+                    }}
+                />
+            ) : <>
             <div className="pdf-config clean-ui card p-3 shadow-sm pdf-edit">
                 {/* UNA SOLA FILA: 3 tarjetas iguales */}
                 <div className="row-equal">
@@ -473,6 +489,7 @@ export default function EXP_EJEC(props) {
                     )}
                 </div>
             </div>
+            </>}
         </>
     }
 
