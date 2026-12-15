@@ -15,6 +15,13 @@ import { swalConfirm, swalError, swalLoading, swalSuccess } from '@/shared/utils
 import { buildProtectedFilePath } from '@/shared/utils/pdfDownload';
 import { downloadProtectedFileWithFeedback } from '@/shared/utils/protectedDocumentAction';
 
+// Reasons the backend gives (HTTP 400 `code`) for text the publications table cannot store.
+const SAVE_ERROR_TEXT = {
+  UNSUPPORTED_CHARACTERS: 'Algún campo contiene caracteres especiales que no se pueden guardar (por ejemplo, símbolos copiados de Word o de un PDF). Revise el texto e intente de nuevo.',
+  TEXT_TOO_LONG: 'Algún campo supera el máximo de 255 caracteres.',
+  INVALID_DATA: 'Faltan datos obligatorios de la publicación o no son válidos.',
+};
+
 
 function Publish({ translation, swaMsg, breadCrums }) {
   const [selectedValue, setSelectedValue] = useState("");
@@ -310,6 +317,13 @@ function Publish({ translation, swaMsg, breadCrums }) {
     ]
     var formData = new FormData();
 
+    // Closes the loading modal and shows why the publication was not saved.
+    const showSaveError = (error) => {
+      if (error) console.error(error);
+      const reason = SAVE_ERROR_TEXT[error?.response?.data?.code];
+      swalError({ title: swaMsg.generic_eror_title, text: reason || swaMsg.generic_error_text, icon: 'warning', error });
+    };
+
     let handleSubmit = (event) => {
       event.preventDefault();
       let id_publico = document.getElementById('publish_1').value;
@@ -343,11 +357,11 @@ function Publish({ translation, swaMsg, breadCrums }) {
             formData.set('type', 0);
             formData.set('file', null);
             refreshList();
+          } else {
+            showSaveError();
           }
         })
-        .catch(e => {
-          console.log(e);
-        });
+        .catch(showSaveError);
 
     };
 
@@ -379,11 +393,11 @@ function Publish({ translation, swaMsg, breadCrums }) {
             formData.set('file', null);
             refreshList();
             toggleManage();
+          } else {
+            showSaveError();
           }
         })
-        .catch(e => {
-          console.log(e);
-        });
+        .catch(showSaveError);
 
 
     }
@@ -473,7 +487,7 @@ function Publish({ translation, swaMsg, breadCrums }) {
                     <span className="input-group-text bg-primary text-primary-foreground">
                       <Icon name="file-signature" size={16} />
                     </span>
-                    <input type="text" className="form-control" placeholder="ID Documento" required id="publish_1" />
+                    <input type="text" className="form-control" placeholder="ID Documento" maxLength={255} required id="publish_1" />
                   </div>
                   <label>Tipo de documento</label><br />
                   <div className="input-group mb-3">
@@ -547,7 +561,7 @@ function Publish({ translation, swaMsg, breadCrums }) {
                     <span className="input-group-text bg-primary text-primary-foreground">
                       <Icon name="file-signature" size={16} />
                     </span>
-                    <input type="text" className="form-control" placeholder="Detalles de la publicacion..." id="publish_5" />
+                    <input type="text" className="form-control" placeholder="Detalles de la publicacion..." maxLength={255} id="publish_5" />
                   </div>
                 </div>
                 <div className="text-center py-1 mt-1">
@@ -651,7 +665,7 @@ function Publish({ translation, swaMsg, breadCrums }) {
                     <span className="input-group-text bg-primary text-primary-foreground">
                       <Icon name="file-signature" size={16} />
                     </span>
-                    <input type="text" className="form-control" defaultValue={_ITEM.subdetail}  id="sub_edit" />
+                    <input type="text" className="form-control" defaultValue={_ITEM.subdetail} maxLength={255} id="sub_edit" />
                   </div>
                 </div>
                 <div className="text-center py-1 mt-1">
