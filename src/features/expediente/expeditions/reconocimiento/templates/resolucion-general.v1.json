@@ -753,8 +753,7 @@
           "optional": true,
           "defaultOn": true,
           "style": "alpha",
-          "after": 0,
-          "onlyRecognition": true
+          "after": 0
         },
         {
           "id": "rev-uso-antiguedad",

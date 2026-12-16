@@ -134,6 +134,13 @@ describe('printed document', () => {
   });
 });
 
+describe('revision', () => {
+  it('flags only the land use and age subitem as recognition-only', () => {
+    const flagged = block('revision').parts.filter((part) => part.onlyRecognition).map((part) => part.id);
+    expect(flagged).toEqual(['rev-uso-antiguedad']);
+  });
+});
+
 describe('efectos', () => {
   const [effects] = block('efectos').parts;
 
