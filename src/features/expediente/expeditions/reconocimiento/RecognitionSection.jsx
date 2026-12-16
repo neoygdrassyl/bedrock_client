@@ -45,7 +45,8 @@ function ContentEditor({ block, name, draft, disabled, hasProblems, flaggedIds, 
       <div className="rp-content">
         {sequence.map(({ group, entry }, position) => (group
           // A free considerando has its own text box.
-          ? !block.custom && group.filter((part) => !part.optional).map((part) => {
+          // A `variant` text is chosen by a field of the block, not by a box.
+          ? !block.custom && group.filter((part) => !part.optional && !part.variant).map((part) => {
             const replacement = replacingPart(draft, block.parts, part);
             return (
               <label key={part.id} className="rp-check">

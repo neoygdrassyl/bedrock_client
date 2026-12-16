@@ -291,10 +291,16 @@ function renderHeader(header, draft, render) {
     row(5.42, `<td colspan="3" class="rec-top">${render(header.type)}</td>`, `<td class="rec-top">${render(header.stateLabel)}</td>`, free),
     row(20.15, `<td colspan="3" class="rec-act">${render(header.act)}</td>`, `<td class="rec-strong rec-state">${render(header.state)}</td>`, free),
     // The ID sits right above "Número único de radicación", which labels it.
-    row(5.93, `<td rowspan="3" class="rec-strong">${render(header.resolution)}</td>`, `<td>${render(header.filedLabel)}</td>`, `<td>${render(header.legalLabel)}</td>`, `<td rowspan="4" class="rec-strong">${render(header.pot)}</td>`, free),
-    row(8.55, `<td class="rec-strong">${render(header.filed)}</td>`, `<td class="rec-strong">${render(header.legal)}</td>`, free),
-    row(5.93, `<td colspan="2" class="rec-strong">${render(header.id)}</td>`, free),
-    row(5.16, `<td>${render(header.license)}</td>`, `<td colspan="2">${render(header.numberLabel)}</td>`, `<td class="rec-free">${mark}</td>`),
+    ...(header.filedLabel ? [
+      row(5.93, `<td rowspan="3" class="rec-strong">${render(header.resolution)}</td>`, `<td>${render(header.filedLabel)}</td>`, `<td>${render(header.legalLabel)}</td>`, `<td rowspan="4" class="rec-strong">${render(header.pot)}</td>`, free),
+      row(8.55, `<td class="rec-strong">${render(header.filed)}</td>`, `<td class="rec-strong">${render(header.legal)}</td>`, free),
+      row(5.93, `<td colspan="2" class="rec-strong">${render(header.id)}</td>`, free),
+      row(5.16, `<td>${render(header.license)}</td>`, `<td colspan="2">${render(header.numberLabel)}</td>`, `<td class="rec-free">${mark}</td>`),
+    ] : [
+      // Without the dates row (denied resolution): resolution, ID and POT share two rows.
+      row(5.93, `<td rowspan="2" class="rec-strong">${render(header.resolution)}</td>`, `<td colspan="2" class="rec-strong">${render(header.id)}</td>`, `<td rowspan="2" class="rec-strong">${render(header.pot)}</td>`, free),
+      row(5.93, `<td colspan="2">${render(header.numberLabel)}</td>`, `<td class="rec-free">${mark}</td>`),
+    ]),
   ].join('')}</tbody></table></div></custom-header>`;
 }
 
@@ -309,14 +315,15 @@ export function buildRecognitionDocument({ template, draft, fields, people, tech
     .map((entry) => ({ ...entry, parts: visibleParts(draft, blockParts(draft, entry.block), facts) }));
   // Who prepared and reviewed the act is only known after the tables have been calculated.
   // The note of the areas is printed inside their table when there is one.
-  // Each signature line prints only when the system knows the reviewer and the person chose that line.
-  const chosenLines = technical?.reviewer ? signatureLines(draft.signature) : [];
+  // Each signature line prints only when the reviewer is known and the person chose that line.
+  // A template with `reviewedBy` prints the «Revisado» line with that typed field instead.
+  const chosenLines = signatureLines(draft.signature);
   const resolutive = {
     ...system,
     parts: {
       ...system.parts,
-      reviewerProjected: chosenLines.includes('reviewerProjected'),
-      reviewerReviewed: chosenLines.includes('reviewerReviewed'),
+      reviewerProjected: Boolean(technical?.reviewer) && chosenLines.includes('reviewerProjected'),
+      reviewerReviewed: (Boolean(template.reviewedBy) || Boolean(technical?.reviewer)) && chosenLines.includes('reviewerReviewed'),
       areasNote: technical?.areas ? false : system.parts.areasNote || false,
     },
   };

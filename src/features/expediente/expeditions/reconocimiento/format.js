@@ -174,6 +174,8 @@ export const FILTERS = {
   plazo: (definition, value) => extendedTerm(value),
   // {{tipoModalidad|articulo}}: "un" for a recognition or an intervention, "una" for a licence.
   articulo: (definition, value) => actArticle(formatFieldValue(definition, value)),
+  // {{abogadoRevisor|sinAbg}}: the template already writes "Abg.", so a name saved with it is not repeated.
+  sinAbg: (definition, value) => formatFieldValue(definition, value).replace(/^abg\.?\s+/i, ''),
 };
 
 /** Short fingerprint used to know whether a confirmed text has changed, without storing it. */

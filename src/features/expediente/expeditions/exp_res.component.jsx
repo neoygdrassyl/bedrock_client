@@ -17,7 +17,7 @@ import '../../../shared/styles/docs-expediente.css';
 import { richTextToPlainText } from '../../../shared/utils/richTextBlockNote';
 import { downloadGeneratedPdf } from '../../../shared/utils/pdfDownload';
 import { getOpenResolutiveValues } from './openResolutiveValues';
-import { hasFixedLayout, usesGeneralFormat } from './reconocimiento/eligibility';
+import { hasFixedLayout, PANEL_MODELS, usesGeneralFormat } from './reconocimiento/eligibility';
 import RecognitionPanel from './reconocimiento/RecognitionPanel';
 
 
@@ -3982,6 +3982,9 @@ export default function EXP_RES(props) {
         setValue('expedition_doc_res_pot', saved.pot);
         setValue('expedition_doc_res_state', saved.state);
         setValue('expedition_doc_res_1', saved.type);
+        // Reason and reviewing lawyer of the desisted resolution, shared with its previous form.
+        setValue('expedition_doc_res_negative_id', saved.primero_3);
+        setValue('expedition_doc_res_negative_user', saved.primero_4);
 
         props.requestUpdateRecord(currentItem.id);
     }
@@ -4035,12 +4038,14 @@ export default function EXP_RES(props) {
                         </Button>
                     </div>
                 )}
-                {layoutLocked && (
-                    // Kept mounted while hidden so that changing the format or model does not discard unsaved data.
-                    <div style={showRecognition ? undefined : { display: 'none' }}>
+                {layoutLocked && PANEL_MODELS.map((panelModel) => (
+                    // One panel per model, kept mounted while hidden so that changing the format or
+                    // model does not discard unsaved data.
+                    <div key={panelModel} style={showRecognition && selectedModel === panelModel ? undefined : { display: 'none' }}>
                         <RecognitionPanel
                             key={currentRecord.id}
-                            active={showRecognition}
+                            model={panelModel}
+                            active={showRecognition && selectedModel === panelModel}
                             swaMsg={swaMsg}
                             currentItem={currentItem}
                             currentVersion={currentVersion}
@@ -4051,7 +4056,7 @@ export default function EXP_RES(props) {
                             onDocumentReady={() => { if (is_still_open()) props.requestUpdate(currentItem.id); }}
                         />
                     </div>
-                )}
+                ))}
                 <div ref={previousFormatRef} style={showRecognition ? { display: 'none' } : undefined}>
                     <form id="form_expedition_4" onSubmit={save_exp_res}>
                         {_COMPONENT_DOC_RES()}

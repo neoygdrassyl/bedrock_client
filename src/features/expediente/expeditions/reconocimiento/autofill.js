@@ -2,6 +2,7 @@ import { DiasHabilesColombia } from '@/shared/utils/BusinessDaysCol';
 import { formsParser1 } from '@/shared/config/customClasses/typeParse';
 import { findByVersion, findRequest, parseRequestTypes, readPredial, RECOGNITION_TYPE, requestRowProblems } from './eligibility';
 import { toIsoDate } from './format';
+import { richTextToPlainText } from '@/shared/utils/richTextBlockNote';
 import { parseStoredJson } from './state';
 
 const businessDays = new DiasHabilesColombia();
@@ -150,11 +151,61 @@ function derivedSources(values) {
   return derived;
 }
 
+const DESIST_REASONS = ['101', '102', '103', '104', '105'];
+const SAVED_RESOLUTION = 'Resolución guardada';
+
+/**
+ * Data of the desisted resolution, from the same sources as its previous form: the applicant of
+ * 5.3 of this version, the predial number without dashes, and the reason (reso.primero_3) and
+ * reviewing lawyer of the legal review. A lawyer typed in the panel is a field override, so it
+ * wins over this one. The desisted date is the one of state -6 in Tiempos, as in the previous PDF.
+ */
+/**
+ * Lawyer of the legal review (record_law.worker_name): the one of this version or, when it has
+ * none, the one of the latest version that has a name.
+ */
+export function legalReviewerSource(rows, version) {
+  const named = (Array.isArray(rows) ? rows : []).filter((row) => clean(row?.worker_name));
+  const current = named.find((row) => Number(row.version) === Number(version));
+  if (current) return automatic(current.worker_name, 'Inf. Jurídico (abogado asignado)');
+  const latest = named.reduce((best, row) => (!best || Number(row.version) > Number(best.version) ? row : best), null);
+  if (latest) return automatic(latest.worker_name, `Inf. Jurídico, versión ${latest.version} (abogado asignado)`);
+  return unavailable('El informe jurídico no tiene un abogado asignado.');
+}
+
+/**
+ * Project description of the architectural review (Inf. Arq, step s33, second value), the same
+ * text the general format prints in article 4.
+ */
+function projectDescription(item, version) {
+  const steps = (item.record_arc_steps || []).filter((step) => step?.id_public === 's33');
+  const step = steps.find((entry) => Number(entry.version) === Number(version)) || steps[0];
+  const text = clean(richTextToPlainText(String(step?.value ?? '').split(';')[1] || ''));
+  if (!text) return unavailable('Sin descripción en Inf. Arq.');
+  const origin = Number(step.version) === Number(version) ? 'Inf. Arq (descripción)' : 'Inf. Arq (descripción), otra versión';
+  return toConfirm(text, origin, 'Confirme que corresponde a lo solicitado.');
+}
+
+function desistedSources(item, version, reso, legalRows) {
+  const applicant = findByVersion(item.fun_53s, version) || {};
+  const savedReason = clean(reso.primero_3);
+  return {
+    solicitante: automatic([applicant.name, applicant.surname].map(clean).filter(Boolean).join(' '), 'Actualizar, 5.3'),
+    docSolicitante: automatic(applicant.id_number, 'Actualizar, 5.3'),
+    calidadSolicitante: automatic(applicant.role, 'Actualizar, 5.3'),
+    predialDes: automatic(readPredial(item).replaceAll('-', ''), 'Actualizar, predio'),
+    fDesist: fromClock(item, version, -6, 'Tiempos (desistimiento)'),
+    ...(DESIST_REASONS.includes(savedReason) ? { motivo: automatic(savedReason, SAVED_RESOLUTION) } : {}),
+    descripcionProyecto: projectDescription(item, version),
+    abogadoRevisor: legalReviewerSource([...(legalRows || []), ...(item.record_law ? [item.record_law] : [])], version),
+  };
+}
+
 /**
  * Maps expediente data to template fields. A result never includes values taken from the
  * Word example. `overrides` are only used to compute dependent dates.
  */
-export function buildSources({ item, version, types, expedition, overrides = {} }) {
+export function buildSources({ item, version, types, expedition, overrides = {}, legalRows = [] }) {
   const property = item.fun_2 || {};
   const taxes = safeJson(expedition?.taxes);
   const sign = clean(item.fun_law?.sign).split(',');
@@ -219,6 +270,8 @@ export function buildSources({ item, version, types, expedition, overrides = {} 
     vEst: stampSource(taxes),
     rEst: automatic(taxes.id_payment_2, 'Expedición, pagos'),
   };
+
+  Object.assign(sources, desistedSources(item, version, safeJson(expedition?.reso), legalRows));
 
   if (extensionStart.value && extensionEnd.value) {
     const days = businessDays.contarDiasHabiles(extensionStart.value, extensionEnd.value, true);

@@ -1,8 +1,9 @@
 import { RECOGNITION_TYPE } from './eligibility';
-import { AUTHENTICITY_OPTIONS, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, SIGNATURE_OPTIONS } from './layout';
+import { AUTHENTICITY_OPTIONS, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, signatureLines, SIGNATURE_OPTIONS } from './layout';
 import { cleanAct, fingerprint, formatFieldValue, ordinal } from './format';
-import { DEFAULT_TEMPLATE, getTemplate } from './templates';
+import { defaultTemplateFor, getTemplate } from './templates';
 
+/** Key of the `open` model. Every template names its own key in `template.resoKey`. */
 export const RESO_KEY = 'resolucion_general';
 export const SCHEMA_VERSION = 1;
 /** Stored in expeditions.id_public and reso.date, never inside RESO_KEY. */
@@ -28,10 +29,15 @@ export function parseStoredJson(value) {
 
 export const hasSavedRecognition = (reso) => isRecord(reso?.[RESO_KEY]);
 
-/** Template of a saved resolution, or the current one when nothing has been saved. */
-export function templateFor(saved) {
-  if (!isRecord(saved)) return getTemplate(DEFAULT_TEMPLATE.id, DEFAULT_TEMPLATE.version);
-  return Number(saved.schemaVersion) === SCHEMA_VERSION ? getTemplate(saved.templateId, saved.templateVersion) : null;
+/**
+ * Template of a saved resolution, or the current one of the model when nothing has been saved.
+ * A saved template of another model is never used.
+ */
+export function templateFor(saved, model = 'open') {
+  if (!isRecord(saved)) return defaultTemplateFor(model);
+  if (Number(saved.schemaVersion) !== SCHEMA_VERSION) return null;
+  const template = getTemplate(saved.templateId, saved.templateVersion);
+  return template && template.model === (model || 'open') ? template : null;
 }
 
 /**
@@ -84,6 +90,7 @@ export function serializeDraft(template, draft) {
   // The automatic act text comes from the expediente on every load, so it is never stored.
   const stored = { ...draft };
   delete stored.sourceAct;
+  delete stored.facts;
   return { schemaVersion: SCHEMA_VERSION, templateId: template.id, templateVersion: template.version, ...stored };
 }
 
@@ -93,6 +100,18 @@ export function serializeDraft(template, draft) {
  * that the field shows.
  */
 export const withSourceAct = (draft, sourceAct) => ({ ...draft, sourceAct: String(sourceAct ?? '') });
+
+/**
+ * Draft that also knows the values of the fields that choose texts (`fact` in the template):
+ * `"value"` uses the value itself and `"filled"` only whether it has one. Kept in memory only.
+ */
+export function withFieldFacts(draft, template, fields) {
+  const facts = Object.fromEntries(template.fields.filter((definition) => definition.fact).map((definition) => {
+    const value = fields[definition.key]?.value ?? '';
+    return [definition.key, definition.fact === 'filled' ? Boolean(formatFieldValue(definition, value)) : value];
+  }));
+  return { ...draft, facts };
+}
 
 /**
  * Act type and modality, as the document prints them. reso.type stores this same text. A typed
@@ -118,13 +137,15 @@ export const entryText = (draft, entry) => (entry.textNoLicence !== undefined &&
  * A draft never clears the stored date, nor changes the state or a stored act type. Those two
  * change only with `issue`, after the complete document has been validated.
  */
-export function mergeResolution(latest, { template, draft, date, pot, issue = false }) {
+export function mergeResolution(latest, { template, draft, date, pot, issue = false, legacy = {} }) {
   const type = typedAct(draft);
   const merged = {
     ...latest,
+    // Keys that the previous form of the same model also reads, such as reso.primero_3.
+    ...legacy,
     date: date || latest.date || '',
     pot: latest.pot || pot,
-    [RESO_KEY]: serializeDraft(template, draft),
+    [template.resoKey || RESO_KEY]: serializeDraft(template, draft),
   };
   if (type && (issue || !latest.type)) merged.type = type;
   if (issue) merged.state = template.header.state;
@@ -251,13 +272,20 @@ export function visibleParts(draft, parts, facts = {}) {
 // `prorroga`: the considerando of the extension is printed, so the term to resolve includes it.
 // That block is off by default, so only an explicit choice turns it on.
 export const documentFacts = (draft) => ({
+  ...draft.facts,
   licence: usesLicenceWording(draft),
   prorroga: draft.included?.prorroga === true && Boolean(draft.order?.includes('prorroga')),
 });
 
+/** Values of the fields in `template.legacyFields`, stored under the keys the previous form reads. */
+export const legacyValues = (template, fields) => Object.fromEntries(Object.entries(template.legacyFields || {})
+  .map(([resoKey, key]) => [resoKey, String(fields[key]?.value ?? '')]));
+
+/** A block with `when` only exists while its conditions match, for example the chosen reason. */
 export function listBlocks(template, draft) {
   let position = 0;
-  return draft.order.map((id) => getBlock(template, draft, id)).filter(Boolean).map((block) => {
+  const facts = documentFacts(draft);
+  return draft.order.map((id) => getBlock(template, draft, id)).filter((block) => block && matches(block.when, facts)).map((block) => {
     const included = isBlockIncluded(draft, block);
     if (included) position += 1;
     return { block, included, ordinal: included ? ordinal(position) : '' };
@@ -326,15 +354,23 @@ export function buildSections(template, draft, fields, { types, showsTerm, shows
     .map((part) => entryText(draft, part).replace(/\{\{([\w.]+)(?:\|\w+)?\}\}/g, (marker, key) => fields[key]?.value ?? marker))
     .join('\n');
 
-  const fixedParts = [...Object.values(template.header).map((text) => ({ text })), ...template.opening];
+  // A template with fixed articles that print typed data (desisted, denied) asks for it too.
+  const articleParts = template.resolutive === 'desisted' ? visibleParts(draft, template.articles.flatMap((article) => article.parts), facts) : [];
+  const fixedParts = [...Object.values(template.header).map((text) => ({ text })), ...template.opening, ...articleParts];
   // Article 8 comes from the system, but its term or its current licence is typed here.
   const article8Fields = [...(showsTerm ? ['vigencia'] : []), ...(showsCurrentLicence ? CURRENT_LICENCE_FIELDS : [])];
+  // Fields of the form that choose texts or signature lines. The reviewer is only needed when
+  // the «Revisado» line can be printed.
+  const formFields = template.formFields || [];
+  const printsReviewed = !draft.signature || signatureLines(draft.signature).includes('reviewerReviewed');
+  const requiredForm = formFields.filter((key) => key !== template.reviewedBy || printsReviewed);
   const sections = [{
     id: 'header',
     title: 'Datos de la resolución',
-    required: [...new Set([...printed(fixedParts), ...article8Fields])],
+    required: [...new Set([...printed(fixedParts), ...article8Fields, ...requiredForm])],
     // The filing date is only asked for when the system does not have it.
-    fields: claim([...HEADER_FORM_FIELDS.filter((key) => key !== 'fRad' || !fields.fRad.hasSource), ...article8Fields]),
+    // A template without a filing date in its header (the denied one) does not ask for it.
+    fields: claim([...HEADER_FORM_FIELDS.filter((key) => fields[key] && (key !== 'fRad' || !fields.fRad.hasSource)), ...article8Fields, ...formFields]),
     // The term of the model was written for reconocimientos.
     assertion: showsTerm && !isRecognition ? `Vigencia|${typeKey}|${fields.vigencia.value}` : '',
   }];
@@ -342,7 +378,11 @@ export function buildSections(template, draft, fields, { types, showsTerm, shows
     const parts = included ? visibleParts(draft, blockParts(draft, block), facts) : [];
     const onlyRecognition = isRecognition ? [] : parts.filter((part) => !part.free && (block.onlyRecognition || part.onlyRecognition));
     const required = [...new Set(printed(parts))];
-    const own = claim(required);
+    // Fields that choose the text of a selected part, such as the state of an aspect.
+    const controls = included ? (block.controls || [])
+      .filter((control) => !control.part || isPartSelected(draft, block.parts.find((part) => part.id === control.part) || {}))
+      .map((control) => control.field) : [];
+    const own = [...claim(required), ...claim(controls)];
     const reused = required.filter((key) => !own.includes(key));
     sections.push({
       id: block.id, title: block.title, block, included, ordinal: label, required, parts, fields: own, reused, onlyRecognition, isEmpty: included && !parts.length,

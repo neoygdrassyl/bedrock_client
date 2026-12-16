@@ -50,8 +50,13 @@ export function hasFixedLayout(currentItem, globalId = GLOBAL_ID) {
   return globalId === FORMAT_CURADURIA && Boolean(currentItem);
 }
 
+/** Models with a template-driven panel: the general format and the desisted and denied resolutions. */
+export const DESISTED_MODEL = 'des';
+export const DENIED_MODEL = 'neg';
+export const PANEL_MODELS = Object.freeze([RECOGNITION_MODEL, DESISTED_MODEL, DENIED_MODEL]);
+
 export function usesGeneralFormat(currentItem, model, globalId = GLOBAL_ID) {
-  return (model || RECOGNITION_MODEL) === RECOGNITION_MODEL && hasFixedLayout(currentItem, globalId);
+  return PANEL_MODELS.includes(model || RECOGNITION_MODEL) && hasFixedLayout(currentItem, globalId);
 }
 
 /** Predial number of the property. The second field is only used when the first one is empty. */

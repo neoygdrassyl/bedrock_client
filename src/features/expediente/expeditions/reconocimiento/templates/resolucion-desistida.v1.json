@@ -1,0 +1,798 @@
+{
+  "id": "resolucion-desistida",
+  "version": "1",
+  "name": "Resolución desistida",
+  "model": "des",
+  "resoKey": "resolucion_desistida",
+  "resolutive": "desisted",
+  "reviewedBy": "abogadoRevisor",
+  "formFields": [
+    "motivo",
+    "abogadoRevisor"
+  ],
+  "legacyFields": {
+    "primero_3": "motivo",
+    "primero_4": "abogadoRevisor"
+  },
+  "fields": [
+    {
+      "key": "nRes",
+      "label": "N.º de resolución",
+      "type": "text"
+    },
+    {
+      "key": "fRes",
+      "label": "Fecha de la resolución",
+      "type": "date"
+    },
+    {
+      "key": "tipoModalidad",
+      "label": "Tipo y modalidad",
+      "type": "area",
+      "placeholder": "Escriba el tipo de actuación y su modalidad",
+      "help": "Se completa con el tipo y la modalidad del FUN 1 y puede editarse. Sale en el encabezado de todas las páginas, en el párrafo inicial («CONCEDE: un/una…») y en el artículo 1 («Conceder un/una…»): «un» para reconocimiento o intervención, «una» para licencia.",
+      "maxLength": 700,
+      "singleLine": true
+    },
+    {
+      "key": "fRad",
+      "label": "Fecha de radicación",
+      "type": "date"
+    },
+    {
+      "key": "radicado",
+      "label": "Radicado",
+      "type": "text"
+    },
+    {
+      "key": "fDesist",
+      "label": "Fecha de desistimiento",
+      "type": "date",
+      "help": "Sale en el encabezado, en la casilla «Desistido»."
+    },
+    {
+      "key": "motivo",
+      "label": "Motivo de desistimiento",
+      "type": "select",
+      "fact": "value",
+      "defaultText": "102",
+      "help": "Define los considerandos de la resolución.",
+      "options": [
+        {
+          "value": "102",
+          "label": "POR NO RADICAR EL REGISTRO FOTOGRÁFICO DE LA VALLA O POR NO RADICARLO EN DEBIDA FORMA"
+        },
+        {
+          "value": "101",
+          "label": "POR RADICACION INCOMPLETA – NO QUEDÓ EN LYDF"
+        },
+        {
+          "value": "103",
+          "label": "POR NO SUBSANAR LAS OBSERVACIONES DEL ACTA"
+        },
+        {
+          "value": "104",
+          "label": "POR NO RADICAR SOPORTES DE PAGO"
+        },
+        {
+          "value": "105",
+          "label": "DESISTIMIENTO VOLUNTARIO"
+        }
+      ]
+    },
+    {
+      "key": "abogadoRevisor",
+      "label": "Abogado revisor",
+      "type": "text",
+      "maxLength": 120,
+      "help": "Sale en la línea «Revisado por» de la firma."
+    },
+    {
+      "key": "solicitante",
+      "label": "Solicitante",
+      "type": "text"
+    },
+    {
+      "key": "docSolicitante",
+      "label": "Cédula o NIT del solicitante",
+      "type": "text"
+    },
+    {
+      "key": "calidadSolicitante",
+      "label": "Calidad del solicitante",
+      "type": "text"
+    },
+    {
+      "key": "direccion",
+      "label": "Nomenclatura",
+      "type": "text"
+    },
+    {
+      "key": "barrio",
+      "label": "Barrio",
+      "type": "text",
+      "fact": "filled",
+      "help": "Opcional. Si está vacío, el texto no menciona el barrio."
+    },
+    {
+      "key": "matricula",
+      "label": "Matrícula inmobiliaria",
+      "type": "text"
+    },
+    {
+      "key": "predialDes",
+      "label": "Número predial",
+      "type": "text"
+    },
+    {
+      "key": "fEnvioObs",
+      "label": "Fecha de envío de las observaciones",
+      "type": "date"
+    },
+    {
+      "key": "fActaObs",
+      "label": "Fecha del acta de observaciones",
+      "type": "date"
+    },
+    {
+      "key": "formaNotifActa",
+      "label": "Forma de notificación del acta",
+      "type": "select",
+      "options": [
+        {
+          "value": "personal",
+          "label": "Personalmente",
+          "text": "personalmente"
+        },
+        {
+          "value": "correo",
+          "label": "Por correo electrónico",
+          "text": "por correo electrónico"
+        },
+        {
+          "value": "aviso",
+          "label": "Por aviso",
+          "text": "por aviso"
+        }
+      ]
+    },
+    {
+      "key": "fNotifActa",
+      "label": "Fecha de notificación del acta",
+      "type": "date"
+    },
+    {
+      "key": "aspArq",
+      "label": "Aspecto arquitectónico",
+      "type": "select",
+      "fact": "value",
+      "defaultText": "parcial",
+      "options": [
+        {
+          "value": "parcial",
+          "label": "Subsanados parcialmente"
+        },
+        {
+          "value": "no_presentadas",
+          "label": "No se presentaron"
+        }
+      ],
+      "help": "Define el texto de este aspecto en el considerando."
+    },
+    {
+      "key": "aspEst",
+      "label": "Aspecto estructural",
+      "type": "select",
+      "fact": "value",
+      "defaultText": "parcial",
+      "options": [
+        {
+          "value": "parcial",
+          "label": "Subsanados parcialmente"
+        },
+        {
+          "value": "no_presentadas",
+          "label": "No se presentaron"
+        }
+      ],
+      "help": "Define el texto de este aspecto en el considerando."
+    },
+    {
+      "key": "aspJur",
+      "label": "Aspecto jurídico",
+      "type": "select",
+      "fact": "value",
+      "defaultText": "parcial",
+      "options": [
+        {
+          "value": "parcial",
+          "label": "Subsanados parcialmente"
+        },
+        {
+          "value": "no_presentadas",
+          "label": "No se presentaron"
+        }
+      ],
+      "help": "Define el texto de este aspecto en el considerando."
+    },
+    {
+      "key": "fNotifViabilidad",
+      "label": "Fecha de notificación del acto de viabilidad",
+      "type": "date"
+    },
+    {
+      "key": "fSolDesist",
+      "label": "Fecha de la solicitud de desistimiento",
+      "type": "date"
+    },
+    {
+      "key": "oficioDesist",
+      "label": "Oficio de la solicitud de desistimiento",
+      "type": "text",
+      "placeholder": "VR00-0000"
+    }
+  ],
+  "derived": {},
+  "styles": {
+    "p": {
+      "reset": true
+    },
+    "title": {
+      "reset": true,
+      "size": 12,
+      "bold": true,
+      "underline": true,
+      "align": "center",
+      "keep": true
+    },
+    "officer": {
+      "reset": true,
+      "size": 14,
+      "bold": true,
+      "align": "center"
+    },
+    "call": {
+      "reset": true,
+      "size": 7,
+      "bold": true,
+      "align": "center"
+    },
+    "alpha": {
+      "level": 1,
+      "marker": "{a1}.",
+      "markerAt": 1.61,
+      "textAt": 7.97
+    },
+    "alphaBody": {
+      "textAt": 7.97
+    },
+    "alphaSub": {
+      "level": 2,
+      "inlineMarker": "{a1}.{2} ",
+      "textAt": 7.97
+    },
+    "section": {
+      "level": 1,
+      "marker": "{1}.",
+      "markerAt": 0,
+      "textAt": 6.36,
+      "keep": true
+    },
+    "sectionBold": {
+      "level": 1,
+      "marker": "{1}.",
+      "markerBold": true,
+      "markerAt": 0,
+      "textAt": 6.36,
+      "keep": true
+    },
+    "sectionBody": {
+      "textAt": 6.36
+    },
+    "clause": {
+      "level": 2,
+      "marker": "{1}.{2}",
+      "markerAt": 6.36,
+      "textAt": 12.71
+    },
+    "clauseBold": {
+      "level": 2,
+      "marker": "{1}.{2}",
+      "markerBold": true,
+      "markerAt": 6.36,
+      "textAt": 12.71
+    },
+    "clauseDot": {
+      "level": 2,
+      "marker": "{1}.{2}.",
+      "markerBold": true,
+      "markerAt": 6.36,
+      "textAt": 12.71
+    },
+    "clauseBody": {
+      "textAt": 12.5
+    },
+    "duty": {
+      "level": 3,
+      "marker": "{3}.",
+      "markerAt": 12.5,
+      "textAt": 18.85
+    },
+    "dutyBody": {
+      "textAt": 18.63
+    },
+    "numbered": {
+      "level": 1,
+      "marker": "{1}.",
+      "markerAt": 12.5,
+      "textAt": 18.85
+    },
+    "signature": {
+      "reset": true
+    },
+    "signatureSmall": {
+      "reset": true,
+      "innerSize": 7
+    }
+  },
+  "header": {
+    "type": "Tipo y modalidad de licencia urbanística",
+    "stateLabel": "Estado",
+    "act": "{{tipoModalidad}}",
+    "state": "DESISTIDA",
+    "resolution": "RESOLUCIÓN {{nRes|corto}} DEL {{fRes|mayusculas}}",
+    "id": "ID {{radicado}}",
+    "filedLabel": "Radicación",
+    "legalLabel": "Desistido",
+    "filed": "{{fRad|corta}}",
+    "legal": "{{fDesist|corta}}",
+    "pot": "Conforme al\nPOT {{pot}}",
+    "license": "Actuación urbanística.",
+    "numberLabel": "Número único de radicación"
+  },
+  "opening": [
+    {
+      "style": "officer",
+      "text": "{{curador.cargo}}",
+      "after": 0
+    },
+    {
+      "style": "officer",
+      "text": "{{curador.tituloNombre}}",
+      "after": 0
+    },
+    {
+      "style": "call",
+      "text": "{{curador.nombramiento}}",
+      "split": true,
+      "after": 0,
+      "afterLast": 4.26
+    },
+    {
+      "style": "p",
+      "text": "El curador urbano uno de Bucaramanga **{{curador.nombre}}** en uso de sus facultades legales, derivadas de los actos de posesión y nombramiento y de las facultades legales conferidas por las leyes: Ley 9 de 1989; Ley 388 de 1997; Ley 400 de 1997, Ley 810 de 2003, Ley 1796 de 2016; los decretos nacionales: Decreto 1077 de 2015 y sus decretos modificatorios que reglamenta el sector de vivienda, ciudad y territorio y en particular aquellos que establecen las condiciones para el estudio y expedición de las licencias urbanísticas; Decreto 926 de 2010 y sus decretos modificatorios del Reglamento Colombiano de Construcción Sismo resistente NSR-10 y el Acuerdo Municipal 011 de 2014 mediante el cual se adoptó el POT del municipio de Bucaramanga, **DECLARA DESISTIDA** la solicitud de **{{tipoModalidad}}** decisión soportada en los siguientes elementos:",
+      "after": 4.82
+    },
+    {
+      "style": "title",
+      "text": "PARTE CONSIDERATIVA",
+      "after": 4.81
+    }
+  ],
+  "blockLead": "**{{ordinal}}:** ",
+  "considerandos": [
+    {
+      "id": "radicacion",
+      "title": "Radicación y predio",
+      "controls": [
+        {
+          "field": "barrio"
+        }
+      ],
+      "parts": [
+        {
+          "id": "radicacion-1",
+          "style": "p",
+          "text": "Que {{solicitante}} identificado con el número de identificación {{docSolicitante}} en calidad de {{calidadSolicitante}}, presentó solicitud de {{tipoModalidad}}, para el predio localizado en la {{direccion}} barrio {{barrio|mayusculas}} del Municipio de {{curaduria.ciudad}}, con folio de matrícula inmobiliaria {{matricula}} de la oficina de Instrumentos Públicos de {{curaduria.ciudad}} y número predial {{predialDes}}.",
+          "when": [
+            {
+              "barrio": true
+            }
+          ]
+        },
+        {
+          "id": "radicacion-1-sin-barrio",
+          "style": "p",
+          "text": "Que {{solicitante}} identificado con el número de identificación {{docSolicitante}} en calidad de {{calidadSolicitante}}, presentó solicitud de {{tipoModalidad}}, para el predio localizado en la {{direccion}} del Municipio de {{curaduria.ciudad}}, con folio de matrícula inmobiliaria {{matricula}} de la oficina de Instrumentos Públicos de {{curaduria.ciudad}} y número predial {{predialDes}}.",
+          "variant": true,
+          "when": [
+            {
+              "barrio": false
+            }
+          ],
+          "requires": "radicacion-1"
+        }
+      ]
+    },
+    {
+      "id": "lydf-segundo",
+      "title": "Radicación incompleta (LYDF)",
+      "when": [
+        {
+          "motivo": "101"
+        }
+      ],
+      "parts": [
+        {
+          "id": "lydf-segundo-1",
+          "style": "p",
+          "text": "Que en el caso particular no se dio cumplimiento a la presentación en término de todos los documentos y requisitos que se deben aportar para que la solicitud se entienda radicada en legal y debida forma. Lo anterior de conformidad con lo dispuesto en el artículo 2.2.6.1.2.1.7 del Decreto 1077 de 2015 expedido por el Ministerio de Vivienda, Ciudad y Territorio, las Resoluciones 1025 y 1026 de 2021 y las que las modifiquen o adicionen."
+        }
+      ]
+    },
+    {
+      "id": "lydf-tercero",
+      "title": "Desistimiento por radicación incompleta",
+      "when": [
+        {
+          "motivo": "101"
+        }
+      ],
+      "parts": [
+        {
+          "id": "lydf-tercero-1",
+          "style": "p",
+          "text": "Que debido a que no se completaron todos los documentos y requisitos faltantes dentro del término legal, en virtud del artículo 2.2.6.1.2.1.2 del Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio, esta solicitud se entiende desistida."
+        }
+      ]
+    },
+    {
+      "id": "valla",
+      "title": "Registro fotográfico de la valla",
+      "when": [
+        {
+          "motivo": "102"
+        }
+      ],
+      "parts": [
+        {
+          "id": "valla-1",
+          "style": "p",
+          "text": "Que han transcurrido más de cinco (5) días hábiles a la radicación en legal y debida forma de la solicitud y no se evidencia radicación del registro fotográfico del aviso o valla informativa, según sea el caso; o el radicado al expediente no cumple con los requisitos del artículo 2.2.6.1.2.2.1 del decreto 1077 de 2015, por no contener la información requerida, por ser ilegible o por no evidenciarse del mismo su visibilidad desde el espacio público o desde la cartelera principal del conjunto o el lugar determinado por la administración, en el caso de los inmuebles sometidos a propiedad horizontal, por lo cual esta solicitud se entiende desistida."
+        }
+      ]
+    },
+    {
+      "id": "observaciones-segundo",
+      "title": "Envío de observaciones",
+      "when": [
+        {
+          "motivo": "103"
+        }
+      ],
+      "parts": [
+        {
+          "id": "observaciones-segundo-1",
+          "style": "p",
+          "text": "Que el proyecto fue sometido a estudio por parte de los profesionales que integran el equipo técnico y jurídico, informando al responsable de la solicitud el día **{{fEnvioObs}}** por correo electrónico, sobre las observaciones, correcciones o aclaraciones que debía realizar al mismo, y los documentos adicionales que debía aportar para decidir sobre la solicitud, de acuerdo con lo establecido en el artículo 2.2.6.1.2.2.4 del Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio."
+        }
+      ]
+    },
+    {
+      "id": "observaciones-tercero",
+      "title": "Observaciones no subsanadas",
+      "when": [
+        {
+          "motivo": "103"
+        }
+      ],
+      "controls": [
+        {
+          "field": "aspArq",
+          "part": "asp-arquitectonico"
+        },
+        {
+          "field": "aspEst",
+          "part": "asp-estructural"
+        },
+        {
+          "field": "aspJur",
+          "part": "asp-juridico"
+        }
+      ],
+      "parts": [
+        {
+          "id": "observaciones-tercero-1",
+          "style": "p",
+          "text": "Que el solicitante no dio cumplimiento a los requerimientos exigidos en el acta de observaciones por cuanto no realizó las correcciones allí consignadas, específicamente en:"
+        },
+        {
+          "id": "asp-arquitectonico",
+          "label": "Aspecto arquitectónico",
+          "optional": true,
+          "defaultOn": true,
+          "style": "numbered",
+          "when": [
+            {
+              "aspArq": "parcial"
+            }
+          ],
+          "text": "Aspectos de representación arquitectónica exigidos en la Resolución 1026 de 2021 “Por medio de la cual se modifica la Resolución 463 de 2017, relacionada con el Formulario Único Nacional para la solicitud de licencias urbanísticas y el reconocimiento de edificaciones y otros documentos” los cuales se dieron a conocer detalladamente en el Acta de Observaciones y Correcciones del **{{fActaObs}} notificado {{formaNotifActa}} el {{fNotifActa}}.** Los mismos fueron subsanados parcialmente."
+        },
+        {
+          "id": "asp-arquitectonico-no-presentadas",
+          "label": "Aspecto arquitectónico (no presentadas)",
+          "variant": true,
+          "requires": "asp-arquitectonico",
+          "style": "numbered",
+          "when": [
+            {
+              "aspArq": "no_presentadas"
+            }
+          ],
+          "text": "Aspectos de representación arquitectónica exigidos en la Resolución 1026 de 2021 “Por medio de la cual se modifica la Resolución 463 de 2017, relacionada con el Formulario Único Nacional para la solicitud de licencias urbanísticas y el reconocimiento de edificaciones y otros documentos” los cuales se dieron a conocer detalladamente en el Acta de Observaciones y Correcciones del **{{fActaObs}} notificado {{formaNotifActa}} el {{fNotifActa}}.** No se presentaron las observaciones."
+        },
+        {
+          "id": "asp-estructural",
+          "label": "Aspecto estructural",
+          "optional": true,
+          "defaultOn": true,
+          "style": "numbered",
+          "when": [
+            {
+              "aspEst": "parcial"
+            }
+          ],
+          "text": "En el aspecto estructural, fue subsanada parcialmente la información requerida en el Acta de Observaciones y Correcciones del **{{fActaObs}} notificado {{formaNotifActa}} el {{fNotifActa}}.** Los mismos fueron subsanados parcialmente."
+        },
+        {
+          "id": "asp-estructural-no-presentadas",
+          "label": "Aspecto estructural (no presentadas)",
+          "variant": true,
+          "requires": "asp-estructural",
+          "style": "numbered",
+          "when": [
+            {
+              "aspEst": "no_presentadas"
+            }
+          ],
+          "text": "En el aspecto estructural, no fue subsanada la información requerida en el Acta de Observaciones y Correcciones del **{{fActaObs}} notificado {{formaNotifActa}} el {{fNotifActa}}.** No se presentaron las observaciones."
+        },
+        {
+          "id": "asp-juridico",
+          "label": "Aspecto jurídico",
+          "optional": true,
+          "defaultOn": true,
+          "style": "numbered",
+          "when": [
+            {
+              "aspJur": "parcial"
+            }
+          ],
+          "text": "En el aspecto jurídico, fue subsanada parcialmente la información requerida en el Acta de Observaciones y Correcciones del **{{fActaObs}} notificado {{formaNotifActa}} el {{fNotifActa}}.** Los mismos fueron subsanados parcialmente."
+        },
+        {
+          "id": "asp-juridico-no-presentadas",
+          "label": "Aspecto jurídico (no presentadas)",
+          "variant": true,
+          "requires": "asp-juridico",
+          "style": "numbered",
+          "when": [
+            {
+              "aspJur": "no_presentadas"
+            }
+          ],
+          "text": "En el aspecto jurídico, no fue subsanada la información requerida en el Acta de Observaciones y Correcciones del **{{fActaObs}} notificado {{formaNotifActa}} el {{fNotifActa}}.** No se presentaron las observaciones."
+        },
+        {
+          "id": "observaciones-tercero-2",
+          "style": "p",
+          "text": "Por lo tanto, no fue posible con la información aportada revisar objetivamente las actuaciones e intervenciones solicitadas para el predio en mención."
+        },
+        {
+          "id": "observaciones-tercero-3",
+          "style": "p",
+          "text": "Adicionalmente, junto con la notificación de la presente resolución, se adjuntará copia simple del Acta de Observaciones y Correcciones, documento en el que se relacionan las observaciones que no fueron subsanadas dentro del término establecido en el artículo 2.2.6.1.2.2.4 del Decreto 1077 de 2015, expedido por el Ministerio de Vivienda, Ciudad y Territorio, para su conocimiento y revisión."
+        },
+        {
+          "id": "observaciones-tercero-4",
+          "style": "p",
+          "text": "De acuerdo con lo expuesto y en virtud del artículo 2.2.6.1.2.3.4 del Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio, esta solicitud se entiende desistida."
+        }
+      ]
+    },
+    {
+      "id": "pagos-segundo",
+      "title": "Trámite de la solicitud",
+      "when": [
+        {
+          "motivo": "104"
+        }
+      ],
+      "parts": [
+        {
+          "id": "pagos-segundo-1",
+          "style": "p",
+          "text": "Que a la anterior solicitud se le dio trámite previsto en la Ley 388 de 1997, la Ley 810 de 2003, la Ley 1796 de 2016, el Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio y sus modificaciones, adiciones y demás normas concordantes, habiéndose sometido al estudio técnico y jurídico pertinente."
+        }
+      ]
+    },
+    {
+      "id": "pagos-tercero",
+      "title": "Soportes de pago no radicados",
+      "when": [
+        {
+          "motivo": "104"
+        }
+      ],
+      "parts": [
+        {
+          "id": "pagos-tercero-1",
+          "style": "p",
+          "text": "Que mediante acto de viabilidad debidamente notificado el **{{fNotifViabilidad}}**, se informó al interesado que contaba con plazo de (30) días hábiles para radicar los comprobantes de pago correspondientes a impuestos, gravámenes, tasas, participaciones, contribuciones asociadas a la expedición de la licencia y el pago de la expensa, de conformidad con lo dispuesto en el artículo 2.2.6.6.8.2 del Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio y lo establecido en el Acuerdo 011 de mayo de 2014, Plan de Ordenamiento Territorial de Segunda Generación del municipio de Bucaramanga."
+        },
+        {
+          "id": "pagos-tercero-2",
+          "style": "p",
+          "text": "Que, ha transcurrido más de treinta (30) días hábiles desde la notificación del acto de viabilidad, sin que se haya radicado los soportes de pago exigidos para la continuidad del trámite, en consecuencia, y de conformidad con lo dispuesto en el artículo 2.2.6.1.2.3.1 del Decreto 1077 de 2015, al no haberse cumplido con la totalidad de los requisitos económicos dentro del término otorgado, la presente solicitud se entiende desistida."
+        }
+      ]
+    },
+    {
+      "id": "voluntario-segundo",
+      "title": "Solicitud de desistimiento",
+      "when": [
+        {
+          "motivo": "105"
+        }
+      ],
+      "parts": [
+        {
+          "id": "voluntario-segundo-1",
+          "style": "p",
+          "text": "Que el día {{fSolDesist}} mediante oficio {{oficioDesist}}, el solicitante elevó ante este Despacho la solicitud de desistimiento del proyecto Radicado bajo el No {{radicado}}."
+        },
+        {
+          "id": "voluntario-segundo-2",
+          "style": "p",
+          "text": "Que de conformidad con el artículo 2.2.6.1.2.3.4 del Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio, el solicitante de una licencia urbanística podrá desistir de la misma mientras no se haya expedido el acto administrativo mediante el cual se concede la licencia o se niegue la solicitud presentada."
+        }
+      ]
+    },
+    {
+      "id": "voluntario-tercero",
+      "title": "Sin acto que decida la solicitud",
+      "when": [
+        {
+          "motivo": "105"
+        }
+      ],
+      "parts": [
+        {
+          "id": "voluntario-tercero-1",
+          "style": "p",
+          "text": "Que a la fecha no se ha expedido acto administrativo por el cual se conceda o niegue la licencia objeto de estudio."
+        }
+      ]
+    }
+  ],
+  "resolutiveOpening": [
+    {
+      "style": "title",
+      "text": "PARTE RESOLUTIVA"
+    },
+    {
+      "style": "p",
+      "text": "En mérito de lo expuesto en la parte considerativa, el Curador Urbano Uno de Bucaramanga resuelve:"
+    }
+  ],
+  "articles": [
+    {
+      "id": "art1",
+      "title": "Artículo 1. Declara desistida",
+      "parts": [
+        {
+          "style": "p",
+          "when": [
+            {
+              "barrio": true
+            }
+          ],
+          "text": "**ARTÍCULO N° {{articulo}}.** Declarar DESISTIDA la solicitud de {{tipoModalidad}} presentada por {{solicitante}} identificado con el número de identificación {{docSolicitante}} en calidad de {{calidadSolicitante}}, para la obra que se desarrollaría en el predio localizado en la {{direccion}} barrio {{barrio|mayusculas}} del Municipio de {{curaduria.ciudad}}, identificado con folio de matrícula inmobiliaria {{matricula}} de la oficina de Instrumentos Públicos de {{curaduria.ciudad}} y número predial {{predialDes}}., de acuerdo con los anteriores considerandos."
+        },
+        {
+          "style": "p",
+          "when": [
+            {
+              "barrio": false
+            }
+          ],
+          "text": "**ARTÍCULO N° {{articulo}}.** Declarar DESISTIDA la solicitud de {{tipoModalidad}} presentada por {{solicitante}} identificado con el número de identificación {{docSolicitante}} en calidad de {{calidadSolicitante}}, para la obra que se desarrollaría en el predio localizado en la {{direccion}} del Municipio de {{curaduria.ciudad}}, identificado con folio de matrícula inmobiliaria {{matricula}} de la oficina de Instrumentos Públicos de {{curaduria.ciudad}} y número predial {{predialDes}}., de acuerdo con los anteriores considerandos."
+        }
+      ]
+    },
+    {
+      "id": "art2",
+      "title": "Artículo 2. Notificación",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Notificar el contenido de la presente resolución al solicitante y a cualquier persona que se haya hecho parte, en los términos del Decreto 1077 de 2015 y Ley 1437 de 2011."
+        },
+        {
+          "style": "p",
+          "text": "Parágrafo: Podrá notificarse por medio electrónico de existir autorización de conformidad con el artículo 67 de la ley 1437 de 2011- CPACA. De lo contrario se realizará conforme el procedimiento previsto en los artículos 67 y ss. de la Ley 1437 de 2011, es decir mediante citación para notificación personal y de no poder hacer la notificación personal al cabo de cinco (5) días del envío de la citación, se notificará por aviso de conformidad con el Art 69 ss. y concordantes de la ley ibídem."
+        }
+      ]
+    },
+    {
+      "id": "art3",
+      "title": "Artículo 3. Recurso de reposición",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Contra este acto administrativo procede el recurso de reposición ante el Curador Urbano que lo expidió para que lo aclare, modifique o revoque, dentro de los diez (10) días siguientes a la notificación, conforme a lo establecido en el artículo 2.2.6.1.2.3.1 del Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio, y los artículos 74 y siguientes de la Ley 1437 de 2011 - Código de Procedimiento Administrativo y de lo Contencioso Administrativo."
+        }
+      ]
+    },
+    {
+      "id": "art4",
+      "title": "Artículo 4. Retiro de documentos",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** El solicitante cuenta con treinta (30) días calendario, contados a partir de la fecha en que quede en firme el presente acto administrativo, para retirar los documentos que reposan en el expediente o para solicitar su traslado a otro en el evento que se radique una nueva solicitud ante el suscrito curador urbano."
+        }
+      ]
+    },
+    {
+      "id": "art5",
+      "title": "Artículo 5. Archivo",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Archivar el expediente de acuerdo a lo establecido en el artículo 2.2.6.1.2.3.1 del Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio, dando cumplimiento a lo dispuesto en el parágrafo 2 del artículo 8 del Acuerdo 009 del 19 de diciembre de 2018, expedido por el Consejo Directivo del Archivo General de la Nación Jorge Palacios Preciado “Los expedientes de los trámites desistidos no serán remitidos al archivo y permanecerán en los archivos de gestión durante treinta (30) días calendario, contados a partir de la fecha en que quede en firme el acto administrativo en que se declare el desistimiento y se notifique la situación al solicitante. Luego de este tiempo, serán devueltos al mismo, de acuerdo a lo estipulado en el artículo 17 de la ley 1755 de 2017. De no ser reclamados en este periodo, estos expedientes podrán ser eliminados, dejando constancia por medio de acta de eliminación de documentos”."
+        }
+      ]
+    },
+    {
+      "id": "art6",
+      "title": "Artículo 6. Vigencia del acto",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** La presente resolución rige a partir de su fecha de ejecutoria."
+        }
+      ]
+    }
+  ],
+  "closing": [
+    {
+      "style": "p",
+      "text": "Notifíquese y cúmplase. Expedida en Bucaramanga, el {{fRes}}",
+      "after": 20
+    },
+    {
+      "style": "signature",
+      "text": "**{{curador.tituloNombre}}**",
+      "after": 0
+    },
+    {
+      "style": "signature",
+      "text": "**Curador Urbano Uno de Bucaramanga**",
+      "after": 0
+    },
+    {
+      "style": "signatureSmall",
+      "text": "Proyectado: {{sistema.revisor}}",
+      "after": 0,
+      "system": "reviewerProjected"
+    },
+    {
+      "style": "signatureSmall",
+      "text": "Revisado por: Abg. {{abogadoRevisor|sinAbg}}",
+      "after": 0,
+      "system": "reviewerReviewed"
+    }
+  ]
+}

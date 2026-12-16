@@ -426,16 +426,42 @@ export function buildResolutive({ template, item, version, types, reso, legalRec
   };
 }
 
+/**
+ * Resolutive part of the desisted resolution. Its six articles are fixed texts of the template
+ * and only print typed data, so none of the licence checks of `buildResolutive` apply.
+ */
+export function buildDesistedResolutive({ officer }) {
+  return {
+    branch: 'desisted',
+    constructionArticles: [],
+    savedTextsKey: '',
+    parts: {},
+    showsTerm: false,
+    showsCurrentLicence: false,
+    property: null,
+    values: {
+      'curaduria.numero': officer.nomens,
+      'curaduria.ciudad': officer.city,
+      'curaduria.web': clean(officer.web).replace(/^https?:\/\//, ''),
+    },
+    notices: [],
+    blocking: [],
+  };
+}
+
+/** Branches whose articles have no technical tables. */
+const WITHOUT_TABLES = ['subdivision', 'desisted'];
+
 /** Only known after the technical tables are calculated. */
 export function technicalNotices(technical, branch) {
   if (!technical) return [];
   const notices = [];
-  if (branch === 'subdivision') {
+  if (WITHOUT_TABLES.includes(branch)) {
     // Its articles have no technical tables.
   } else if (technical.otherVersion) notices.push('Tablas técnicas: el Inf. Arq es de otra versión. No se imprimen sus tablas.');
   else if (!technical.hasAreas && !technical.hasDeterminants) notices.push('Tablas técnicas: no hay datos en Inf. Arq. El artículo 4 se imprime sin tablas.');
   else if (!technical.complete) notices.push(`Tablas técnicas: faltan en Inf. Arq ${technical.hasAreas ? 'los determinantes y normas' : 'las áreas'}. Solo se imprimen las disponibles.`);
-  if (branch !== 'subdivision') notices.push(...technical.warnings);
+  if (!WITHOUT_TABLES.includes(branch)) notices.push(...technical.warnings);
   if (!technical.reviewer) notices.push('Firma: el sistema no devolvió quién proyectó y revisó. Esas líneas no se imprimen.');
   return notices;
 }

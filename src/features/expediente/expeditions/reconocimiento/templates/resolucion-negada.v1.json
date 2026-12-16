@@ -1,0 +1,591 @@
+{
+  "id": "resolucion-negada",
+  "version": "1",
+  "name": "Resolución negada",
+  "model": "neg",
+  "resoKey": "resolucion_negada",
+  "resolutive": "desisted",
+  "reviewedBy": "abogadoRevisor",
+  "formFields": [
+    "abogadoRevisor"
+  ],
+  "fields": [
+    {
+      "key": "nRes",
+      "label": "N.º de resolución",
+      "type": "text"
+    },
+    {
+      "key": "fRes",
+      "label": "Fecha de la resolución",
+      "type": "date"
+    },
+    {
+      "key": "tipoModalidad",
+      "label": "Tipo y modalidad",
+      "type": "area",
+      "placeholder": "Escriba el tipo de actuación y su modalidad",
+      "help": "Se completa con el tipo y la modalidad del FUN 1 y puede editarse. Sale en el encabezado de todas las páginas, en el párrafo inicial («CONCEDE: un/una…») y en el artículo 1 («Conceder un/una…»): «un» para reconocimiento o intervención, «una» para licencia.",
+      "maxLength": 700,
+      "singleLine": true
+    },
+    {
+      "key": "radicado",
+      "label": "Radicado",
+      "type": "text"
+    },
+    {
+      "key": "abogadoRevisor",
+      "label": "Abogado revisor",
+      "type": "text",
+      "maxLength": 120,
+      "help": "Sale en la línea «Revisado por» de la firma."
+    },
+    {
+      "key": "solicitante",
+      "label": "Solicitante",
+      "type": "text"
+    },
+    {
+      "key": "docSolicitante",
+      "label": "Cédula o NIT del solicitante",
+      "type": "text"
+    },
+    {
+      "key": "calidadSolicitante",
+      "label": "Calidad del solicitante",
+      "type": "text"
+    },
+    {
+      "key": "direccion",
+      "label": "Nomenclatura",
+      "type": "text"
+    },
+    {
+      "key": "barrio",
+      "label": "Barrio",
+      "type": "text",
+      "fact": "filled",
+      "help": "Opcional. Si está vacío, el texto no menciona el barrio."
+    },
+    {
+      "key": "matricula",
+      "label": "Matrícula inmobiliaria",
+      "type": "text"
+    },
+    {
+      "key": "predialDes",
+      "label": "Número predial",
+      "type": "text"
+    },
+    {
+      "key": "descripcionProyecto",
+      "label": "Descripción del proyecto",
+      "type": "area",
+      "trimEnd": true,
+      "placeholder": "Descripción del proyecto según el revisor arquitectónico",
+      "help": "Sale en negrilla y entre comillas en el considerando de revisión."
+    },
+    {
+      "key": "textoGdt",
+      "label": "Texto del informe de Planeación (GDT)",
+      "type": "area",
+      "placeholder": "Que dentro del expediente se evidencia documento identificado con el consecutivo…",
+      "help": "Cada línea sale como un párrafo. Si no hay informe de Planeación, elimine este considerando."
+    },
+    {
+      "key": "analisis",
+      "label": "Análisis del caso",
+      "type": "area",
+      "help": "Sale en negrilla. Cada línea sale como un párrafo."
+    },
+    {
+      "key": "an1",
+      "label": "Circunstancias del inmueble",
+      "type": "area",
+      "trimEnd": false,
+      "defaultText": "Que tales circunstancias permiten establecer que lo existente en el inmueble no puede ser considerado, para efectos del presente trámite, como una edificación preexistente susceptible de reconocimiento, en los términos establecidos por el ordenamiento urbanístico, pues las condiciones observadas corresponden a una obra que se encontraba activa y respecto de la cual se reportó la ejecución de una construcción nueva, situación que resulta incompatible con la naturaleza y finalidad del mecanismo excepcional de reconocimiento de edificaciones."
+    },
+    {
+      "key": "an2",
+      "label": "Artículo 2.2.6.4.1.1",
+      "type": "area",
+      "trimEnd": false,
+      "defaultText": "Que el artículo 2.2.6.4.1.1 del Decreto 1077 de 2015, que regula el reconocimiento de la existencia de edificaciones, establece las condiciones bajo las cuales procede dicha actuación, en concordancia con lo dispuesto en el artículo 6 de la Ley 1848 de 2017, normas que deben ser interpretadas de manera armónica con las disposiciones urbanísticas aplicables al inmueble."
+    },
+    {
+      "key": "an3",
+      "label": "Requisitos no acreditados",
+      "type": "area",
+      "trimEnd": false,
+      "defaultText": "Que, de conformidad con las disposiciones citadas, el reconocimiento de la existencia de una edificación exige que se trate de una construcción respecto de la cual se encuentre acreditada su existencia en las condiciones y durante el término establecido por la normativa aplicable, circunstancia que no se encuentra acreditada en el presente trámite, pues de la información obrante y de las condiciones físicas reportadas se desprende que la construcción actualmente existente corresponde, al menos en parte, a una obra nueva ejecutada con posterioridad, sin que se encuentre demostrada la antigüedad mínima requerida para acceder al reconocimiento."
+    },
+    {
+      "key": "an4",
+      "label": "Artículo 471 del POT",
+      "type": "area",
+      "trimEnd": false,
+      "defaultText": "Que, adicionalmente, el artículo 471 del Acuerdo Municipal No. 011 de 2014 – Plan de Ordenamiento Territorial de Bucaramanga, establece las condiciones urbanísticas aplicables al reconocimiento de edificaciones, las cuales deben ser observadas conjuntamente con las disposiciones nacionales que regulan dicha actuación."
+    },
+    {
+      "key": "an5",
+      "label": "Consecuencia (antes del radicado)",
+      "type": "area",
+      "trimEnd": true,
+      "defaultText": "Que, en consecuencia, al no encontrarse acreditados los presupuestos fácticos y jurídicos necesarios para el reconocimiento de la existencia de la edificación, particularmente por cuanto la construcción observada no corresponde a una edificación preexistente susceptible de reconocimiento, se evidencia la ejecución de obra nueva y no se encuentra acreditada la antigüedad exigida por la normativa aplicable, resulta jurídicamente improcedente acceder a la solicitud de reconocimiento presentada bajo el radicado"
+    },
+    {
+      "key": "an6",
+      "label": "Razones (antes del tipo y radicado)",
+      "type": "area",
+      "trimEnd": true,
+      "defaultText": "Que, por las razones expuestas, esta Curaduría Urbana encuentra que NO se cumplen los requisitos establecidos en el Decreto 1077 de 2015, la Ley 1848 de 2017 y el Acuerdo Municipal No. 011 de 2014 – POT de Bucaramanga, para el reconocimiento de la existencia de la edificación objeto del trámite, razón por la cual se procederá a negar la solicitud de"
+    },
+    {
+      "key": "an7",
+      "label": "Cierre",
+      "type": "area",
+      "trimEnd": false,
+      "defaultText": "Por lo anterior, habrá de negarse la solicitud, sin perjuicio de que en algún momento el solicitante pueda obtener el reconocimiento en virtud a una orden judicial o administrativa."
+    }
+  ],
+  "derived": {},
+  "styles": {
+    "p": {
+      "reset": true
+    },
+    "title": {
+      "reset": true,
+      "size": 12,
+      "bold": true,
+      "underline": true,
+      "align": "center",
+      "keep": true
+    },
+    "officer": {
+      "reset": true,
+      "size": 14,
+      "bold": true,
+      "align": "center"
+    },
+    "call": {
+      "reset": true,
+      "size": 7,
+      "bold": true,
+      "align": "center"
+    },
+    "alpha": {
+      "level": 1,
+      "marker": "{a1}.",
+      "markerAt": 1.61,
+      "textAt": 7.97
+    },
+    "alphaBody": {
+      "textAt": 7.97
+    },
+    "alphaSub": {
+      "level": 2,
+      "inlineMarker": "{a1}.{2} ",
+      "textAt": 7.97
+    },
+    "section": {
+      "level": 1,
+      "marker": "{1}.",
+      "markerAt": 0,
+      "textAt": 6.36,
+      "keep": true
+    },
+    "sectionBold": {
+      "level": 1,
+      "marker": "{1}.",
+      "markerBold": true,
+      "markerAt": 0,
+      "textAt": 6.36,
+      "keep": true
+    },
+    "sectionBody": {
+      "textAt": 6.36
+    },
+    "clause": {
+      "level": 2,
+      "marker": "{1}.{2}",
+      "markerAt": 6.36,
+      "textAt": 12.71
+    },
+    "clauseBold": {
+      "level": 2,
+      "marker": "{1}.{2}",
+      "markerBold": true,
+      "markerAt": 6.36,
+      "textAt": 12.71
+    },
+    "clauseDot": {
+      "level": 2,
+      "marker": "{1}.{2}.",
+      "markerBold": true,
+      "markerAt": 6.36,
+      "textAt": 12.71
+    },
+    "clauseBody": {
+      "textAt": 12.5
+    },
+    "duty": {
+      "level": 3,
+      "marker": "{3}.",
+      "markerAt": 12.5,
+      "textAt": 18.85
+    },
+    "dutyBody": {
+      "textAt": 18.63
+    },
+    "numbered": {
+      "level": 1,
+      "marker": "{1}.",
+      "markerAt": 12.5,
+      "textAt": 18.85
+    },
+    "signature": {
+      "reset": true
+    },
+    "signatureSmall": {
+      "reset": true,
+      "innerSize": 7
+    },
+    "pBold": {
+      "reset": true,
+      "bold": true
+    }
+  },
+  "header": {
+    "type": "Tipo y modalidad de solicitud urbanística",
+    "stateLabel": "Estado",
+    "act": "{{tipoModalidad}}",
+    "state": "NEGADA",
+    "resolution": "RESOLUCIÓN {{nRes|corto}} DEL {{fRes|mayusculas}}",
+    "id": "ID {{radicado}}",
+    "pot": "Conforme al\nPOT {{pot}}",
+    "numberLabel": "Número único de radicación"
+  },
+  "opening": [
+    {
+      "style": "officer",
+      "text": "{{curador.cargo}}",
+      "after": 0
+    },
+    {
+      "style": "officer",
+      "text": "{{curador.tituloNombre}}",
+      "after": 0
+    },
+    {
+      "style": "call",
+      "text": "{{curador.nombramiento}}",
+      "split": true,
+      "after": 0,
+      "afterLast": 4.26
+    },
+    {
+      "style": "p",
+      "text": "El curador urbano uno de Bucaramanga **{{curador.nombre}}** en uso de sus facultades legales, derivadas de los actos de posesión y nombramiento y de las facultades legales conferidas por las leyes: Ley 9 de 1989; Ley 388 de 1997; Ley 400 de 1997, Ley 810 de 2003, Ley 1796 de 2016; los decretos nacionales: Decreto 1077 de 2015 y sus decretos modificatorios que reglamenta el sector de vivienda, ciudad y territorio y en particular aquellos que establecen las condiciones para el estudio y expedición de las licencias urbanísticas; Decreto 926 de 2010 y sus decretos modificatorios del Reglamento Colombiano de Construcción Sismo resistente NSR-10 y el Acuerdo Municipal 011 de 2014 mediante el cual se adoptó el POT del municipio de Bucaramanga, **NIEGA** la solicitud de **{{tipoModalidad}}**, decisión soportada en los siguientes elementos:",
+      "after": 4.82
+    },
+    {
+      "style": "title",
+      "text": "PARTE CONSIDERATIVA",
+      "after": 4.81
+    }
+  ],
+  "blockLead": "**{{ordinal}}:** ",
+  "considerandos": [
+    {
+      "id": "radicacion",
+      "title": "Radicación y predio",
+      "controls": [
+        {
+          "field": "barrio"
+        }
+      ],
+      "parts": [
+        {
+          "id": "radicacion-1",
+          "style": "p",
+          "text": "Que {{solicitante}} identificado con el número de identificación {{docSolicitante}} en calidad de {{calidadSolicitante}}, presentó solicitud de {{tipoModalidad}}, para el predio localizado en la {{direccion}} barrio {{barrio|mayusculas}} del Municipio de {{curaduria.ciudad}}, con folio de matrícula inmobiliaria {{matricula}} de la oficina de Instrumentos Públicos de {{curaduria.ciudad}} y número predial {{predialDes}}.",
+          "when": [
+            {
+              "barrio": true
+            }
+          ]
+        },
+        {
+          "id": "radicacion-1-sin-barrio",
+          "style": "p",
+          "text": "Que {{solicitante}} identificado con el número de identificación {{docSolicitante}} en calidad de {{calidadSolicitante}}, presentó solicitud de {{tipoModalidad}}, para el predio localizado en la {{direccion}} del Municipio de {{curaduria.ciudad}}, con folio de matrícula inmobiliaria {{matricula}} de la oficina de Instrumentos Públicos de {{curaduria.ciudad}} y número predial {{predialDes}}.",
+          "variant": true,
+          "when": [
+            {
+              "barrio": false
+            }
+          ],
+          "requires": "radicacion-1"
+        }
+      ]
+    },
+    {
+      "id": "revision",
+      "title": "Revisión del proyecto",
+      "parts": [
+        {
+          "id": "revision-1",
+          "style": "p",
+          "text": "Que el proyecto objeto de la solicitud fue revisado de acuerdo con la normatividad vigente, desde el punto de vista jurídico, estructural y arquitectónico por el equipo técnico y Jurídico del Curador Urbano Uno de Bucaramanga evidenciándose que, de conformidad con los documentos técnicos aportados y de acuerdo con el revisor arquitectónico se solicita el “**{{descripcionProyecto}}.**”"
+        }
+      ]
+    },
+    {
+      "id": "gdt",
+      "title": "Informe de Planeación (GDT)",
+      "parts": [
+        {
+          "id": "gdt-1",
+          "style": "p",
+          "text": "{{textoGdt}}",
+          "split": true
+        }
+      ]
+    },
+    {
+      "id": "negacion",
+      "title": "Normas del reconocimiento y la licencia",
+      "parts": [
+        {
+          "id": "negacion-1",
+          "style": "p",
+          "text": "Que el trámite de Reconocimiento de Edificación y de licencia de construcción se encuentra determinado en el artículo No 2.2.6.4.1.1. del Decreto Nacional 1077 de 2015,"
+        },
+        {
+          "id": "negacion-2",
+          "style": "p",
+          "text": "**ARTÍCULO 2.2.6.4.1.1 Ámbito de aplicación.** El reconocimiento de edificaciones por parte del curador urbano o la autoridad municipal o distrital competente para expedir licencias de construcción, procederá respecto de desarrollos arquitectónicos que se ejecutaron sin obtener la respectiva licencia.",
+          "after": 0
+        },
+        {
+          "id": "negacion-3",
+          "style": "p",
+          "text": "El reconocimiento de la existencia de edificaciones ++**se podrá adelantar**++ (i) siempre que se cumpla con el uso previsto por las normas urbanísticas vigentes y, (ii) ++**que la edificación se haya concluido cómo mínimo cinco (5) años antes de la entrada en vigencia de la Ley 1848 de 2017.**++ Este término no aplicará en aquellos casos en que el solicitante deba obtener el reconocimiento por orden judicial o administrativa. La negrita y subrayado es mío. (…) (negrita y subrayado fuera de texto original)",
+          "after": 0
+        },
+        {
+          "id": "negacion-4",
+          "style": "p",
+          "text": "Por su parte, en lo que corresponde con la licencia de construcción contempla,",
+          "after": 0
+        },
+        {
+          "id": "negacion-5",
+          "style": "p",
+          "text": "**ARTÍCULO 2.2.6.1.2.1.11** Documentos adicionales para la licencia de construcción. Cuando se trate de licencia de construcción, además de los requisitos señalados en el artículo 2.2.6.1.2.1.7 del presente decreto, se deberán aportar los siguientes documentos:",
+          "after": 0
+        },
+        {
+          "id": "negacion-6",
+          "style": "p",
+          "text": "Si la solicitud de licencia se presenta ante una autoridad distinta a la que otorgó la licencia original, se adjuntarán las licencias anteriores, o el instrumento que hiciera sus veces junto con sus respectivos planos. ++**Cuando estas no existan, se deberá gestionar el reconocimiento de la existencia de edificaciones**++ regulado por el Capítulo 4 del Título 6 del presente decreto. (…)(negrita y subrayado fuera de texto original)",
+          "after": 0
+        },
+        {
+          "id": "negacion-7",
+          "style": "p",
+          "text": "**ARTÍCULO 2.2.6.1.1.1 Licencia urbanística.** Para adelantar obras de construcción, ampliación, modificación, adecuación, reforzamiento estructural, restauración, reconstrucción, cerramiento y demolición de edificaciones, y de urbanización, parcelación, loteo o subdivisión de predios localizados en terrenos urbanos, de expansión urbana y rurales, ++**se requiere de manera previa a su ejecución la obtención de la licencia urbanística correspondiente**++. Igualmente se requerirá licencia para la ocupación del espacio público con cualquier clase de amueblamiento o para la intervención del mismo salvo que la ocupación u obra se ejecute en cumplimiento de las funciones de las entidades públicas competentes. (negrita y subrayado fuera de texto original)",
+          "after": 0
+        },
+        {
+          "id": "negacion-8",
+          "style": "p",
+          "text": "La licencia urbanística es el acto administrativo de carácter particular y concreto, expedido por el curador urbano o la autoridad municipal o distrital competente, por medio del cual se autoriza específicamente a adelantar obras de urbanización y parcelación de predios, de construcción, ampliación, modificación, adecuación, reforzamiento estructural, restauración, reconstrucción, cerramiento y demolición de edificaciones, de intervención y ocupación del espacio público, y realizar el loteo o subdivisión de predios. (…)",
+          "after": 0
+        },
+        {
+          "id": "negacion-9",
+          "style": "p",
+          "text": "**ARTÍCULO 2.2.6.1.1.7 Licencia de construcción y sus modalidades.** Es la ++**autorización previa**++ para desarrollar edificaciones, áreas de circulación y zonas comunales en uno o varios predios, de conformidad con lo previsto en el Plan de Ordenamiento Territorial, los instrumentos que lo desarrollen y complementen, los Planes Especiales de Manejo y Protección de Bienes de Interés Cultural, y demás normatividad que regule la materia. En las licencias de construcción se concretarán de manera específica los usos, edificabilidad, volumetría, accesibilidad y demás aspectos técnicos aprobados para la respectiva edificación. Son modalidades de la licencia de construcción las siguientes (…)(negrita y subrayado fuera de texto original)",
+          "after": 0
+        },
+        {
+          "id": "negacion-10",
+          "style": "p",
+          "text": "**Ampliación.** Es la autorización para incrementar el área construida de una edificación existente, entendiéndose por área construida la parte edificada que corresponde a la suma de las superficies de los pisos, excluyendo azoteas y áreas sin cubrir o techar. La edificación que incremente el área construida podrá aprobarse adosada o aislada de la construcción existente, pero en todo caso, la sumatoria de ambas debe circunscribirse al potencial de construcción permitido para el predio o predios objeto de la licencia según lo definido en las normas urbanísticas.",
+          "after": 0
+        },
+        {
+          "id": "negacion-11",
+          "style": "p",
+          "text": "**Modificación.** Es la autorización para variar el diseño arquitectónico o estructural de una edificación existente, sin incrementar su área construida."
+        }
+      ]
+    },
+    {
+      "id": "analisis",
+      "title": "Análisis del proyecto",
+      "parts": [
+        {
+          "id": "analisis-caso",
+          "style": "pBold",
+          "split": true,
+          "text": "{{analisis}}"
+        },
+        {
+          "id": "analisis-circunstancias",
+          "style": "p",
+          "text": "{{an1}}"
+        },
+        {
+          "id": "analisis-norma",
+          "style": "p",
+          "text": "{{an2}}"
+        },
+        {
+          "id": "analisis-requisitos",
+          "style": "p",
+          "text": "{{an3}}"
+        },
+        {
+          "id": "analisis-pot",
+          "style": "p",
+          "text": "{{an4}}"
+        },
+        {
+          "id": "analisis-consecuencia",
+          "style": "p",
+          "text": "{{an5}} {{radicado}}."
+        },
+        {
+          "id": "analisis-razones",
+          "style": "p",
+          "text": "{{an6}} **{{tipoModalidad}} No. {{radicado}}**."
+        },
+        {
+          "id": "analisis-cierre",
+          "style": "p",
+          "text": "{{an7}}"
+        }
+      ]
+    }
+  ],
+  "resolutiveOpening": [
+    {
+      "style": "title",
+      "text": "PARTE RESOLUTIVA"
+    },
+    {
+      "style": "p",
+      "text": "En mérito de lo expuesto en la parte considerativa, el curador urbano uno de Bucaramanga resuelve:"
+    }
+  ],
+  "articles": [
+    {
+      "id": "art1",
+      "title": "Artículo 1. Niega",
+      "parts": [
+        {
+          "style": "p",
+          "when": [
+            {
+              "barrio": true
+            }
+          ],
+          "text": "**ARTÍCULO N° {{articulo}}. NEGAR** la solicitud de **{{tipoModalidad}}** para el predio localizado en la **{{direccion}} barrio {{barrio|mayusculas}}** del Municipio de Bucaramanga, con folio de matrícula inmobiliaria **{{matricula}}** de la oficina de Instrumentos Públicos de Bucaramanga y número predial **{{predialDes}}**, solicitada por **{{solicitante}}** identificado con el número de identificación **{{docSolicitante}}** en calidad de {{calidadSolicitante}}, de acuerdo con los anteriores considerandos."
+        },
+        {
+          "style": "p",
+          "when": [
+            {
+              "barrio": false
+            }
+          ],
+          "text": "**ARTÍCULO N° {{articulo}}. NEGAR** la solicitud de **{{tipoModalidad}}** para el predio localizado en la **{{direccion}}** del Municipio de Bucaramanga, con folio de matrícula inmobiliaria **{{matricula}}** de la oficina de Instrumentos Públicos de Bucaramanga y número predial **{{predialDes}}**, solicitada por **{{solicitante}}** identificado con el número de identificación **{{docSolicitante}}** en calidad de {{calidadSolicitante}}, de acuerdo con los anteriores considerandos."
+        }
+      ]
+    },
+    {
+      "id": "art2",
+      "title": "Artículo 2. Notificaciones",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Librar las siguientes notificaciones personales."
+        },
+        {
+          "style": "p",
+          "text": "**NOTIFICAR** personalmente a los solicitantes o su autorizado/apoderado para notificarse, del contenido de la presente resolución."
+        },
+        {
+          "style": "p",
+          "text": "**NOTIFICAR** personalmente a cualquier persona que se hubiere hecho parte dentro del trámite, en los términos del Decreto ibídem."
+        },
+        {
+          "style": "p",
+          "text": "Parágrafo. Podrá notificarse por medio electrónico de existir autorización, de conformidad con el artículo 67 de la ley 1437 de 2011- CPACA, de no poder hacerse de esta forma se realizará conforme el procedimiento previsto en los artículos 67 y ss. de la Ley 1437 de 2011, es decir mediante citación para notificación personal y de no poder hacer la notificación personal al cabo de cinco (5) días del envío de la citación, se notificará por aviso de conformidad con el Art 69 ss. y concordantes de la ley ibídem."
+        }
+      ]
+    },
+    {
+      "id": "art3",
+      "title": "Artículo 3. Recursos",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Contra este acto administrativo proceden los recursos de reposición ante el Curador Urbano que lo expidió y de apelación ante la Secretaría de Planeación, para que lo aclare, modifique o revoque; El recurso de apelación podrá interponerse directamente, o como subsidiario del de reposición, dentro de los diez (10) días siguientes a la notificación, conforme a lo establecido en el artículo 2.2.6.1.2.3.9 del Decreto 1077 de 2015 y los artículos 74 y siguientes de la Ley 1437 de 2011."
+        }
+      ]
+    },
+    {
+      "id": "art4",
+      "title": "Artículo 4. Informar",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** Una vez en firme el presente acto administrativo, INFORMAR a la curadora urbana dos de Bucaramanga, a la Secretaría de Planeación Municipal, al inspector de policía urbano (Secretaría del interior) el contenido del mismo, en los términos del artículo 2.2.6.1.2.3.11. del Decreto 1077 de 2015."
+        }
+      ]
+    },
+    {
+      "id": "art5",
+      "title": "Artículo 5. Vigencia del acto",
+      "parts": [
+        {
+          "style": "p",
+          "text": "**ARTÍCULO N° {{articulo}}.** La presente resolución rige a partir de su fecha de ejecutoria."
+        }
+      ]
+    }
+  ],
+  "closing": [
+    {
+      "style": "p",
+      "text": "Notifíquese y cúmplase. Expedida en Bucaramanga, el {{fRes}}",
+      "after": 20
+    },
+    {
+      "style": "signature",
+      "text": "**{{curador.tituloNombre}}**",
+      "after": 0
+    },
+    {
+      "style": "signature",
+      "text": "**Curador Urbano Uno de Bucaramanga**",
+      "after": 0
+    },
+    {
+      "style": "signatureSmall",
+      "text": "Proyectado: {{sistema.revisor}}",
+      "after": 0,
+      "system": "reviewerProjected"
+    },
+    {
+      "style": "signatureSmall",
+      "text": "Revisado por: Abg. {{abogadoRevisor|sinAbg}}",
+      "after": 0,
+      "system": "reviewerReviewed"
+    }
+  ]
+}

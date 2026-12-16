@@ -6,42 +6,45 @@ import { infoCud } from '@/shared/config/jsons/vars';
 import { swalClose, swalConfirm, swalError, swalInfo, swalProgressPDF, swalSuccess, swalUpdateProgress } from '@/shared/utils/swalAdapter';
 import FUN_SERVICE from '../../api/fun.service';
 import EXP_RES_2 from '../exp_res_2.component';
-import { downloadRecognitionPdf, fetchTechnicalTables, isNumberTaken, ownedSnapshot, saveResolution } from './api';
+import { downloadRecognitionPdf, fetchLegalReviewers, fetchTechnicalTables, isNumberTaken, ownedSnapshot, saveResolution } from './api';
 import { buildPeople, buildSources } from './autofill';
 import { buildRecognitionDocument } from './buildDocument';
 import { RECOGNITION_MODEL, requestTypes } from './eligibility';
 import { AUTHENTICITY_OPTIONS, measureHeader, PAGE_SIZE_OPTIONS, recognitionMargins, SIGNATURE_OPTIONS } from './layout';
 import RecognitionField from './RecognitionField';
 import RecognitionSection from './RecognitionSection';
-import { buildResolutive, resolutiveSnapshot, technicalNotices } from './resolutive';
+import { buildDesistedResolutive, buildResolutive, resolutiveSnapshot, technicalNotices } from './resolutive';
 import { fingerprint, formatLongDate } from './format';
-import { addFreeText, buildSections, confirmSection, createDraft, editFreeText, getBlock, IDENTITY_KEYS, isBlockIncluded, isPartSelected, listPending, moveFreeText, parseStoredJson, removeFreeText, RESO_KEY, resolveFields, restoreBlock, templateFor, typedAct, usesLicenceWording, withSourceAct } from './state';
-import { DEFAULT_TEMPLATE } from './templates';
+import { addFreeText, buildSections, confirmSection, createDraft, editFreeText, getBlock, IDENTITY_KEYS, isBlockIncluded, isPartSelected, legacyValues, listPending, moveFreeText, parseStoredJson, removeFreeText, resolveFields, restoreBlock, templateFor, typedAct, usesLicenceWording, withFieldFacts, withSourceAct } from './state';
+import { defaultTemplateFor } from './templates';
 import './recognition.css';
 
-function readRecord(expedition) {
+function readRecord(expedition, model) {
   try {
-    return readValidRecord(expedition);
+    return readValidRecord(expedition, model);
   } catch (error) {
     logError('ui_load_failed', error, { module: 'recognition_resolution_read' });
     return { template: null, unknownTemplate: 'datos guardados que no se pueden leer' };
   }
 }
 
-function readValidRecord(expedition) {
+/** Each model keeps its draft under the key of its own template, so they never mix. */
+function readValidRecord(expedition, model) {
   const reso = parseStoredJson(expedition.reso);
-  const template = templateFor(reso[RESO_KEY]);
+  const resoKey = defaultTemplateFor(model).resoKey;
+  const saved = reso[resoKey];
+  const template = templateFor(saved, model);
   return {
     template,
-    unknownTemplate: template ? '' : `${String(reso[RESO_KEY]?.templateId ?? '') || 'sin identificador'}, versión ${String(reso[RESO_KEY]?.templateVersion ?? '') || 'sin número'}`,
-    draft: template ? createDraft(template, reso[RESO_KEY]) : null,
+    unknownTemplate: template ? '' : `${String(saved?.templateId ?? '') || 'sin identificador'}, versión ${String(saved?.templateVersion ?? '') || 'sin número'}`,
+    draft: template ? createDraft(template, saved) : null,
     identity: { nRes: expedition.id_public || '', fRes: reso.date || '' },
     pot: reso.pot || infoCud.pot,
     // Issued with the previous format: a number or a date is saved, but no data of this format.
-    issuedBefore: !reso[RESO_KEY] && Boolean(expedition.id_public || reso.date),
+    issuedBefore: !saved && Boolean(expedition.id_public || reso.date),
     reso,
     systemSnapshot: resolutiveSnapshot(reso),
-    snapshot: ownedSnapshot(expedition),
+    snapshot: ownedSnapshot(expedition, resoKey),
   };
 }
 
@@ -80,14 +83,18 @@ function usePageScale() {
   return { scale, previewRef };
 }
 
-/** Mount with key={currentRecord.id}: the draft belongs to a single expedition. */
-export default function RecognitionPanel(props) {
-  const initial = useMemo(() => readRecord(props.currentRecord), [props.currentRecord]);
+/**
+ * Mount with key={currentRecord.id} and one panel per model: the draft belongs to a single
+ * expedition and model. `model` is 'open' (general format) or 'des' (desisted resolution).
+ */
+export default function RecognitionPanel({ model = RECOGNITION_MODEL, ...props }) {
+  const initial = useMemo(() => readRecord(props.currentRecord, model), [props.currentRecord, model]);
+  const current = defaultTemplateFor(model);
   if (!initial.template) {
     return (
       <div role="alert" className="my-3 rounded-lg border border-warning/40 bg-warning/10 p-4 text-start text-sm">
         Esta resolución usa una plantilla que no está disponible en esta versión de la aplicación ({initial.unknownTemplate}).
-        No se puede editar ni generar con otra plantilla. Actualice la aplicación (plantilla disponible: {DEFAULT_TEMPLATE.id}, versión {DEFAULT_TEMPLATE.version}).
+        No se puede editar ni generar con otra plantilla. Actualice la aplicación (plantilla disponible: {current.id}, versión {current.version}).
       </div>
     );
   }
@@ -145,20 +152,34 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
     setTechnical(null);
   }, [currentItem]);
 
+  // The desisted resolution suggests the lawyer of the legal review of this version.
+  const [legalRows, setLegalRows] = useState([]);
+  const needsReviewer = Boolean(template.reviewedBy);
+  useEffect(() => {
+    if (!active || !needsReviewer) return undefined;
+    let current = true;
+    fetchLegalReviewers(currentItem.id)
+      .then((rows) => { if (current) setLegalRows(rows); })
+      .catch((error) => logError('ui_load_failed', error, { module: 'recognition_resolution_reviewer' }));
+    return () => { current = false; };
+  }, [active, needsReviewer, currentItem.id]);
   const sources = useMemo(
-    () => buildSources({ item: currentItem, version, types, expedition: currentRecord, overrides: storedDraft.overrides }),
-    [currentItem, version, types, currentRecord, storedDraft.overrides],
+    () => buildSources({ item: currentItem, version, types, expedition: currentRecord, overrides: storedDraft.overrides, legalRows }),
+    [currentItem, version, types, currentRecord, storedDraft.overrides, legalRows],
   );
   const sourceAct = sources.tipoModalidad?.value;
-  const draft = useMemo(() => withSourceAct(storedDraft, sourceAct), [storedDraft, sourceAct]);
+  const actDraft = useMemo(() => withSourceAct(storedDraft, sourceAct), [storedDraft, sourceAct]);
   const people = useMemo(() => buildPeople(currentItem), [currentItem]);
-  const fields = useMemo(() => resolveFields(template, draft, sources, identity), [template, draft, sources, identity]);
+  const fields = useMemo(() => resolveFields(template, actDraft, sources, identity), [template, actDraft, sources, identity]);
+  // Fields such as the reason of the desisted resolution choose which texts are printed.
+  const draft = useMemo(() => withFieldFacts(actDraft, template, fields), [actDraft, template, fields]);
+  const isDesisted = template.resolutive === 'desisted';
   // The property printed by the considerandos is compared with the one in article 1.
   const propertyBlock = template.blocksById.get('radicacion');
-  const printsProperty = draft.order.includes(propertyBlock.id) && isBlockIncluded(draft, propertyBlock) && isPartSelected(draft, propertyBlock.parts[0]);
-  const [predial, matricula, direccion, barrio] = ['predial', 'matricula', 'direccion', 'barrio'].map((key) => fields[key].value);
+  const printsProperty = !isDesisted && draft.order.includes(propertyBlock.id) && isBlockIncluded(draft, propertyBlock) && isPartSelected(draft, propertyBlock.parts[0]);
+  const [predial, matricula, direccion, barrio] = ['predial', 'matricula', 'direccion', 'barrio'].map((key) => fields[key]?.value);
   const licence = usesLicenceWording(draft);
-  const resolutive = useMemo(() => buildResolutive({
+  const resolutive = useMemo(() => (isDesisted ? buildDesistedResolutive({ officer: infoCud }) : buildResolutive({
     template,
     item: currentItem,
     version,
@@ -169,7 +190,7 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
     officer: infoCud,
     licence,
     considerando: printsProperty ? { predial, matricula, direccion, barrio } : null,
-  }), [template, currentItem, version, types, initial.reso, legalRecord, people, licence, printsProperty, predial, matricula, direccion, barrio]);
+  })), [isDesisted, template, currentItem, version, types, initial.reso, legalRecord, people, licence, printsProperty, predial, matricula, direccion, barrio]);
   const { showsTerm, showsCurrentLicence } = resolutive;
   const sections = useMemo(
     () => buildSections(template, draft, fields, { types, showsTerm, showsCurrentLicence }),
@@ -188,6 +209,7 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
     flagged.length > 0 && `El numeral 1.1 no incluye F. Solo reconocimiento, elimine si no aplica: ${flagged.map((section) => section.title).join('; ')}.`,
   ].filter(Boolean);
   const notices = [...typeNotices, ...resolutive.notices, ...technicalNotices(technical, resolutive.branch)];
+  const shownBlocks = sections.filter((section) => section.block).map((section) => section.id);
   const requiredCount = useMemo(() => new Set(sections.flatMap((section) => section.required)).size, [sections]);
   const pendingFields = new Set(pending.filter((entry) => entry.key).map((entry) => entry.key)).size;
   const completed = Math.max(0, requiredCount - pendingFields);
@@ -253,16 +275,17 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
     },
     editText: (blockId, id, text) => updateDraft((current) => editFreeText(current, blockId, id, text)),
     // The wording decides which texts are printed, so the move needs the automatic act too.
-    moveText: (block, id, step) => updateDraft((current) => moveFreeText(withSourceAct(current, sourceAct), block, id, step)),
+    moveText: (block, id, step) => updateDraft((current) => moveFreeText({ ...withSourceAct(current, sourceAct), facts: draft.facts }, block, id, step)),
     removeText,
     confirm: (section) => updateDraft((current) => confirmSection(current, section, fields)),
     add: addBlock,
     remove: removeBlock,
+    // Swaps with the next considerando on screen; those hidden by the reason are skipped.
     move: (id, step) => updateDraft((current) => {
+      const target = shownBlocks[shownBlocks.indexOf(id) + step];
+      if (!target) return current;
       const order = [...current.order];
-      const from = order.indexOf(id);
-      const to = from + step;
-      if (to < 0 || to >= order.length) return current;
+      const [from, to] = [order.indexOf(id), order.indexOf(target)];
       [order[from], order[to]] = [order[to], order[from]];
       return { ...current, order };
     }),
@@ -345,8 +368,8 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
   };
 
   const save = async ({ issue = false } = {}) => {
-    const stored = await saveResolution({ item: currentItem, expeditionId: currentRecord.id, baseline, systemBaseline: initial.systemSnapshot, template, draft, identity, pot: initial.pot, issue });
-    const saved = readRecord({ ...currentRecord, ...stored });
+    const stored = await saveResolution({ item: currentItem, expeditionId: currentRecord.id, baseline, systemBaseline: initial.systemSnapshot, template, draft, identity, pot: initial.pot, issue, legacy: legacyValues(template, fields) });
+    const saved = readRecord({ ...currentRecord, ...stored }, template.model);
     setIdentity(saved.identity);
     setBaseline(saved.snapshot);
     setDirty(false);
@@ -464,7 +487,7 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
       logError('ui_action_failed', error, { module: 'recognition_resolution_pdf_after_save' });
       swalError({
         title: 'SE GUARDÓ, PERO NO SE GENERÓ EL PDF',
-        text: `La resolución ${identity.nRes} del expediente ${currentItem.id_public} quedó guardada como OTORGADA, pero no se generó el PDF. Abra el expediente y use DESCARGAR PDF de nuevo. ${error.response?.data?.message || error.message || ''}`.trim(),
+        text: `La resolución ${identity.nRes} del expediente ${currentItem.id_public} quedó guardada como ${template.header.state}, pero no se generó el PDF. Abra el expediente y use DESCARGAR PDF de nuevo. ${error.response?.data?.message || error.message || ''}`.trim(),
         icon: 'warning',
       });
       return;
@@ -507,8 +530,8 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
       template={template}
       draft={draft}
       missingCount={pending.filter((entry) => entry.sectionId === section.id && !entry.id.startsWith('rec-confirm-')).length}
-      position={draft.order.indexOf(section.id)}
-      total={draft.order.length}
+      position={shownBlocks.indexOf(section.id)}
+      total={shownBlocks.length}
       disabled={isBusy}
       actions={actions}
       renderField={(key) => (
@@ -527,11 +550,11 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
     >
       {section.id === 'header' && (
         <div className="rp-grid-fields">
-          <p className="rp-note rp-wide" role="status">
+          {!isDesisted && <p className="rp-note rp-wide" role="status">
             {!typedAct(draft) && 'Redacción: la del modelo, con licencia. Se define cuando «Tipo y modalidad» tenga texto.'}
             {typedAct(draft) && licence && 'Redacción con licencia: el texto menciona «licencia».'}
             {typedAct(draft) && !licence && 'Redacción sin licencia: el texto no menciona «licencia».'}
-          </p>
+          </p>}
           <div>
             <label htmlFor="rec-authenticity" className="rp-label">Autenticidad</label>
             <select id="rec-authenticity" className="rp-control" value={draft.authenticity} disabled={isBusy} onChange={(event) => updateDraft((current) => ({ ...current, authenticity: event.target.value }))}>
@@ -582,7 +605,7 @@ function RecognitionForm({ initial, active, currentItem, currentVersion, current
           <strong>Parte resolutiva</strong>
           <span>Se toma del sistema.{showsTerm ? ' Aquí solo se define la vigencia.' : ''}{showsCurrentLicence ? ' Modificación de licencia vigente: el artículo 8 usa la licencia vigente y su fecha de «Datos de la resolución».' : ''} 1.1: {types.join(', ') || 'vacío'}.</span>
           <span className="rp-space" />
-          <Button type="button" variant="outline" className="rp-button" disabled={isBusy} onClick={handleLoadTables}>{busy === 'tables' ? 'CARGANDO...' : 'VER TABLAS TÉCNICAS'}</Button>
+          {!isDesisted && <Button type="button" variant="outline" className="rp-button" disabled={isBusy} onClick={handleLoadTables}>{busy === 'tables' ? 'CARGANDO...' : 'VER TABLAS TÉCNICAS'}</Button>}
         </div>
         {resolutive.blocking.length > 0 && (
           <div className="rp-blocking">
