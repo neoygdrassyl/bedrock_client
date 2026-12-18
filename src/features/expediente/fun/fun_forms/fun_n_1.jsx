@@ -121,6 +121,14 @@ function getIdentificationMetadata(anex2) {
     return metadata?.identificacion && typeof metadata.identificacion === 'object' ? metadata.identificacion : null;
 }
 
+// The Radicación column stays editable until the identification is saved for the first time.
+// A FUN 1 row created by section 0 (description only) has no identification yet.
+export function isInitialIdentificationRadicacion(fun1) {
+    if (fun1 == null) return true;
+    if (getIdentificationMetadata(fun1.anex2)?.radicacion) return false;
+    return FUN_1_DILIGENCIADO_POR_KEYS.every(key => fun1[key] == null || String(fun1[key]).trim() === '');
+}
+
 function getFun1IdentificationValues(fun1) {
     return Object.fromEntries(FUN_1_DILIGENCIADO_POR_KEYS.map(key => [
         key,
@@ -253,7 +261,7 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
     const [dis_m_sub, setDisMSub] = useState(true);
     const [dis_m_lic, setDisMLic] = useState(true);
     const currentFun1 = selectFun1ForVersion(currentItem, currentVersion);
-    const isInitialRadicacion = currentFun1 == null;
+    const isInitialRadicacion = isInitialIdentificationRadicacion(currentFun1);
     const [changeLogDraftDetails, setChangeLogDraftDetails] = useState({});
     const [changeLogReceiptStatus, setChangeLogReceiptStatus] = useState('SIN DEFINIR');
     const [deletingChangeLogEntryId, setDeletingChangeLogEntryId] = useState(null);
@@ -1318,12 +1326,12 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
 
             const actualizacion = Object.fromEntries(FUN_1_DILIGENCIADO_POR_KEYS.map(key => [key, formData.get(key) || '']));
 
-            if (currentFun1 == null) {
+            if (isInitialRadicacion) {
                 formData.set('identificacion_radicacion', JSON.stringify({
                     values: _GET_RADICACION(),
                     diligenciado_por: radicacionDiligenciadoPor,
                 }));
-            } else if (currentFun1) {
+            } else {
                 const actualizarDiligenciado = Object.fromEntries([...actualizarDiligenciadoPorKeys].map(key => [
                     key,
                     actualizarDiligenciadoPor[key] || DILIGENCIADO_POR_DEFAULT,
@@ -1349,11 +1357,12 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                         swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
                     });
             } else {
+                // Also reached on the initial Radicación when section 0 already created an empty FUN 1 row.
                 FUNService.update_1(fun1Id, formData)
                     .then(response => {
                         if (response.data === 'OK') {
                             swalSuccess({ title: swaMsg.publish_success_title, text: swaMsg.publish_success_text, footer: swaMsg.text_footer });
-                            refreshChangeLog();
+                            if (!isInitialRadicacion) refreshChangeLog();
                             requestUpdate(currentItem.id)
                         } else {
                             swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
@@ -1362,6 +1371,12 @@ const FUNN1 = ({ translation, swaMsg, globals, currentItem, currentVersion, requ
                     .catch(async e => {
                         if (await recoverDocumentarySourceConflict(e,{root:currentItem,formData,reload:requestUpdate,notify:swalError})) return;
                         console.log(e);
+                        if (e?.response?.status === 409) {
+                            // The initial radicación was already stored (double submit or a stale view): reload it.
+                            swalError({ title: swaMsg.generic_eror_title, text: e.response.data?.message || 'La radicación ya fue registrada.' });
+                            requestUpdate(currentItem.id);
+                            return;
+                        }
                         swalError({ title: swaMsg.generic_eror_title, text: swaMsg.generic_error_text });
                     });
             }
