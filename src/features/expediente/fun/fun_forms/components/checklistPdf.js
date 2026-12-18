@@ -872,6 +872,11 @@ export async function buildChecklistPdf({ currentItem, currentVersion, review, c
     if (m_2022) {
         const box = OBSERVATIONS_LAYOUT.template2022;
         const { step, fitted, overflow } = layoutObservationLines(observationLines, box);
+        // Hide the template's ruled lines: they only match the default step and strike the text otherwise.
+        // Only on the last template page, which owns the observations box.
+        if (pdfDoc.getPageCount() >= 4 && page === pdfDoc.getPage(3)) {
+            page.drawRectangle({ ...box.ruledLinesCover, color: rgb(1, 1, 1) });
+        }
         drawObservationLines(page, fitted, box.topY, step);
 
         const cont = OBSERVATIONS_LAYOUT.continuation;

@@ -95,7 +95,11 @@ export const OBSERVATIONS_LAYOUT = Object.freeze({
   maxWidth: 520,
   fontSize: 7,
   // 2022 template, last page: keep every baseline above the reviewer footer (name at y=83).
-  template2022: Object.freeze({ topY: 195, minY: 100, step: 11.35, minStep: 8 }),
+  template2022: Object.freeze({
+    topY: 195, minY: 100, step: 11.35, minStep: 8,
+    // Inside the box borders (x 30.8-31.2 / 581.4-581.8): the template rules sit between y=137 and y=194.
+    ruledLinesCover: Object.freeze({ x: 31.3, y: 130, width: 550, height: 67 }),
+  }),
   // Legacy template: positions unchanged, no line cap (its lower limit is not known reliably).
   legacy: Object.freeze({ topY: 301, step: 15.25 }),
   // Appended blank letter page for the lines that do not fit.
