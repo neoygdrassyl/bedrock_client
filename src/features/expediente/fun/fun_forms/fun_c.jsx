@@ -234,7 +234,11 @@ function FUNC({ currentId, requestUpdate: propRequestUpdate, swaMsg, translation
         function _SET_MISSING_FUN_R() {
             const { blockers } = _ALLOW_REVIEW();
             const dooc_sting = blockers
-                .map(({ descriptionCode }, index) => `${index + 1}. ${DCO_LIS[descriptionCode] || 'Requisito pendiente'}.`)
+                .map(({ descriptionCode }, index) => {
+                    // Some descriptions already end with a period; avoid printing "..".
+                    const description = String(DCO_LIS[descriptionCode] || 'Requisito pendiente').trimEnd();
+                    return `${index + 1}. ${description}${description.endsWith('.') ? '' : '.'}`;
+                })
                 .join('\n');
 
             let text_area_html = document.getElementById('c_46');

@@ -3,6 +3,7 @@ import {
   evaluateLegalReviewEligibility,
   getVisibleLegalReviewEntries,
   resolveLegalReviewCondition,
+  toChecklistTemplateReview,
 } from '../features/expediente/fun/fun_forms/utils/legalReviewEligibility';
 
 const COMMON_CODES = ['511', '512', '513', '516', '517', '518', '519'];
@@ -99,5 +100,49 @@ describe('legal review eligibility from visible legacy checklist', () => {
     expect(resolveLegalReviewCondition('1', { allowed: false })).toBe('0');
     expect(resolveLegalReviewCondition('1', { allowed: true })).toBe('1');
     expect(resolveLegalReviewCondition('0', { allowed: true })).toBe('0');
+  });
+});
+
+describe('toChecklistTemplateReview', () => {
+  const asMap = (review) => {
+    const checked = review.checked.split(',');
+    return Object.fromEntries(review.code.split(',').map((code, i) => [code, checked[i]]));
+  };
+
+  test('moves current construction codes (6611–6618) onto the template codes (6607–6614)', () => {
+    const review = {
+      id: 7,
+      code: '511,6611,6612,6613,6614,6615,6616,6617,6618',
+      checked: '1,0,1,2,0,2,1,0,2',
+    };
+    const result = asMap(toChecklistTemplateReview(review));
+    expect(result).toEqual({
+      511: '1', 6607: '0', 6608: '1', 6609: '2', 6610: '0', 6611: '2', 6612: '1', 6613: '0', 6614: '2',
+    });
+    expect(toChecklistTemplateReview(review).id).toBe(7);
+  });
+
+  test('prints N/A for "Concepto técnico" (current 6615) instead of the value of current 6611', () => {
+    const result = asMap(toChecklistTemplateReview({ code: '6611,6615', checked: '0,2' }));
+    expect(result['6611']).toBe('2');
+    expect(result['6607']).toBe('0');
+  });
+
+  test('current values override stale historical entries; unmatched template codes are dropped', () => {
+    const result = asMap(toChecklistTemplateReview({ code: '6607,6608,6611,6618', checked: '1,1,0,2' }));
+    expect(result).toEqual({ 6607: '0', 6608: '1', 6614: '2' });
+  });
+
+  test('passes historical-numbered reviews through unchanged', () => {
+    const review = { code: '6607,6608,6609,6610,6611,6612,6613,6614', checked: '1,0,2,1,0,2,1,0' };
+    expect(toChecklistTemplateReview(review)).toBe(review);
+  });
+
+  test('leaves reviews without construction codes and empty reviews intact', () => {
+    expect(asMap(toChecklistTemplateReview({ code: '511,512', checked: '1,0' }))).toEqual({ 511: '1', 512: '0' });
+    expect(toChecklistTemplateReview(null)).toBeNull();
+    expect(toChecklistTemplateReview(false)).toBe(false);
+    const empty = { code: '', checked: '' };
+    expect(toChecklistTemplateReview(empty)).toBe(empty);
   });
 });

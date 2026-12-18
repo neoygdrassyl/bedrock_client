@@ -88,6 +88,36 @@ export function normalizeLegacyReview(review) {
   };
 }
 
+/**
+ * Converts a review stored with the current construction numbering (6611–6618, as the FUN checklist
+ * UI saves it) into the historical numbering the printed checklist templates use (6607–6614).
+ * The value of current code X is written to LEGACY_CONSTRUCTION_CODES[X], overriding any stale
+ * historical entry. A review already in historical numbering is returned unchanged.
+ */
+export function toChecklistTemplateReview(review) {
+  if (!review?.code) return review;
+
+  const codes = String(review.code).split(',').map(code => code.trim());
+  if (usesHistoricalConstructionCodes(codes)) return review;
+
+  const checked = String(review.checked || '').split(',').map(value => value.trim());
+  const values = new Map(codes.map((code, index) => [code, checked[index] || '']));
+  const template = new Map();
+  values.forEach((value, code) => {
+    if (!LEGACY_CONSTRUCTION_CODES[code]) template.set(code, value);
+  });
+  values.forEach((value, code) => {
+    const legacyCode = LEGACY_CONSTRUCTION_CODES[code];
+    if (legacyCode) template.set(legacyCode, value);
+  });
+
+  return {
+    ...review,
+    code: [...template.keys()].join(','),
+    checked: [...template.values()].join(','),
+  };
+}
+
 export function findVersion(entries, currentVersion) {
   if (!Array.isArray(entries)) return null;
   return entries.find(item => Number(item?.version) === Number(currentVersion)) || null;

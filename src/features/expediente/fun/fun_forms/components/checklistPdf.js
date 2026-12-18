@@ -1,9 +1,18 @@
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import dayjs from 'dayjs';
 import { dateParser } from '../../../../../shared/config/customClasses/typeParse';
 import { swalError } from '@/shared/utils/swalAdapter';
 import { toProtectedApiPath } from '@/shared/utils/pdfDownload';
 import { requestProtectedArrayBufferWithFeedback } from '@/shared/utils/protectedDocumentAction';
+import { toChecklistTemplateReview } from '../utils/legalReviewEligibility';
+import {
+    OBSERVATIONS_LAYOUT,
+    PAGE_LABEL_LAYOUT,
+    layoutObservationLines,
+    normalizeObservationText,
+    paginateLines,
+    wrapTextByWidth,
+} from './checklistObservationsLayout';
 
 const _GLOBAL_ID = import.meta.env.VITE_GLOBAL_ID;
 
@@ -434,7 +443,8 @@ export async function buildChecklistPdf({ currentItem, currentVersion, review, c
     print_new_page(1)
 
     // FUN R
-    _child = review || {};
+    // The templates print construction items with the historical codes 6607–6614.
+    _child = toChecklistTemplateReview(review) || {};
     let _code = _child.code;
     let _check = _child.checked;
 
@@ -842,23 +852,58 @@ export async function buildChecklistPdf({ currentItem, currentVersion, review, c
         page.moveTo(46 + ox, 120 + oy); page.drawText(_child.item_c1, { size: 14 }); // WORKER NAME
         page.moveTo(410 + ox, 120 + oy); page.drawText(dateParser(_child.item_c6), { size: 12 }); // DATE OF REVIEW
     }
-    let _details = _child.item_c4;
-
-    let formatString = _details.split('\n');
-    if (_details.length > 0) {
-        for (let i = 0; i < formatString.length; i++) {
-            formatString[i] = formatString[i].replace(/^/, ``);
-        }
-    }
-    formatString = formatString.join('\n');
-    const _detailsWrapped = (s) => s.replace(
-        /(?![^\n]{1,165}$)([^\n]{1,165})\s/g, '$1\n'
+    const observationLines = wrapTextByWidth(
+        normalizeObservationText(_child.item_c4),
+        OBSERVATIONS_LAYOUT.maxWidth,
+        (text) => helveticaFont.widthOfTextAtSize(text, OBSERVATIONS_LAYOUT.fontSize),
     );
-    if (_detailsWrapped(formatString)) {
-        let _detailsArray = _detailsWrapped(formatString).split("\n");
+    const drawObservationLines = (targetPage, lines, topY, step) => {
+        lines.forEach((value, i) => {
+            if (!value) return;
+            targetPage.drawText(value, {
+                x: OBSERVATIONS_LAYOUT.x,
+                y: topY - i * step,
+                size: OBSERVATIONS_LAYOUT.fontSize,
+                font: helveticaFont,
+            });
+        });
+    };
 
-        if (m_2022) _detailsArray.map((value, i) => { page.moveTo(46, 195 - i * 11.35); page.drawText(`${value}`, { size: 7 }); })
-        else _detailsArray.map((value, i) => { page.moveTo(46, 301 - i * 15.25); page.drawText(`${value}`, { size: 7 }); })
+    if (m_2022) {
+        const box = OBSERVATIONS_LAYOUT.template2022;
+        const { step, fitted, overflow } = layoutObservationLines(observationLines, box);
+        drawObservationLines(page, fitted, box.topY, step);
+
+        const cont = OBSERVATIONS_LAYOUT.continuation;
+        const perPage = Math.floor((cont.topY - cont.minY) / cont.step) + 1;
+        paginateLines(overflow, perPage).forEach((lines) => {
+            const extraPage = pdfDoc.addPage([612, 792]);
+            extraPage.drawText(`OBSERVACIONES (continuación) - ${currentItem.id_public || ''}`, {
+                x: OBSERVATIONS_LAYOUT.x,
+                y: cont.titleY,
+                size: cont.titleSize,
+                font: helveticaFont,
+            });
+            drawObservationLines(extraPage, lines, cont.topY, cont.step);
+        });
+
+        // Replace the template's static "n/7" labels with the real page count.
+        const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        const pages = pdfDoc.getPages();
+        pages.forEach((labelPage, i) => {
+            const label = `${i + 1}/${pages.length}`;
+            const { cover, rightX, baselineY, fontSize } = PAGE_LABEL_LAYOUT;
+            labelPage.drawRectangle({ ...cover, color: rgb(1, 1, 1) });
+            labelPage.drawText(label, {
+                x: rightX - boldFont.widthOfTextAtSize(label, fontSize),
+                y: baselineY,
+                size: fontSize,
+                font: boldFont,
+            });
+        });
+    } else {
+        // Legacy template: original coordinates and spacing, no line cap.
+        drawObservationLines(page, observationLines, OBSERVATIONS_LAYOUT.legacy.topY, OBSERVATIONS_LAYOUT.legacy.step);
     }
 
     pdfDoc.setAuthor("CURADURIA URBANA 1 DE BUCARAMANGA");
