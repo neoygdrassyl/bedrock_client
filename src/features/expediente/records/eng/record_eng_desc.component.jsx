@@ -149,10 +149,10 @@ function RECORD_ENG_DESC(props) {
                 <ObservationPanel
                     title="Descripción del proyecto estructural"
                     collapsible={false}
-                    helperText="(máximo 4000 caracteres)"
+                    helperText="(máximo 10000 caracteres)"
                     textareaProps={{
                         id: 'record_eng_desc',
-                        maxLength: 4000,
+                        maxLength: 10000,
                         defaultValue: structuralDescription,
                         onBlur: () => save_item(),
                     }}

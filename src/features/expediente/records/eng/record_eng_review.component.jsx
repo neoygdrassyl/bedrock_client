@@ -399,10 +399,10 @@ function RECORD_ENG_REVIEW(props) {
             return <ObservationPanel
                 title="Notas del Ingeniero Revisor"
                 collapsible={false}
-                helperText="(máximo 4000 caracteres)"
+                helperText="(máximo 10000 caracteres)"
                 textareaProps={{
                     id: 'record_eng_docs_desc',
-                    maxLength: 4000,
+                    maxLength: 10000,
                     defaultValue: _CHILD.detail_3 ?? "",
                     onBlur: () => save_item_d3(),
                 }}

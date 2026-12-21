@@ -36,8 +36,8 @@ function RECORD_ENG_DOCS_DESC(props) {
                         <label>Notas del Ingeniero Revisor</label>
                     </div>
                 </div>
-                <textarea className="input-group" id="record_eng_docs_desc" maxLength={4000} defaultValue={_GET_REVIEW().detail_3 ?? ""} rows="3"></textarea>
-                <label> (Máximo 4000 Caracteres)</label>
+                <textarea className="input-group" id="record_eng_docs_desc" maxLength={10000} defaultValue={_GET_REVIEW().detail_3 ?? ""} rows="3"></textarea>
+                <label> (Máximo 10000 Caracteres)</label>
             </>
         }
 
