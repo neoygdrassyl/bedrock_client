@@ -98,6 +98,18 @@ describe('desisted resolution template', () => {
     expect(text).not.toContain('CUARTO:');
   });
 
+  it('lets the person choose how the observations were sent, by e-mail unless changed', () => {
+    const { sections, pending } = setup({ overrides: D103 });
+    expect(sections.find((section) => section.id === 'observaciones-segundo').fields).toEqual(['fEnvioObs', 'formaEnvioObs']);
+    expect(JSON.stringify(pending)).not.toContain('formaEnvioObs');
+    const sent = (formaEnvioObs) => setup({ overrides: { ...D103, formaEnvioObs } }).text;
+    expect(sent('personal')).toContain('el día 14 de agosto de 2026 personalmente, sobre las observaciones');
+    expect(sent('aviso')).toContain('el día 14 de agosto de 2026 por aviso, sobre las observaciones');
+    expect(sent('correo')).toContain('el día 14 de agosto de 2026 por correo electrónico, sobre las observaciones');
+    // It does not depend on how the acta was notified.
+    expect(sent('personal')).toContain('notificado por aviso el 03 de julio de 2026');
+  });
+
   it('prints reason 103 with the three aspects, partial by default', () => {
     const { text, sections } = setup({ overrides: D103 });
     expect(text).toContain('SEGUNDO: Que el proyecto fue sometido a estudio por parte de los profesionales que integran el equipo técnico y jurídico, informando al responsable de la solicitud el día 14 de agosto de 2026 por correo electrónico');

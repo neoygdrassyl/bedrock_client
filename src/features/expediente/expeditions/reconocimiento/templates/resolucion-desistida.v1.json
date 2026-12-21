@@ -130,6 +130,29 @@
       "type": "date"
     },
     {
+      "key": "formaEnvioObs",
+      "label": "Forma de envío de las observaciones",
+      "type": "select",
+      "defaultText": "correo",
+      "options": [
+        {
+          "value": "personal",
+          "label": "Personalmente",
+          "text": "personalmente"
+        },
+        {
+          "value": "correo",
+          "label": "Por correo electrónico",
+          "text": "por correo electrónico"
+        },
+        {
+          "value": "aviso",
+          "label": "Por aviso",
+          "text": "por aviso"
+        }
+      ]
+    },
+    {
       "key": "fActaObs",
       "label": "Fecha del acta de observaciones",
       "type": "date"
@@ -474,7 +497,7 @@
         {
           "id": "observaciones-segundo-1",
           "style": "p",
-          "text": "Que el proyecto fue sometido a estudio por parte de los profesionales que integran el equipo técnico y jurídico, informando al responsable de la solicitud el día **{{fEnvioObs}}** por correo electrónico, sobre las observaciones, correcciones o aclaraciones que debía realizar al mismo, y los documentos adicionales que debía aportar para decidir sobre la solicitud, de acuerdo con lo establecido en el artículo 2.2.6.1.2.2.4 del Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio."
+          "text": "Que el proyecto fue sometido a estudio por parte de los profesionales que integran el equipo técnico y jurídico, informando al responsable de la solicitud el día **{{fEnvioObs}}** {{formaEnvioObs}}, sobre las observaciones, correcciones o aclaraciones que debía realizar al mismo, y los documentos adicionales que debía aportar para decidir sobre la solicitud, de acuerdo con lo establecido en el artículo 2.2.6.1.2.2.4 del Decreto 1077 de 2015 del Ministerio de Vivienda, Ciudad y Territorio."
         }
       ]
     },
