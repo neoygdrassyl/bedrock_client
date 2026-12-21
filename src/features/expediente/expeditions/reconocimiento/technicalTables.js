@@ -279,6 +279,8 @@ export function buildTechnicalModel(template, response, version) {
   const reviewer = clean(response?.curaduriaInfo?.law);
   const otherVersion = Boolean(response?.record_arc) && !findByVersion([response.record_arc], version);
   if (otherVersion || !response?.record_arc || !areas?.dinmanicHeaders) return { ...NO_TECHNICAL_TABLES, otherVersion, reviewer };
+  // The desisted and denied templates print no technical tables and have none of their texts; only the reviewer is used.
+  if (!template.technical) return { ...NO_TECHNICAL_TABLES, reviewer };
   const cells = {};
   const add = (id, value, empty = EMPTY) => {
     cells[id] = { id, value: clean(value) || empty };

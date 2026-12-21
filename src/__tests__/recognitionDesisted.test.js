@@ -285,6 +285,19 @@ describe('generation request and eligibility', () => {
     expect(await stateSent(general)).toBe('OTORGADA');
   });
 
+  it('does not build technical tables, and keeps the reviewer, when the expediente has architectural areas', async () => {
+    genDocRes.mockResolvedValue({ data: {
+      status: 'OK',
+      curaduriaInfo: { law: 'ABG. PROYECTA' },
+      record_arc: { version: 1 },
+      _areas_table: { dinmanicHeaders: ['Reconocida'], table_use_rows: [['Vivienda', '', '', '10', '10', '0']], ALLOW_REVIEWS: ['1'], table_3_3: {}, table_3_4: {} },
+    } });
+    for (const target of [template, defaultTemplateFor('neg')]) {
+      const tables = await fetchTechnicalTables({ template: target, draft: createDraft(target, {}), item: { id: 1, record_arc: { version: 1 } }, version: 1, identity: IDENTITY, officer: OFFICER, pot: '' });
+      expect(tables).toMatchObject({ reviewer: 'ABG. PROYECTA', areas: null, review: null, hasAreas: false, otherVersion: false });
+    }
+  });
+
   it('opens the panel for the template models only in cb1', () => {
     expect(usesGeneralFormat({}, 'des', 'cb1')).toBe(true);
     expect(usesGeneralFormat({}, 'open', 'cb1')).toBe(true);
