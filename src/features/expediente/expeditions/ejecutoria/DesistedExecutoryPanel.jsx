@@ -14,6 +14,7 @@ import { DESISTED_MODEL, downloadDesistedPdf, fetchCuraduriaInfo, saveDesistedVa
 import { buildDesistedDocument, legalPot, missingValues } from './buildDesistedDocument';
 import { executoryDates, executoryProblems } from './desistedDates';
 import { readDesistedValues } from './desistedRecord';
+import { propertyAddress, propertyRegistration } from '@/shared/utils/propertyFields';
 
 const NOT_FILLED = 'Sin diligenciar';
 // The shared card styles give every control a fixed width, which overflows the narrow Firma
@@ -94,7 +95,7 @@ export default function DesistedExecutoryPanel({ currentItem, currentRecord, swa
       act: String(getAct?.() ?? '').trim(),
       filingId: currentItem.id_public,
       resolution: stored.resolution,
-      property: { predial: readPredial(currentItem), matricula: property.matricula, direccion: property.direccion, barrio: property.barrio },
+      property: { predial: readPredial(currentItem), matricula: propertyRegistration(property), direccion: propertyAddress(property), barrio: property.barrio },
       holders: people.holders,
       dates,
       pot: stored.pot,

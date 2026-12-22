@@ -4,6 +4,7 @@ import { findByVersion, findRequest, parseRequestTypes, readPredial, RECOGNITION
 import { toIsoDate } from './format';
 import { richTextToPlainText } from '@/shared/utils/richTextBlockNote';
 import { parseStoredJson } from './state';
+import { propertyAddress, propertyRegistration } from '@/shared/utils/propertyFields';
 
 const businessDays = new DiasHabilesColombia();
 const PLANNING_TERM_DAYS = 10;
@@ -239,8 +240,8 @@ export function buildSources({ item, version, types, expedition, overrides = {},
     titulares: holdersSource(item),
     fLegal: fromClock(item, version, 5, 'Tiempos (legal y debida forma)'),
     predial: automatic(readPredial(item), 'Actualizar, predio'),
-    matricula: automatic(property.matricula, 'Actualizar, predio'),
-    direccion: automatic(property.direccion, 'Actualizar, predio'),
+    matricula: automatic(propertyRegistration(property), 'Actualizar, predio'),
+    direccion: automatic(propertyAddress(property), 'Actualizar, predio'),
     barrio: automatic(property.barrio, 'Actualizar, predio'),
     fValla: formSignDate ? automatic(formSignDate, 'Inf. Jur (valla)') : signClock,
     cubVec: automatic(unique(neighbours.flatMap((neighbour) => clean(neighbour.id_cub).split(','))).join(', '), 'Vecinos colindantes'),

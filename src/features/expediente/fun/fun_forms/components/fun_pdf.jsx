@@ -10,6 +10,7 @@ import { swalClose, swalError, swalLoading } from '@/shared/utils/swalAdapter';
 import { toProtectedApiPath } from '@/shared/utils/pdfDownload';
 import { requestProtectedArrayBufferWithFeedback } from '@/shared/utils/protectedDocumentAction';
 import fileDownload from 'js-file-download';
+import { propertyRegistration, propertyCadastral } from '@/shared/utils/propertyFields';
 
 const getAdditionalPageCount = (total, capacity) => Math.max(0, Math.ceil(total / capacity) - 1);
 
@@ -76,8 +77,8 @@ function FUN_PDF({ currentItem: liveItem, currentVersion: liveVersion, swaMsg, h
             _CHILD_VARS.item_20 = _CHILD.id;
             _CHILD_VARS.item_211 = _CHILD.direccion != 'null' ? _CHILD.direccion : "";
             _CHILD_VARS.item_212 = _CHILD.direccion_ant != 'null' ? _CHILD.direccion_ant : "";;
-            _CHILD_VARS.item_22 = _CHILD.matricula != 'null' ? _CHILD.matricula : "";;
-            _CHILD_VARS.item_23 = _CHILD.catastral != 'null' ? _CHILD.catastral : "";;
+            _CHILD_VARS.item_22 = propertyRegistration(_CHILD);
+            _CHILD_VARS.item_23 = propertyCadastral(_CHILD);
             _CHILD_VARS.item_24 = _CHILD.suelo; // PARSER
             _CHILD_VARS.item_25 = _CHILD.lote_pla;// PARSER
 

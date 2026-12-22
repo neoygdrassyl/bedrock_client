@@ -1,6 +1,7 @@
 import { infoCud } from '../../../shared/config/jsons/vars';
 import { getJSONFull } from '../../../shared/config/customClasses/typeParse';
 import { richTextToPlainText } from '../../../shared/utils/richTextBlockNote';
+import { propertyAddress, propertyRegistration, propertyCadastral } from '@/shared/utils/propertyFields';
 
 const GLOBAL_ID = import.meta.env.VITE_GLOBAL_ID;
 
@@ -24,9 +25,9 @@ const propertyValues = (currentItem) => {
   const property = currentItem.fun_2;
   if (!property) return { item_211: '', item_22: '', item_23: '', item_232: '', item_261: '' };
   return {
-    item_211: property.direccion || '',
-    item_22: property.matricula || '',
-    item_23: property.catastral || '',
+    item_211: propertyAddress(property),
+    item_22: propertyRegistration(property),
+    item_23: propertyCadastral(property),
     item_232: property.catastral2 || '',
     item_261: property.barrio ?? '',
   };

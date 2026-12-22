@@ -19,6 +19,7 @@ import { downloadGeneratedPdf } from '../../../shared/utils/pdfDownload';
 import { getOpenResolutiveValues } from './openResolutiveValues';
 import { hasFixedLayout, PANEL_MODELS, usesGeneralFormat } from './reconocimiento/eligibility';
 import RecognitionPanel from './reconocimiento/RecognitionPanel';
+import { propertyAddress, propertyRegistration, propertyCadastral } from '@/shared/utils/propertyFields';
 
 
 const _GLOBAL_ID = import.meta.env.VITE_GLOBAL_ID;
@@ -111,10 +112,10 @@ export default function EXP_RES(props) {
         };
         var _CHILD_VARS = {
             item_20: _CHILD.id ?? false,
-            item_211: _CHILD.direccion || '',
+            item_211: propertyAddress(_CHILD),
             item_212: _CHILD.direccion_ant ?? '',
-            item_22: _CHILD.matricula || '',
-            item_23: _CHILD.catastral || '',
+            item_22: propertyRegistration(_CHILD),
+            item_23: propertyCadastral(_CHILD),
             item_232: _CHILD.catastral2 || '',
             item_24: _CHILD.suelo ?? '',// PARSER
             item_25: _CHILD.lote_pla ?? '',// PARSER

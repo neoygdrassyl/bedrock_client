@@ -1,4 +1,5 @@
 import { BaseDocumentUtils } from './BaseDocumentUtils.js';
+import { propertyAddress, propertyRegistration, propertyCadastral } from '@/shared/utils/propertyFields';
 
 export class ExecEngineTemp extends BaseDocumentUtils {
     constructor(data, htmlString) {
@@ -108,9 +109,9 @@ export class ExecEngineTemp extends BaseDocumentUtils {
         const licType   = this._DATA?.reso?.tipo || this.data?.formData?.tipo || "TIPO DE LICENCIA";
         let reso_id = this._DATA.reso.reso_id ? this._DATA.reso.reso_id.includes('-') ? this._DATA.reso.reso_id.split('-')[1] : this._DATA.reso.reso_id : '';
         let txt_res = `RESOLUCIÓN ${reso_id} DEL ${this.dateParser(this.reso_date_exec).toUpperCase()}`;
-        const numPredial = f2?.catastral || f2?.predial || f2?.catastral_2 || "";
-        const matricula  = f2?.matricula || "";
-        const direccion  = f2?.direccion || "";
+        const numPredial = propertyCadastral(f2) || f2?.predial || "";
+        const matricula  = propertyRegistration(f2);
+        const direccion  = propertyAddress(f2);
         const barrio     = f2?.barrio || "";
         const ciudad     = this._DATA?.reso?.ciudad || "";
 

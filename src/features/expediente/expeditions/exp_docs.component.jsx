@@ -19,6 +19,7 @@ import { swalClose, swalError, swalLoading, swalSuccess } from '@/shared/utils/s
 import { richTextToPlainText } from '../../../shared/utils/richTextBlockNote';
 import { downloadGeneratedPdf } from '../../../shared/utils/pdfDownload';
 import writtenNumber from 'written-number';
+import { propertyAddress, propertyRegistration, propertyCadastral } from '@/shared/utils/propertyFields';
 
 const _GLOBAL_ID = import.meta.env.VITE_GLOBAL_ID;
 const IVA = 0.19;
@@ -124,10 +125,10 @@ function EXP_DOCS({ translation, swaMsg, globals, currentItem, currentVersion, c
             };
             var _CHILD_VARS = {
                 item_20: _CHILD.id ?? false,
-                item_211: _CHILD.direccion ?? '',
+                item_211: propertyAddress(_CHILD),
                 item_212: _CHILD.direccion_ant ?? '',
-                item_22: _CHILD.matricula ?? '',
-                item_23: _CHILD.catastral ?? '',
+                item_22: propertyRegistration(_CHILD),
+                item_23: propertyCadastral(_CHILD),
                 item_24: _CHILD.suelo ?? '',// PARSER
                 item_25: _CHILD.lote_pla ?? '',// PARSER
 

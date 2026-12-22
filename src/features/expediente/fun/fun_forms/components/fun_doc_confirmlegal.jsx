@@ -13,6 +13,7 @@ import { downloadProtectedPdf } from '@/shared/utils/pdfDownload';
 import { useDocumentaryInventory } from '../../../documental/hooks/useDocumentaryInventory';
 import { inventoryLastVr } from '../../../documental/documentaryInventoryModel';
 import { buildCuratedVrList, legacyLastVr } from './confirmLegalVr';
+import { propertyAddress, propertyRegistration, propertyCadastral } from '@/shared/utils/propertyFields';
 
 export function extractConfirmLegalProcessData(items) {
     const match = Array.isArray(items)
@@ -178,10 +179,10 @@ function FUN_DOC_CONFIRMLEGAL({ currentItem, currentVersion, edit, requestUpdate
             }
             if (_CHILD) {
                 _CHILD_VARS.item_20 = _CHILD.id;
-                _CHILD_VARS.item_211 = _CHILD.direccion;
+                _CHILD_VARS.item_211 = propertyAddress(_CHILD);
                 _CHILD_VARS.item_212 = _CHILD.direccion_ant;
-                _CHILD_VARS.item_22 = _CHILD.matricula;
-                _CHILD_VARS.item_23 = _CHILD.catastral;
+                _CHILD_VARS.item_22 = propertyRegistration(_CHILD);
+                _CHILD_VARS.item_23 = propertyCadastral(_CHILD);
                 _CHILD_VARS.item_24 = _CHILD.suelo; // PARSER
                 _CHILD_VARS.item_25 = _CHILD.lote_pla;// PARSER
 

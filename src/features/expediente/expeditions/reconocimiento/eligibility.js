@@ -1,4 +1,5 @@
 import { GLOBAL_ID } from '@/shared/config/jsons/global-id';
+import { propertyCadastral } from '@/shared/utils/propertyFields';
 
 /**
  * The general format is available for every licence type. This folder keeps the name of the
@@ -59,8 +60,7 @@ export function usesGeneralFormat(currentItem, model, globalId = GLOBAL_ID) {
   return PANEL_MODELS.includes(model || RECOGNITION_MODEL) && hasFixedLayout(currentItem, globalId);
 }
 
-/** Predial number of the property. The second field is only used when the first one is empty. */
+/** Predial number of the property: the current cadastral id, or the previous one when the current is empty. */
 export function readPredial(item) {
-  const [first, second] = [item?.fun_2?.catastral, item?.fun_2?.catastral_2].map((value) => String(value ?? '').trim());
-  return first || second;
+  return String(propertyCadastral(item?.fun_2)).trim();
 }

@@ -4,6 +4,7 @@ import { findByVersion, findRequest, readPredial, requestRowProblems, RECOGNITIO
 import { fingerprint } from './format';
 import { defaultTexts, isPlaceholder, normalizeParagraph, normalizeText, plainText, readFlags, readSavedText, withoutParagraphLabel } from './savedTexts';
 import { parseStoredJson } from './state';
+import { propertyAddress, propertyRegistration } from '@/shared/utils/propertyFields';
 
 /**
  * Resolutive part. The data comes from the system and the texts from the template, which has
@@ -158,7 +159,7 @@ function manualProperty(text, area) {
 
 function automaticProperty(item, area) {
   const property = item.fun_2 || {};
-  const whole = { number: '1', predial: readPredial(item), matricula: clean(property.matricula), direccion: clean(property.direccion), barrio: clean(property.barrio), area };
+  const whole = { number: '1', predial: readPredial(item), matricula: clean(propertyRegistration(property)), direccion: clean(propertyAddress(property)), barrio: clean(property.barrio), area };
   const lots = Object.fromEntries(['predial', 'matricula', 'direccion', 'barrio'].map((key) => [key, splitLots(whole[key])]));
   const count = lots.predial.length;
   const fits = count > 1 && lots.matricula.length === count && [lots.direccion, lots.barrio].every(({ length }) => length <= 1 || length === count);
@@ -215,10 +216,10 @@ function buildSubdivision({ item, version, types, reso, officer }) {
   const values = {
     'sub.tipo': required(_FUN_1_PARSER(request.tipo, true), 'Tipo de licencia'),
     'sub.modalidad': required(_FUN_4_PARSER(request.m_sub, true), 'Modalidad de subdivisión (Actualizar, 1.4)'),
-    'sub.direccion': required(property.direccion, 'Dirección del predio'),
+    'sub.direccion': required(propertyAddress(property), 'Dirección del predio'),
     'sub.barrio': clean(property.barrio) || '-',
     'sub.municipio': { missing: 'Municipio del predio' },
-    'sub.matricula': required(property.matricula, 'Matrícula inmobiliaria'),
+    'sub.matricula': required(propertyRegistration(property), 'Matrícula inmobiliaria'),
     'sub.predial': required(readPredial(item), 'Número predial'),
     'sub.titular': required(name(applicant), 'Solicitante (Actualizar, 5.3)'),
     'sub.calidad': clean(applicant.role) || '-',

@@ -8,6 +8,7 @@ import FunService from '../../../api/fun.service';
 import { Icon } from '@/shared/components/icon';
 import { swalClose, swalLoading } from '@/shared/utils/swalAdapter';
 import { downloadProtectedPdf } from '@/shared/utils/pdfDownload';
+import { propertyAddress } from '@/shared/utils/propertyFields';
 
 function FUN_SIGN_PDF({ translation, swaMsg, globals, currentItem, currentVersion }) {
         // DATA GETTERS
@@ -43,7 +44,7 @@ function FUN_SIGN_PDF({ translation, swaMsg, globals, currentItem, currentVersio
             }
             if (_CHILD) {
                 _CHILD_VARS.item_20 = _CHILD.id;
-                _CHILD_VARS.item_211 = _CHILD.direccion;
+                _CHILD_VARS.item_211 = propertyAddress(_CHILD);
                 _CHILD_VARS.item_212 = _CHILD.direccion_ant;
                 _CHILD_VARS.item_22 = _CHILD.matricula;
                 _CHILD_VARS.item_23 = _CHILD.catastral;

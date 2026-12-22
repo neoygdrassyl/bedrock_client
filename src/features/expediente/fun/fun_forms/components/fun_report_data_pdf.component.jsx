@@ -9,6 +9,7 @@ import JSONObjectParser from '../../../../../shared/config/jsons/jsonReplacer';
 import dayjs from 'dayjs';
 import { swalClose, swalError, swalLoading, swalSuccess } from '@/shared/utils/swalAdapter';
 import { downloadProtectedPdf } from '@/shared/utils/pdfDownload';
+import { propertyAddress, propertyRegistration, propertyCadastral } from '@/shared/utils/propertyFields';
 function FUN_REPORT_DATA_PDF({ translation, swaMsg, globals, currentItem, currentVersion, requestUpdate }) {
 
         // DATA GETERS
@@ -54,10 +55,10 @@ function FUN_REPORT_DATA_PDF({ translation, swaMsg, globals, currentItem, curren
             }
             if (_CHILD) {
                 _CHILD_VARS.item_20 = _CHILD.id;
-                _CHILD_VARS.item_211 = _CHILD.direccion;
+                _CHILD_VARS.item_211 = propertyAddress(_CHILD);
                 _CHILD_VARS.item_212 = _CHILD.direccion_ant;
-                _CHILD_VARS.item_22 = _CHILD.matricula;
-                _CHILD_VARS.item_23 = _CHILD.catastral;
+                _CHILD_VARS.item_22 = propertyRegistration(_CHILD);
+                _CHILD_VARS.item_23 = propertyCadastral(_CHILD);
                 _CHILD_VARS.item_24 = _CHILD.suelo; // PARSER
                 _CHILD_VARS.item_25 = _CHILD.lote_pla;// PARSER
 

@@ -1,4 +1,5 @@
 import { BaseDocumentUtils } from './BaseDocumentUtils.js';
+import { propertyAddress } from '@/shared/utils/propertyFields';
 
 export class ActDesistEngineTemp extends BaseDocumentUtils {
     constructor(data, htmlString) {
@@ -87,7 +88,7 @@ export class ActDesistEngineTemp extends BaseDocumentUtils {
         dentro de la solicitud con radicado interno ${_DATA.fun.id_public} "Por la cual 
         se **DESISTE** la solicitud de ${this.capFirstOnly(data.reso_tipo)}", 
         notificada personalmente a **${ownersText}** en 
-        calidad de propietario${(data.f51.length>1) ? 's' : ''} del inmueble localizado en la **${data.f2?.direccion}**
+        calidad de propietario${(data.f51.length>1) ? 's' : ''} del inmueble localizado en la **${propertyAddress(data.f2)}**
         del barrio **${data.f2?.barrio}** del municipio de ${_DATA.reso.ciudad}.`;
 
         const second_text_cons = `Que el **(Añadir fecha de la comunicación de devolución)** 

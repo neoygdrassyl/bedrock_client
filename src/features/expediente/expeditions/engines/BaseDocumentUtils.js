@@ -1,5 +1,6 @@
 import { procesarFecha, procesarFechaRestar } from '../../../../shared/utils/BusinessDaysCol';
 import dayjs from 'dayjs';
+import { propertyAddress, propertyRegistration, propertyCadastral } from '@/shared/utils/propertyFields';
 
 export class BaseDocumentUtils {
   constructor(data, htmlString) {
@@ -953,11 +954,11 @@ export class BaseDocumentUtils {
 
     // primer fila
     this.tempDiv.querySelector("#numero-predial-f2").textContent =
-      this._DATA.reso.pimero_3 || this.data.fun_2.catastral;
+      this._DATA.reso.pimero_3 || propertyCadastral(this.data.fun_2);
     this.tempDiv.querySelector("#mat-inmob-f2").textContent =
-      this._DATA.reso.pimero_4 || this.data.fun_2.matricula;
+      this._DATA.reso.pimero_4 || propertyRegistration(this.data.fun_2);
     this.tempDiv.querySelector("#dir-predio").textContent =
-      this._DATA.reso.pimero_5 || this.data.fun_2.direccion;
+      this._DATA.reso.pimero_5 || propertyAddress(this.data.fun_2);
     this.tempDiv.querySelector("#barrio-f2").textContent =
       this.curaduriaInfo.id == "cup1" && useState
         ? "Piedecuesta"
