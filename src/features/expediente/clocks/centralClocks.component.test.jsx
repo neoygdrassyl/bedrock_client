@@ -73,6 +73,8 @@ vi.mock('./components/ClockRow', () => ({
     <div data-testid="clock-row">
       <span data-testid="clock-row-date">{clock?.date_start || 'Pendiente'}</span>
       <button type="button" onClick={() => onSave(value, 0, '2026-07-31')}>Guardar fecha de vecino</button>
+      <button type="button" onClick={() => { onSave(value, 0, '2026-07-31'); onSave(value, 0, '2026-07-31'); }}>Guardar fecha dos veces</button>
+      <button type="button" onClick={() => { onSave(value, 0, '2026-07-31'); onSave(value, 0, '2026-08-03'); }}>Guardar dos fechas</button>
     </div>
   ),
 }));
@@ -190,5 +192,32 @@ describe('EXP_CLOCKS alarm widget', () => {
     expect(screen.getByTestId('sidebar-info')).toHaveTextContent('2026-07-31');
     expect(screen.getByTestId('gantt-modal')).toHaveTextContent('2026-07-31');
     expect(requestUpdate).toHaveBeenCalledWith(1);
+  });
+
+  it('sends one create when the same date is saved again before the first save returns', async () => {
+    clockTestState.clocksToShow = [{ state: 504, name: 'Comunicación a vecinos' }];
+    let finish;
+    clockTestState.createClock.mockClear();
+    clockTestState.createClock.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+
+    render(<EXP_CLOCKS {...baseProps} requestUpdate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar fecha dos veces' }));
+    finish({ data: 'OK' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('clock-row-date')).toHaveTextContent('2026-07-31');
+    });
+    expect(clockTestState.createClock).toHaveBeenCalledTimes(1);
+  });
+
+  it('still sends a different date for the same clock', async () => {
+    clockTestState.clocksToShow = [{ state: 504, name: 'Comunicación a vecinos' }];
+    clockTestState.createClock.mockClear();
+
+    render(<EXP_CLOCKS {...baseProps} requestUpdate={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar dos fechas' }));
+
+    await waitFor(() => expect(clockTestState.createClock).toHaveBeenCalledTimes(2));
+    expect(clockTestState.createClock.mock.calls.map(([form]) => form.get('date_start'))).toEqual(['2026-07-31', '2026-08-03']);
   });
 });

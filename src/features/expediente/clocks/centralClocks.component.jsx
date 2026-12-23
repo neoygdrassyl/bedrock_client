@@ -61,7 +61,9 @@ export default function EXP_CLOCKS(props) {
   const [archiveDate, setArchiveDate] = useState('');
 
   const sidebarRef = useRef(null);
-  
+  // Clock saves still waiting for the backend, by clock (state::version): { payload, promise }.
+  const clockSavesInFlight = useRef(new Map());
+
   // --- NUEVO: Refs para sincronización de scroll ---
   const tableScrollRef = useRef(null);
   const topScrollRef = useRef(null);
@@ -457,6 +459,13 @@ export default function EXP_CLOCKS(props) {
     var _CHILD = getClockVersion(findOne, version) || getClock(findOne);
     formDataClock.set('fun0Id', currentItem.id);
 
+    // The date blur and "Guardar cambios" can save the same edit before the first save returns. While the clock has
+    // no id yet, both would create a row; the same payload for the same clock reuses the save already running.
+    const saveKey = `${findOne}::${version ?? 'base'}`;
+    const payload = JSON.stringify(Array.from(formDataClock.entries()));
+    const running = clockSavesInFlight.current.get(saveKey);
+    if (running && running.payload === payload) return running.promise;
+
     if (useMySwal) swalLoading({ title: swaMsg.title_wait, text: swaMsg.text_wait });
 
     const onOk = () => {
@@ -479,11 +488,15 @@ export default function EXP_CLOCKS(props) {
       return false;
     };
 
-    if (_CHILD && _CHILD.id) {
-      return FUN_SERVICE.update_clock(_CHILD.id, formDataClock).then(r => r.data === 'OK' ? onOk() : onErr(r)).catch(onErr);
-    } else {
-      return FUN_SERVICE.create_clock(formDataClock).then(r => r.data === 'OK' ? onOk() : onErr(r)).catch(onErr);
-    }
+    const request = (_CHILD && _CHILD.id)
+      ? FUN_SERVICE.update_clock(_CHILD.id, formDataClock)
+      : FUN_SERVICE.create_clock(formDataClock);
+    const promise = request.then(r => r.data === 'OK' ? onOk() : onErr(r)).catch(onErr)
+      .finally(() => {
+        if (clockSavesInFlight.current.get(saveKey)?.promise === promise) clockSavesInFlight.current.delete(saveKey);
+      });
+    clockSavesInFlight.current.set(saveKey, { payload, promise });
+    return promise;
   };
 
   const closeProcess = () => {
